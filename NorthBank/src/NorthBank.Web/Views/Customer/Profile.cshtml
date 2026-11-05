@@ -1,0 +1,106 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Static banking interface preview with the northBank homepage design style">
+<title>Your profile — northBank showcase</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/profile.js" defer></script>
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts">Accounts</a>
+<a href="/customer/transfer">Transfer</a>
+<a href="/customer/insights">Spending insights</a>
+<a href="/customer/subscriptions">Subscriptions</a>
+<a href="/customer/security">Security center</a>
+<a href="/customer/atm">ATM locator</a>
+<a href="/customer/profile" aria-current="page">Profile</a>
+</div>
+<div class="nav-actions">
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Your profile</h1>
+<p>Personal details and protection, all in one place.</p>
+<img class="user-hero-illustration" src="/assets/user-heroes/profile.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+<section class="card-wise profile-details-card">
+<h2>Profile & security</h2>
+<div class="person-row">
+<span class="avatar profile-avatar" id="profileAvatar">AM</span>
+<div>
+<h2 id="profileDisplayName">Alex Morgan</h2>
+<p>Premier Account #NB-9941</p>
+</div>
+</div>
+<div class="profile-info-list">
+<div class="profile-info-row"><div><span>Display name (nickname)</span><strong id="savedNickname">Alex Morgan</strong></div><button type="button" class="btn-wise btn-outline" data-edit-profile="nickname">Change name</button></div>
+<div class="profile-info-row"><div><span>Phone number</span><strong id="savedPhone">Not added</strong></div><button type="button" class="btn-wise btn-outline" data-edit-profile="phone">Change phone</button></div>
+<div class="profile-info-row"><div><span>Profile picture</span><strong>Make your account feel like you</strong></div><button type="button" class="btn-wise btn-outline" data-edit-profile="photo">Change photo</button></div>
+<div class="profile-info-row"><div><span>Password</span><strong>••••••••••••</strong></div><button type="button" class="btn-wise btn-outline" id="openPasswordEditor">Change password</button></div>
+</div>
+</section>
+
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 · Independent static showcase. Static banking design preview.</span>
+<span>All balances, identities and actions are illustrative.</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+<dialog id="profileEditDialog" class="preview-dialog profile-edit-dialog" aria-labelledby="profileEditTitle"><div class="tracking-header"><h2 id="profileEditTitle">Edit profile</h2><button type="button" class="close-dialog" data-profile-close aria-label="Close editor">×</button></div><form id="profileForm" class="profile-editor">
+<div class="field"><label for="displayName">Display name (nickname)</label><input id="displayName" name="nickname" autocomplete="nickname" required maxlength="40" value="Alex Morgan"></div>
+<div class="field"><label for="phoneNumber">Phone number</label><input id="phoneNumber" name="phone" type="tel" autocomplete="tel" maxlength="25" placeholder="+962 7X XXX XXXX" aria-describedby="phoneHint"><small id="phoneHint">Include your country code.</small></div>
+<div class="field"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photoHint"><small id="photoHint">JPG, PNG or WebP, up to 5 MB.</small></div>
+<div class="button-row"><button class="btn-wise btn-dark" type="submit">Save profile</button><button class="btn-wise btn-outline" type="button" id="removePhoto">Remove photo</button></div>
+<p id="profileMessage" role="status"></p>
+<p class="small-copy">Profile changes are saved on this browser for this preview.</p>
+</form><button type="button" class="btn-wise btn-outline" data-profile-close>Cancel</button></dialog>
+<dialog id="passwordEditDialog" class="preview-dialog profile-edit-dialog" aria-labelledby="passwordEditTitle"><div id="passwordEditor"><div class="tracking-header"><h2 id="passwordEditTitle">Change password</h2><button type="button" class="close-dialog" data-password-close aria-label="Close password editor">×</button></div><p class="small-copy">Preview only: your actual sign-in password cannot be updated without an account service.</p><form id="passwordForm">
+<div class="field"><label for="currentPassword">Current password</label><input id="currentPassword" type="password" autocomplete="current-password" required></div>
+<div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" required aria-describedby="passwordHint"><small id="passwordHint">Use at least 12 characters.</small></div>
+<div class="field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" required></div>
+<button class="btn-wise btn-dark" type="submit">Confirm password change</button>
+<p id="passwordMessage" role="status"></p>
+</form><button type="button" class="btn-wise btn-outline" data-password-close>Cancel</button></div><div id="passwordDone" class="profile-password-done" hidden role="status"><svg viewBox="0 0 240 210" aria-hidden="true"><circle cx="120" cy="105" r="90" fill="#c7f5a9"/><circle cx="120" cy="105" r="68" fill="#d9f2c5" stroke="#163300" stroke-width="16"/><path class="profile-done-check" d="m85 105 25 25 48-55" fill="none" stroke="#163300" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg><h2 id="passwordDoneTitle">Password check complete</h2><p>Your new password meets the form requirements. Your actual password has not changed in this preview.</p><button type="button" class="btn-wise btn-dark" data-password-close>Back to profile</button></div></dialog>
+</body>
+</html>

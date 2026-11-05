@@ -1,0 +1,115 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Static banking interface preview with the northBank homepage design style">
+<title>Reports & audit — northBank showcase</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-shell.js" defer></script></head>
+<body class="admin-dashboard admin-workspace-page">
+<a class="skip-link" href="#main">Skip to content</a>
+<aside class="admin-sidebar">
+<a class="admin-brand" href="/"><img src="/assets/northbank-favicon.svg" alt=""><span>northBank<span class="brand-caption">OPERATIONS</span></span></a>
+<button class="admin-mobile-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+<nav class="admin-navigation" id="workspaceLinks" aria-label="Admin navigation">
+<p class="nav-section-label">WORKSPACE</p>
+<a href="/admin"><span aria-hidden="true">▦</span> Overview</a>
+<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>128</small></a>
+<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>18</small></a>
+<a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
+<a href="/admin/reports" aria-current="page"><span aria-hidden="true">▥</span> Reports</a>
+<p class="nav-section-label">INTELLIGENCE</p>
+<a href="/admin/investigation"><span aria-hidden="true">◎</span> Investigation</a>
+<a href="/admin/assessment"><span aria-hidden="true">✧</span> AI assessment</a>
+<a href="/admin/decision"><span aria-hidden="true">⑂</span> Decision desk</a>
+<a href="/admin/confirmations"><span aria-hidden="true">◎</span> Customer confirmations</a>
+<a href="/admin/rules"><span aria-hidden="true">◎</span> Fraud rules</a>
+<p class="nav-section-label">SETTINGS</p>
+<a href="/admin/credentials"><span aria-hidden="true">⚙</span> Staff credentials</a>
+<a href="/admin/management"><span aria-hidden="true">⚙</span> Customers &amp; accounts</a>
+<a href="/admin/settings"><span aria-hidden="true">⚙</span> Agent settings</a>
+<a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
+</nav>
+</aside>
+<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Reports & audit</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="18 flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">JD</a></div></header>
+<section class="page-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Fraud operations · Agent workspace</div>
+</div>
+<h1 class="display-title">Reports & audit</h1>
+<p>Sample compliance packages and officer credentials.</p>
+</div>
+</section>
+<div class="page-wrap content-area"><section class="card-wise"><h2>Fraud trends &amp; model performance</h2><p>Illustrative evaluation · 1–14 Oct 2026 · 10,000 labeled transactions</p><div class="grid-three"><article class="stat-card"><span>Flagged transfers</span><strong>240</strong><small>2.4% of evaluated transfers</small></article><article class="stat-card"><span>False positives</span><strong>36</strong><small>15% of flagged transfers</small></article><article class="stat-card"><span>Confirmed fraud detected</span><strong>204</strong><small>85% precision on flagged transfers</small></article></div><h3>Weekly fraud trend</h3><div class="factor-row"><span>1–7 Oct · flagged / confirmed / false positives</span><strong>128 / 108 / 20</strong></div><div class="factor-row"><span>8–14 Oct · flagged / confirmed / false positives</span><strong>112 / 96 / 16</strong></div><h3>Model comparison</h3><div class="table-scroll"><table class="wise-table"><thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>False-positive rate</th></tr></thead><tbody><tr><td>Falcon</td><td>85.0%</td><td>92.0%</td><td>0.37%</td></tr><tr><td>Llama</td><td>83.0%</td><td>90.0%</td><td>0.42%</td></tr><tr><td>Mistral</td><td>81.0%</td><td>89.0%</td><td>0.48%</td></tr></tbody></table></div><div class="notice">Mock evaluation metrics for layout demonstration. No measured production results or live models.</div></section>
+<section class="card-wise ">
+<h2>Report library</h2>
+<div class="table-scroll">
+<table class="wise-table">
+<thead>
+<tr>
+<th scope="col">Report</th>
+<th scope="col">Format</th>
+<th scope="col">Contents</th>
+<th scope="col">Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SAR Package #2026-Q1</td>
+<td>FinCEN XML</td>
+<td>4 dossiers included</td>
+<td>
+<a class="btn-wise btn-outline" href="/assets/samples/report.xml" download>Sample XML ↓</a>
+</td>
+</tr>
+<tr>
+<td>Duty desk summary</td>
+<td>CSV</td>
+<td>Shift activity overview</td>
+<td>
+<a class="btn-wise btn-outline" href="/assets/samples/summary.csv" download>Sample CSV ↓</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="card-wise ">
+<h2>Officer credentials</h2>
+<div class="person-row">
+<span class="avatar">JD</span>
+<div>
+<h2>Agent J. Davis</h2>
+<p>Level 3 clearance · YubiKey 5 NFC</p>
+</div>
+</div>
+<a class="btn-wise btn-dark" href="/admin/credentials">View staff credentials →</a>
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 · Independent static showcase. Static banking design preview.</span>
+<span>All balances, identities and actions are illustrative.</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

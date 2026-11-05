@@ -1,0 +1,143 @@
+erDiagram
+    Users {
+        int UserId PK
+        nvarchar(255) Email UK
+        nvarchar(255) PasswordHash
+        nvarchar(150) FullName
+        nvarchar(100) DisplayName "NULL"
+        nvarchar(30) PhoneNumber "NULL"
+        nvarchar(500) ProfilePhotoUrl "NULL"
+        nvarchar(20) Role
+        nvarchar(20) Status
+        datetime2 CreatedAt
+        datetime2 UpdatedAt "NULL"
+        datetime2 LastLoginAt "NULL"
+    }
+    Staff {
+        int StaffId PK,FK
+        nvarchar(20) EmployeeCode UK
+        int ManagerId FK "NULL"
+        int BranchId FK "NULL"
+        tinyint ClearanceLevel
+        nvarchar(100) SecurityKeyName "NULL"
+        bit IsOnDuty
+        date HiredAt "NULL"
+    }
+    Customers {
+        int CustomerId PK,FK
+        nvarchar(20) CustomerNumber UK
+        nvarchar(20) CustomerType
+        nvarchar(30) Tier
+        nvarchar(50) NationalId "NULL"
+        date DateOfBirth "NULL"
+        nvarchar(255) Address "NULL"
+        int HomeBranchId FK "NULL"
+        int RelationshipManagerId FK "NULL"
+    }
+    Branches {
+        int BranchId PK
+        nvarchar(100) Name
+        nvarchar(100) City
+        nvarchar(100) Area "NULL"
+        nvarchar(255) Address "NULL"
+        decimal Latitude "(9,6) NULL"
+        decimal Longitude "(9,6) NULL"
+        nvarchar(30) Phone "NULL"
+    }
+    Accounts {
+        int AccountId PK "other module"
+    }
+    Atms {
+        int AtmId PK "other module"
+    }
+    AuditLog {
+        bigint AuditId PK "other module"
+    }
+    Beneficiaries {
+        int BeneficiaryId PK "other module"
+    }
+    Budgets {
+        int BudgetId PK "other module"
+    }
+    CaseDecisions {
+        int DecisionId PK "other module"
+    }
+    CaseEvidence {
+        bigint EvidenceId PK "other module"
+    }
+    CaseTimelineEvents {
+        bigint EventId PK "other module"
+    }
+    CustomerConfirmations {
+        bigint ConfirmationId PK "other module"
+    }
+    Devices {
+        int DeviceId PK "other module"
+    }
+    FraudCases {
+        int CaseId PK "other module"
+    }
+    FraudRuleChanges {
+        int RuleChangeId PK "other module"
+    }
+    FraudRules {
+        int RuleId PK "other module"
+    }
+    FreezeRequests {
+        int FreezeRequestId PK "other module"
+    }
+    LoginSessions {
+        bigint SessionId PK "other module"
+    }
+    Notifications {
+        bigint NotificationId PK "other module"
+    }
+    OpeningHours {
+        int OpeningHoursId PK "other module"
+    }
+    Reports {
+        int ReportId PK "other module"
+    }
+    SecuritySettings {
+        int UserId PK "other module"
+    }
+    Subscriptions {
+        int SubscriptionId PK "other module"
+    }
+    TransferLimits {
+        int CustomerId PK "other module"
+    }
+    VerificationCodes {
+        bigint VerificationCodeId PK "other module"
+    }
+    Customers ||--o{ Accounts : "owns"
+    Branches |o--o{ Atms : "hosts"
+    Users |o--o{ AuditLog : "performs"
+    Customers ||--o{ Beneficiaries : "saves"
+    Customers ||--o{ Budgets : "sets"
+    Staff ||--o{ CaseDecisions : "decides"
+    Staff ||--o{ CaseEvidence : "adds"
+    Staff |o--o{ CaseTimelineEvents : "logs"
+    Customers ||--o{ CustomerConfirmations : "answers"
+    Users ||--o| Customers : "is a"
+    Branches |o--o{ Customers : "home of"
+    Staff |o--o{ Customers : "manages relationship"
+    Users ||--o{ Devices : "uses"
+    Customers ||--o{ FraudCases : "involved in"
+    Staff |o--o{ FraudCases : "assigned"
+    Staff ||--o{ FraudRuleChanges : "changes"
+    Staff |o--o{ FraudRules : "updates"
+    Customers ||--o{ FreezeRequests : "requests"
+    Staff |o--o{ FreezeRequests : "approves"
+    Users ||--o{ LoginSessions : "logs in"
+    Users |o--o{ LoginSessions : "revokes"
+    Users ||--o{ Notifications : "receives"
+    Branches |o--o{ OpeningHours : "opens"
+    Staff ||--o{ Reports : "generates"
+    Users ||--o| SecuritySettings : "configures"
+    Users ||--o| Staff : "is a"
+    Staff |o--o{ Staff : "manages"
+    Branches |o--o{ Staff : "employs"
+    Customers ||--o{ Subscriptions : "subscribes"
+    Customers ||--o| TransferLimits : "sets"
+    Users ||--o{ VerificationCodes : "verifies with"

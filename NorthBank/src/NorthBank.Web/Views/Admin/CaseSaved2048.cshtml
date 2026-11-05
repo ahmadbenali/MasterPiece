@@ -1,0 +1,99 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Static banking interface preview with the northBank homepage design style">
+<title>Case saved — northBank showcase</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-shell.js" defer></script><script src="/js/admin-decision.js" defer></script></head>
+<body class="admin-dashboard admin-workspace-page">
+<a class="skip-link" href="#main">Skip to content</a>
+<aside class="admin-sidebar">
+<a class="admin-brand" href="/"><img src="/assets/northbank-favicon.svg" alt=""><span>northBank<span class="brand-caption">OPERATIONS</span></span></a>
+<button class="admin-mobile-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+<nav class="admin-navigation" id="workspaceLinks" aria-label="Admin navigation">
+<p class="nav-section-label">WORKSPACE</p>
+<a href="/admin"><span aria-hidden="true">▦</span> Overview</a>
+<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>128</small></a>
+<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>18</small></a>
+<a href="/admin/cases" aria-current="page"><span aria-hidden="true">▤</span> Case management</a>
+<a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
+<p class="nav-section-label">INTELLIGENCE</p>
+<a href="/admin/investigation"><span aria-hidden="true">◎</span> Investigation</a>
+<a href="/admin/assessment"><span aria-hidden="true">✧</span> AI assessment</a>
+<a href="/admin/decision"><span aria-hidden="true">⑂</span> Decision desk</a>
+<a href="/admin/confirmations"><span aria-hidden="true">◎</span> Customer confirmations</a>
+<a href="/admin/rules"><span aria-hidden="true">◎</span> Fraud rules</a>
+<p class="nav-section-label">SETTINGS</p>
+<a href="/admin/credentials"><span aria-hidden="true">⚙</span> Staff credentials</a>
+<a href="/admin/management"><span aria-hidden="true">⚙</span> Customers &amp; accounts</a>
+<a href="/admin/settings"><span aria-hidden="true">⚙</span> Agent settings</a>
+<a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
+</nav>
+</aside>
+<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Case saved</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="18 flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">JD</a></div></header>
+<section class="page-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Fraud operations · Agent workspace</div>
+</div>
+<h1 class="display-title">Case saved</h1>
+<p>Your sample disposition is ready for the next review.</p>
+</div>
+</section>
+<div class="page-wrap content-area">
+<section class="card-wise success-card disposition-result">
+<div class="disposition-success-art" aria-hidden="true"><svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="53" stroke="currentColor" stroke-opacity=".16"/><circle cx="60" cy="60" r="42" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".4"/><path class="disposition-check" d="m40 61 13 13 28-30" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></div><span class="disposition-eyebrow">DECISION RECORDED · PREVIEW</span>
+<h2>Disposition complete</h2>
+<p>Case #8813 has reached the sample confirmation step.</p>
+<dl class="summary-list disposition-summary">
+<div>
+<dt>Case</dt>
+<dd>#8813</dd>
+</div>
+<div>
+<dt>Transaction</dt>
+<dd>TX-2048</dd>
+</div>
+<div>
+<dt>Decision</dt>
+<dd id="savedDecision">No decision recorded</dd>
+</div>
+<div>
+<dt>Status</dt>
+<dd><span class="status-badge" id="savedDecisionStatus">Preview</span></dd>
+</div>
+<div><dt>Reason</dt><dd id="savedDecisionReason">—</dd></div><div><dt>Account access</dt><dd id="savedDecisionLock">Unchanged</dd></div></dl>
+<p class="disposition-footnote">Confirmation saved in this demonstration. No live wire or account actions were performed.</p>
+<div class="button-row justify-content-center">
+<a class="btn-wise btn-dark" href="/admin/cases">View cases →</a>
+<a class="btn-wise btn-outline" href="/admin">Back to overview</a>
+</div>
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 · Independent static showcase. Static banking design preview.</span>
+<span>All balances, identities and actions are illustrative.</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>
