@@ -57,10 +57,7 @@ const roleButtons = [...document.querySelectorAll("[data-access-role]")];
 let selectedRole = roleSelect?.value || "personal";
 function updateRole() {
   if (!roleSelect && !roleButtons.length) return;
-  form.elements.email.value =
-    selectedRole === "manager" ? "manager@northbank.com" : selectedRole === "admin"
-      ? "j.davis@northbank.com"
-      : "alex.morgan@email.com";
+  
   roleButtons.forEach((button) =>
     button.setAttribute(
       "aria-pressed",
@@ -88,6 +85,7 @@ const requestedRole = new URLSearchParams(window.location.search).get('role');
 if (['personal','admin','manager'].includes(requestedRole)) selectedRole = requestedRole;
 updateRole();
 form.addEventListener("submit", (event) => {
+    if (currentMode === 'login') return; 
   event.preventDefault();
   if (currentMode === 'signup' && selectedRole !== 'personal') return;
   const route = roleSelect || roleButtons.length

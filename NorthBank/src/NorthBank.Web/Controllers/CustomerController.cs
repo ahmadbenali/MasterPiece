@@ -1,7 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace NorthBank.Web.Controllers;
 
+
+//"only logged-in users can open these pages".
+[Authorize]
 public class CustomerController : Controller
 {
     public IActionResult Index() => View();
