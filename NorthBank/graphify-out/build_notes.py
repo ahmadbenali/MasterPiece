@@ -1,0 +1,95 @@
+# Run from NorthBank/ after editing docs/auth-notes.md or the transfers spec: python graphify-out/build_notes.py
+# Writes notes.json: the concepts in those documents and the code they refer to.
+import json
+
+W = 'src_northbank_web_'
+C = W + 'controllers_%scontroller_northbank_web_controllers_%scontroller'
+acc, adm, cus, man = [C % (x, x) for x in ('account', 'admin', 'customer', 'manager')]
+prog = W + 'program'
+user = W + 'models_user_northbank_web_models_user'
+ctx = W + 'data_northbankdbcontext_northbank_web_data_northbankdbcontext'
+login = acc + '_login_f045c6'  # the POST Login action
+svc = W + 'services_authservice_northbank_web_services_authservice'
+isvc = W + 'services_iauthservice_northbank_web_services_iauthservice'
+cust = W + 'models_customer_northbank_web_models_customer'
+session = W + 'models_loginsession_northbank_web_models_loginsession'
+dto = W + 'dtos_%s_northbank_web_dtos_%s'
+tag = W + 'taghelpers_bodyroletaghelper_northbank_web_taghelpers_bodyroletaghelper'
+js = W + 'wwwroot_js_'
+SRC = 'docs/auth-notes.md'
+P = 'docs_auth_notes'
+nodes = [dict(id=P, label='auth-notes.md', file_type='document', source_file=SRC, source_location=None)]
+edges = []
+
+
+def edge(a, b):
+    edges.append(dict(source=a, target=b, relation='references', confidence='EXTRACTED',
+                      confidence_score=1.0, source_file=SRC, weight=1.0))
+
+
+def note(key, label, why=None, links=(), kind='concept'):
+    i = P + '_' + key
+    n = dict(id=i, label=label, file_type=kind, source_file=SRC, source_location=None)
+    if why:
+        n['rationale'] = why
+    nodes.append(n)
+    edge(P, i)
+    for l in links:
+        edge(i, P + '_' + l[1:] if l.startswith('@') else l)
+
+
+# decisions
+note('cookie_authentication', 'Cookie authentication', 'Chosen over JWT: the browser loads Razor pages and sends cookies automatically. ASP.NET encrypts the ticket, so there is no signing key to manage.', [prog, login, '@jwt', '@httponly'])
+note('jwt', 'JWT (considered, dropped)', 'First plan was a JWT in an HttpOnly cookie. Dropped before any JWT code was added.', ['@bankmanagement', '@localstorage'])
+note('bankmanagement', 'BankManagement (old project)', 'Spring Boot + Node + React, JWT in localStorage. No roles, refresh token or logout. Hardcoded secrets in a public repo.')
+note('database_first', 'Database-first decision', 'NorthBank.sql is the source of truth. Migrations would lose tables and CHECK constraints.', [user, ctx])
+# built
+note('user_entity', 'Step 1: User entity', None, [user, ctx])
+note('password_hashing', 'Step 2: Password hashing and test users', 'Store a salted hash, never the password.', [prog, login, user])
+note('cookie_setup', 'Step 3: Cookie authentication setup', '30 min sliding, HttpOnly, HTTPS only.', [prog, '@cookie_authentication'])
+note('login_flow', 'Step 4: Login flow', 'One error message for every failure. Only local return URLs.', [login, svc + '_loginasync', W + 'views_account_login', js + 'signin', '@claims', '@password_hashing'])
+note('role_protection', 'Step 5: Role protection', None, [adm, cus, man, acc + '_accessdenied', '@claims', '@authorize_allowanonymous'])
+note('logout', 'Step 5: Logout', 'SignOutAsync deletes the cookie.', [acc + '_logout', js + 'workspace'])
+# fixed
+note('missing_database_bug', 'Fixed: missing database crash', 'Run NorthBank.sql.', [prog, '@database_first'])
+note('readonly_services_bug', 'Fixed: read-only service collection', 'AddAuthentication was after builder.Build().', [prog, '@cookie_setup'])
+note('logout_cookie_bug', 'Fixed: cookie stayed after logout', 'Two click handlers: the second navigation cancelled /account/logout.', [js + 'workspace', '@logout'])
+# built later
+note('wrong_password_limit', 'Step 6: Wrong-password limit', '5 failed tries lock the account for 15 minutes. Saved as failed first so simultaneous tries cannot skip the limit.', [svc + '_loginasync', session, ctx, '@loginsessions'])
+note('patterns', 'Step 7: DTO, service layer, dependency injection', 'No repository pattern: EF Core already is one.', [svc, isvc, acc, dto % ('logindto', 'logindto'), dto % ('userdto', 'userdto')])
+note('signup', 'Step 8: Sign-up', 'Users and Customers rows in one transaction. Role fixed to Customer. Duplicate email refused by SQL UNIQUE.', [svc + '_registerasync', acc + '_register', cust, dto % ('registerdto', 'registerdto')])
+note('manager_pages', 'Step 9: Manager pages', 'The server checks the role. JavaScript only shows menu links.', [tag, adm + '_rules', man, js + 'admin_shell', '@role_protection'])
+note('manager_blank_bug', 'Fixed: blank manager page', 'Endless reload: manager-access.js sent /manager to /admin and the server sent it back.', [man, '@manager_pages'])
+note('two_factor', '2FA (parked, not in code)', 'Email code after the password. Designed and tested in a copy. Parked to build the core idea first.', [acc + '_verification', svc + '_loginasync'])
+note('loginsessions', 'LoginSessions table')
+note('not_built', 'Not built: forgot password, email verification, IP limit', None, [acc + '_customerlogin'])
+# concepts learned
+note('stateless_http', 'HTTP is stateless', 'Every request must carry proof of who you are.', ['@cookie_authentication'], 'rationale')
+note('localstorage', 'Cookie vs localStorage', 'localStorage is never sent automatically.', ['@cookie_authentication'], 'rationale')
+note('httponly', 'HttpOnly cookie', 'Sent with requests, but JavaScript cannot read it.', [prog], 'rationale')
+note('claims', 'Claims', 'Facts inside the cookie. Authorize reads the role claim.', [login], 'rationale')
+note('authorize_allowanonymous', 'Authorize and AllowAnonymous', 'AllowAnonymous always overrides Authorize.', [adm + '_login'], 'rationale')
+note('di_scope', 'DI scope', 'Startup code has no request, so it opens its own scope.', [prog, ctx], 'rationale')
+note('constructor_injection', 'Constructor injection', 'Primary and classic constructors do the same job.', [acc, '@di_scope'], 'rationale')
+
+# fraud detection and transfers
+SRC = 'docs/superpowers/specs/2026-11-24-transfers-design.md'
+AUTH, P = P, 'docs_transfers_design'
+nodes.append(dict(id=P, label='2026-11-24-transfers-design.md', file_type='document', source_file=SRC, source_location=None))
+note('core_idea', 'Core idea: multi-LLM fraud detection', 'A transfer gets a fraud score and three LLM opinions (Falcon, Llama, Mistral). An agent compares them and a person decides.', [adm + '_assessment', adm + '_decision', adm + '_flagged'])
+note('build_order', 'Build order', '1 accounts and transfers, 2 risk score and hold, 3 three LLMs, 4 agent pages, 5 Was this you?', ['@core_idea', '@accounts_transfers'])
+note('approach_b', 'Approach B (picked): rules first, AI where needed', 'A sends first and checks too late. C makes every transfer wait and stops when the AI is down.', ['@core_idea', '@risk_levels'])
+note('risk_levels', 'Three risk levels', 'Low: completed. Medium: completed, AI reviews afterwards. High: on hold until an agent decides. Held money leaves the balance and returns if rejected.', ['@small_fraud'])
+note('small_fraud', 'Small-amount fraud', 'Raised by the user. The score uses behavior (new recipient, speed, daily total, wrong passwords, many customers paying one new recipient), not only the amount.', [session])
+note('llm_hosting', 'Open: Ollama or cloud for the LLMs', 'Decided in piece 3. Ollama runs on the PC (RTX 3070, one 7-8B model at a time). Cloud costs money and sends data out.', ['@core_idea'])
+note('accounts_transfers', 'Piece 1: accounts and transfers (approved)', 'Sign-up opens a Checking account with 0. External banks are simulated. Every transfer is Completed until piece 2.', [cus + '_transfer', cus + '_accounts', js + 'transfer', svc + '_registerasync', ctx, '@transfer_rules'])
+note('transfer_rules', 'Transfer rules that must hold', 'Ownership from the cookie, never below zero, all or nothing, no double send (one-time TransactionRef), daily limit checked while the row is locked.', [cus + '_transfer', cust])
+edge(P + '_core_idea', AUTH + '_database_first')
+
+P = AUTH
+SRC = 'docs/auth-notes.md'
+flow = dict(id='cookie_auth_flow', label='Cookie auth flow',
+            nodes=[P + '_' + k for k in ('login_flow', 'claims', 'cookie_setup', 'role_protection', 'logout')],
+            relation='participate_in', confidence='EXTRACTED', confidence_score=1.0, source_file=SRC)
+with open('graphify-out/notes.json', 'w', encoding='utf-8') as f:
+    json.dump(dict(nodes=nodes, edges=edges, hyperedges=[flow]), f, indent=1)

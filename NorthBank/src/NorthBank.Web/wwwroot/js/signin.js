@@ -2,6 +2,7 @@ const form = document.getElementById("accessForm");
 const modeButtons = [...document.querySelectorAll("[data-mode]")];
 const title = document.getElementById("formTitle");
 let currentMode = "login";
+const loginAction = form.action;
 function setMode(mode) {
   currentMode = mode;
   const signup = mode === "signup";
@@ -22,7 +23,12 @@ function setMode(mode) {
   modeButtons.forEach((button) =>
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode)),
   );
-  document.getElementById("nameField").hidden = !signup;
+    document.getElementById("nameField").hidden = !signup;
+    if (form.method === "post") {   // the real form; the preview pages have no method="post"
+        form.action = signup ? "/account/register" : loginAction;
+        form.elements.name.required = signup;
+        form.elements.password.minLength = signup ? 8 : 0;
+    }
   document.getElementById("formDescription").textContent = signup
     ? "Enter your details to get started with northBank."
     : "Enter your registered email and password to proceed.";
@@ -85,7 +91,7 @@ const requestedRole = new URLSearchParams(window.location.search).get('role');
 if (['personal','admin','manager'].includes(requestedRole)) selectedRole = requestedRole;
 updateRole();
 form.addEventListener("submit", (event) => {
-    if (currentMode === 'login') return; 
+    if (form.method === "post") return;   // real login and sign-up: let the browser send the form 
   event.preventDefault();
   if (currentMode === 'signup' && selectedRole !== 'personal') return;
   const route = roleSelect || roleButtons.length
@@ -93,17 +99,22 @@ form.addEventListener("submit", (event) => {
       ? "/admin"
       : "/customer"
     : form.getAttribute("action");
-  try { sessionStorage.setItem('northbank-preview-role', selectedRole); } catch {}
+ 
   window.location.assign(selectedRole === 'manager' ? '/admin' : route);
 });
-if (new URLSearchParams(window.location.search).get("mode") === "signup")
-  setMode("signup");
+const startMode = form.dataset.startMode || new URLSearchParams(window.location.search).get("mode");
+if (startMode === "signup") {
+    setMode("signup");
+    const message = document.getElementById("formMessage");
+    message.hidden = !message.textContent;   // setMode hides the message; show the server's error again
+}
 
 document.getElementById("contactAssistance").addEventListener("click", () => {
   const message = document.getElementById("formMessage");
   message.textContent = "Contact assistance is unavailable in this preview.";
   message.hidden = false;
 });
+
 
 // Decorative floating paths from Hirael Login 03 (Mohammad Shehadeh, MIT).
 const pathContainer = document.querySelector('.auth-paths');

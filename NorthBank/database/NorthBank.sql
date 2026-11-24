@@ -86,7 +86,7 @@ CREATE TABLE dbo.Accounts (
     CustomerId        INT                NOT NULL
         CONSTRAINT FK_Accounts_Customers REFERENCES dbo.Customers(CustomerId),
     AccountNumber     NVARCHAR(34)       NOT NULL UNIQUE,
-    Iban              NVARCHAR(34)       NULL UNIQUE,
+    Iban              NVARCHAR(34)       NULL,
     AccountType       NVARCHAR(20)       NOT NULL
         CONSTRAINT CK_Accounts_Type CHECK (AccountType IN (N'Checking', N'Savings')),
     Nickname          NVARCHAR(60)       NULL,          -- e.g. Everyday checking, High-yield savings
@@ -100,6 +100,8 @@ CREATE TABLE dbo.Accounts (
     OpenedAt          DATETIME2          NOT NULL DEFAULT SYSUTCDATETIME(),
     ClosedAt          DATETIME2          NULL
 );
+-- an IBAN is unique, but many accounts may have none
+CREATE UNIQUE INDEX UX_Accounts_Iban ON dbo.Accounts(Iban) WHERE Iban IS NOT NULL;
 
 CREATE TABLE dbo.Cards (
     CardId                 INT IDENTITY(1,1) PRIMARY KEY,

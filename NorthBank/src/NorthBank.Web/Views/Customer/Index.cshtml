@@ -1,3 +1,4 @@
+@model List<NorthBank.Web.DTOs.AccountDto>
 @{
     Layout = null;
 }
@@ -48,7 +49,7 @@
 <span class="status-badge dark">● Account active</span>
 </div>
 <h1 class="display-title">Your money,<br>all together.</h1>
-<p>Welcome back, Alex. Your accounts, cards and recent activity, in one place.</p>
+<p>Welcome back, @User.Identity!.Name. Your accounts, cards and recent activity, in one place.</p>
 <img class="user-hero-illustration" src="/assets/user-heroes/overview.svg" alt="" aria-hidden="true">
 </div>
 </section>
@@ -57,8 +58,8 @@
 <div>
 <section class="card-wise balance-card">
 <div class="eyebrow">Total combined balance</div>
-<div class="amount">$12,450.00</div>
-<p>Checking: $8,250 · Savings: $4,200</p>
+<div class="amount">@Model.Sum(a => a.Balance).ToString("C")</div>
+<p>@string.Join(" · ", Model.Select(a => $"{a.AccountType}: {a.Balance:C}"))</p>
 <div class="button-row mt-4">
 <a class="btn-wise " href="/customer/transfer">Send money ↗</a>
 <a class="btn-wise btn-outline" href="/customer/transfer#history">View history</a>
@@ -103,14 +104,13 @@
 <section class="card-wise ">
 <h2>Your accounts</h2>
 <dl class="summary-list">
+@foreach (var account in Model)
+{
 <div>
-<dt>Checking •••• 1234</dt>
-<dd>$8,250.00</dd>
+<dt>@account.AccountType @account.AccountNumber</dt>
+<dd>@account.Balance.ToString("C")</dd>
 </div>
-<div>
-<dt>High-yield •••• 5678</dt>
-<dd>$4,200.00</dd>
-</div>
+}
 </dl>
 <div class="mt-4">
 <a class="btn-wise btn-dark" href="/customer/accounts">Explore accounts →</a>

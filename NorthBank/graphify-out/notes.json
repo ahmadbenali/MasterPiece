@@ -1,0 +1,1419 @@
+{
+ "nodes": [
+  {
+   "id": "docs_auth_notes",
+   "label": "auth-notes.md",
+   "file_type": "document",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null
+  },
+  {
+   "id": "docs_auth_notes_cookie_authentication",
+   "label": "Cookie authentication",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Chosen over JWT: the browser loads Razor pages and sends cookies automatically. ASP.NET encrypts the ticket, so there is no signing key to manage."
+  },
+  {
+   "id": "docs_auth_notes_jwt",
+   "label": "JWT (considered, dropped)",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "First plan was a JWT in an HttpOnly cookie. Dropped before any JWT code was added."
+  },
+  {
+   "id": "docs_auth_notes_bankmanagement",
+   "label": "BankManagement (old project)",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Spring Boot + Node + React, JWT in localStorage. No roles, refresh token or logout. Hardcoded secrets in a public repo."
+  },
+  {
+   "id": "docs_auth_notes_database_first",
+   "label": "Database-first decision",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "NorthBank.sql is the source of truth. Migrations would lose tables and CHECK constraints."
+  },
+  {
+   "id": "docs_auth_notes_user_entity",
+   "label": "Step 1: User entity",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null
+  },
+  {
+   "id": "docs_auth_notes_password_hashing",
+   "label": "Step 2: Password hashing and test users",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Store a salted hash, never the password."
+  },
+  {
+   "id": "docs_auth_notes_cookie_setup",
+   "label": "Step 3: Cookie authentication setup",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "30 min sliding, HttpOnly, HTTPS only."
+  },
+  {
+   "id": "docs_auth_notes_login_flow",
+   "label": "Step 4: Login flow",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "One error message for every failure. Only local return URLs."
+  },
+  {
+   "id": "docs_auth_notes_role_protection",
+   "label": "Step 5: Role protection",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null
+  },
+  {
+   "id": "docs_auth_notes_logout",
+   "label": "Step 5: Logout",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "SignOutAsync deletes the cookie."
+  },
+  {
+   "id": "docs_auth_notes_missing_database_bug",
+   "label": "Fixed: missing database crash",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Run NorthBank.sql."
+  },
+  {
+   "id": "docs_auth_notes_readonly_services_bug",
+   "label": "Fixed: read-only service collection",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "AddAuthentication was after builder.Build()."
+  },
+  {
+   "id": "docs_auth_notes_logout_cookie_bug",
+   "label": "Fixed: cookie stayed after logout",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Two click handlers: the second navigation cancelled /account/logout."
+  },
+  {
+   "id": "docs_auth_notes_wrong_password_limit",
+   "label": "Step 6: Wrong-password limit",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "5 failed tries lock the account for 15 minutes. Saved as failed first so simultaneous tries cannot skip the limit."
+  },
+  {
+   "id": "docs_auth_notes_patterns",
+   "label": "Step 7: DTO, service layer, dependency injection",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "No repository pattern: EF Core already is one."
+  },
+  {
+   "id": "docs_auth_notes_signup",
+   "label": "Step 8: Sign-up",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Users and Customers rows in one transaction. Role fixed to Customer. Duplicate email refused by SQL UNIQUE."
+  },
+  {
+   "id": "docs_auth_notes_manager_pages",
+   "label": "Step 9: Manager pages",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "The server checks the role. JavaScript only shows menu links."
+  },
+  {
+   "id": "docs_auth_notes_manager_blank_bug",
+   "label": "Fixed: blank manager page",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Endless reload: manager-access.js sent /manager to /admin and the server sent it back."
+  },
+  {
+   "id": "docs_auth_notes_two_factor",
+   "label": "2FA (parked, not in code)",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Email code after the password. Designed and tested in a copy. Parked to build the core idea first."
+  },
+  {
+   "id": "docs_auth_notes_loginsessions",
+   "label": "LoginSessions table",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null
+  },
+  {
+   "id": "docs_auth_notes_not_built",
+   "label": "Not built: forgot password, email verification, IP limit",
+   "file_type": "concept",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null
+  },
+  {
+   "id": "docs_auth_notes_stateless_http",
+   "label": "HTTP is stateless",
+   "file_type": "rationale",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Every request must carry proof of who you are."
+  },
+  {
+   "id": "docs_auth_notes_localstorage",
+   "label": "Cookie vs localStorage",
+   "file_type": "rationale",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "localStorage is never sent automatically."
+  },
+  {
+   "id": "docs_auth_notes_httponly",
+   "label": "HttpOnly cookie",
+   "file_type": "rationale",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Sent with requests, but JavaScript cannot read it."
+  },
+  {
+   "id": "docs_auth_notes_claims",
+   "label": "Claims",
+   "file_type": "rationale",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Facts inside the cookie. Authorize reads the role claim."
+  },
+  {
+   "id": "docs_auth_notes_authorize_allowanonymous",
+   "label": "Authorize and AllowAnonymous",
+   "file_type": "rationale",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "AllowAnonymous always overrides Authorize."
+  },
+  {
+   "id": "docs_auth_notes_di_scope",
+   "label": "DI scope",
+   "file_type": "rationale",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Startup code has no request, so it opens its own scope."
+  },
+  {
+   "id": "docs_auth_notes_constructor_injection",
+   "label": "Constructor injection",
+   "file_type": "rationale",
+   "source_file": "docs/auth-notes.md",
+   "source_location": null,
+   "rationale": "Primary and classic constructors do the same job."
+  },
+  {
+   "id": "docs_transfers_design",
+   "label": "2026-11-24-transfers-design.md",
+   "file_type": "document",
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "source_location": null
+  },
+  {
+   "id": "docs_transfers_design_core_idea",
+   "label": "Core idea: multi-LLM fraud detection",
+   "file_type": "concept",
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "source_location": null,
+   "rationale": "A transfer gets a fraud score and three LLM opinions (Falcon, Llama, Mistral). An agent compares them and a person decides."
+  },
+  {
+   "id": "docs_transfers_design_build_order",
+   "label": "Build order",
+   "file_type": "concept",
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "source_location": null,
+   "rationale": "1 accounts and transfers, 2 risk score and hold, 3 three LLMs, 4 agent pages, 5 Was this you?"
+  },
+  {
+   "id": "docs_transfers_design_approach_b",
+   "label": "Approach B (picked): rules first, AI where needed",
+   "file_type": "concept",
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "source_location": null,
+   "rationale": "A sends first and checks too late. C makes every transfer wait and stops when the AI is down."
+  },
+  {
+   "id": "docs_transfers_design_risk_levels",
+   "label": "Three risk levels",
+   "file_type": "concept",
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "source_location": null,
+   "rationale": "Low: completed. Medium: completed, AI reviews afterwards. High: on hold until an agent decides. Held money leaves the balance and returns if rejected."
+  },
+  {
+   "id": "docs_transfers_design_small_fraud",
+   "label": "Small-amount fraud",
+   "file_type": "concept",
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "source_location": null,
+   "rationale": "Raised by the user. The score uses behavior (new recipient, speed, daily total, wrong passwords, many customers paying one new recipient), not only the amount."
+  },
+  {
+   "id": "docs_transfers_design_llm_hosting",
+   "label": "Open: Ollama or cloud for the LLMs",
+   "file_type": "concept",
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "source_location": null,
+   "rationale": "Decided in piece 3. Ollama runs on the PC (RTX 3070, one 7-8B model at a time). Cloud costs money and sends data out."
+  },
+  {
+   "id": "docs_transfers_design_accounts_transfers",
+   "label": "Piece 1: accounts and transfers (approved)",
+   "file_type": "concept",
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "source_location": null,
+   "rationale": "Sign-up opens a Checking account with 0. External banks are simulated. Every transfer is Completed until piece 2."
+  },
+  {
+   "id": "docs_transfers_design_transfer_rules",
+   "label": "Transfer rules that must hold",
+   "file_type": "concept",
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "source_location": null,
+   "rationale": "Ownership from the cookie, never below zero, all or nothing, no double send (one-time TransactionRef), daily limit checked while the row is locked."
+  }
+ ],
+ "edges": [
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_cookie_authentication",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_cookie_authentication",
+   "target": "src_northbank_web_program",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_cookie_authentication",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller_login_f045c6",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_cookie_authentication",
+   "target": "docs_auth_notes_jwt",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_cookie_authentication",
+   "target": "docs_auth_notes_httponly",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_jwt",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_jwt",
+   "target": "docs_auth_notes_bankmanagement",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_jwt",
+   "target": "docs_auth_notes_localstorage",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_bankmanagement",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_database_first",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_database_first",
+   "target": "src_northbank_web_models_user_northbank_web_models_user",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_database_first",
+   "target": "src_northbank_web_data_northbankdbcontext_northbank_web_data_northbankdbcontext",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_user_entity",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_user_entity",
+   "target": "src_northbank_web_models_user_northbank_web_models_user",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_user_entity",
+   "target": "src_northbank_web_data_northbankdbcontext_northbank_web_data_northbankdbcontext",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_password_hashing",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_password_hashing",
+   "target": "src_northbank_web_program",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_password_hashing",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller_login_f045c6",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_password_hashing",
+   "target": "src_northbank_web_models_user_northbank_web_models_user",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_cookie_setup",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_cookie_setup",
+   "target": "src_northbank_web_program",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_cookie_setup",
+   "target": "docs_auth_notes_cookie_authentication",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_login_flow",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_login_flow",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller_login_f045c6",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_login_flow",
+   "target": "src_northbank_web_services_authservice_northbank_web_services_authservice_loginasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_login_flow",
+   "target": "src_northbank_web_views_account_login",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_login_flow",
+   "target": "src_northbank_web_wwwroot_js_signin",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_login_flow",
+   "target": "docs_auth_notes_claims",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_login_flow",
+   "target": "docs_auth_notes_password_hashing",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_role_protection",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_role_protection",
+   "target": "src_northbank_web_controllers_admincontroller_northbank_web_controllers_admincontroller",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_role_protection",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_role_protection",
+   "target": "src_northbank_web_controllers_managercontroller_northbank_web_controllers_managercontroller",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_role_protection",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller_accessdenied",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_role_protection",
+   "target": "docs_auth_notes_claims",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_role_protection",
+   "target": "docs_auth_notes_authorize_allowanonymous",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_logout",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_logout",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller_logout",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_logout",
+   "target": "src_northbank_web_wwwroot_js_workspace",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_missing_database_bug",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_missing_database_bug",
+   "target": "src_northbank_web_program",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_missing_database_bug",
+   "target": "docs_auth_notes_database_first",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_readonly_services_bug",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_readonly_services_bug",
+   "target": "src_northbank_web_program",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_readonly_services_bug",
+   "target": "docs_auth_notes_cookie_setup",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_logout_cookie_bug",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_logout_cookie_bug",
+   "target": "src_northbank_web_wwwroot_js_workspace",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_logout_cookie_bug",
+   "target": "docs_auth_notes_logout",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_wrong_password_limit",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_wrong_password_limit",
+   "target": "src_northbank_web_services_authservice_northbank_web_services_authservice_loginasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_wrong_password_limit",
+   "target": "src_northbank_web_models_loginsession_northbank_web_models_loginsession",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_wrong_password_limit",
+   "target": "src_northbank_web_data_northbankdbcontext_northbank_web_data_northbankdbcontext",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_wrong_password_limit",
+   "target": "docs_auth_notes_loginsessions",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_patterns",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_patterns",
+   "target": "src_northbank_web_services_authservice_northbank_web_services_authservice",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_patterns",
+   "target": "src_northbank_web_services_iauthservice_northbank_web_services_iauthservice",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_patterns",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_patterns",
+   "target": "src_northbank_web_dtos_logindto_northbank_web_dtos_logindto",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_patterns",
+   "target": "src_northbank_web_dtos_userdto_northbank_web_dtos_userdto",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_signup",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_signup",
+   "target": "src_northbank_web_services_authservice_northbank_web_services_authservice_registerasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_signup",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller_register",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_signup",
+   "target": "src_northbank_web_models_customer_northbank_web_models_customer",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_signup",
+   "target": "src_northbank_web_dtos_registerdto_northbank_web_dtos_registerdto",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_manager_pages",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_manager_pages",
+   "target": "src_northbank_web_taghelpers_bodyroletaghelper_northbank_web_taghelpers_bodyroletaghelper",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_manager_pages",
+   "target": "src_northbank_web_controllers_admincontroller_northbank_web_controllers_admincontroller_rules",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_manager_pages",
+   "target": "src_northbank_web_controllers_managercontroller_northbank_web_controllers_managercontroller",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_manager_pages",
+   "target": "src_northbank_web_wwwroot_js_admin_shell",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_manager_pages",
+   "target": "docs_auth_notes_role_protection",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_manager_blank_bug",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_manager_blank_bug",
+   "target": "src_northbank_web_controllers_managercontroller_northbank_web_controllers_managercontroller",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_manager_blank_bug",
+   "target": "docs_auth_notes_manager_pages",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_two_factor",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_two_factor",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller_verification",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_two_factor",
+   "target": "src_northbank_web_services_authservice_northbank_web_services_authservice_loginasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_loginsessions",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_not_built",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_not_built",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller_customerlogin",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_stateless_http",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_stateless_http",
+   "target": "docs_auth_notes_cookie_authentication",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_localstorage",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_localstorage",
+   "target": "docs_auth_notes_cookie_authentication",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_httponly",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_httponly",
+   "target": "src_northbank_web_program",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_claims",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_claims",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller_login_f045c6",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_authorize_allowanonymous",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_authorize_allowanonymous",
+   "target": "src_northbank_web_controllers_admincontroller_northbank_web_controllers_admincontroller_login",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_di_scope",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_di_scope",
+   "target": "src_northbank_web_program",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_di_scope",
+   "target": "src_northbank_web_data_northbankdbcontext_northbank_web_data_northbankdbcontext",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes",
+   "target": "docs_auth_notes_constructor_injection",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_constructor_injection",
+   "target": "src_northbank_web_controllers_accountcontroller_northbank_web_controllers_accountcontroller",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_auth_notes_constructor_injection",
+   "target": "docs_auth_notes_di_scope",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design",
+   "target": "docs_transfers_design_core_idea",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_core_idea",
+   "target": "src_northbank_web_controllers_admincontroller_northbank_web_controllers_admincontroller_assessment",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_core_idea",
+   "target": "src_northbank_web_controllers_admincontroller_northbank_web_controllers_admincontroller_decision",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_core_idea",
+   "target": "src_northbank_web_controllers_admincontroller_northbank_web_controllers_admincontroller_flagged",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design",
+   "target": "docs_transfers_design_build_order",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_build_order",
+   "target": "docs_transfers_design_core_idea",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_build_order",
+   "target": "docs_transfers_design_accounts_transfers",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design",
+   "target": "docs_transfers_design_approach_b",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_approach_b",
+   "target": "docs_transfers_design_core_idea",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_approach_b",
+   "target": "docs_transfers_design_risk_levels",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design",
+   "target": "docs_transfers_design_risk_levels",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_risk_levels",
+   "target": "docs_transfers_design_small_fraud",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design",
+   "target": "docs_transfers_design_small_fraud",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_small_fraud",
+   "target": "src_northbank_web_models_loginsession_northbank_web_models_loginsession",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design",
+   "target": "docs_transfers_design_llm_hosting",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_llm_hosting",
+   "target": "docs_transfers_design_core_idea",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design",
+   "target": "docs_transfers_design_accounts_transfers",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_accounts_transfers",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_transfer",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_accounts_transfers",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_accounts",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_accounts_transfers",
+   "target": "src_northbank_web_wwwroot_js_transfer",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_accounts_transfers",
+   "target": "src_northbank_web_services_authservice_northbank_web_services_authservice_registerasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_accounts_transfers",
+   "target": "src_northbank_web_data_northbankdbcontext_northbank_web_data_northbankdbcontext",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_accounts_transfers",
+   "target": "docs_transfers_design_transfer_rules",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design",
+   "target": "docs_transfers_design_transfer_rules",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_transfer_rules",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_transfer",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_transfer_rules",
+   "target": "src_northbank_web_models_customer_northbank_web_models_customer",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_transfers_design_core_idea",
+   "target": "docs_auth_notes_database_first",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  }
+ ],
+ "hyperedges": [
+  {
+   "id": "cookie_auth_flow",
+   "label": "Cookie auth flow",
+   "nodes": [
+    "docs_auth_notes_login_flow",
+    "docs_auth_notes_claims",
+    "docs_auth_notes_cookie_setup",
+    "docs_auth_notes_role_protection",
+    "docs_auth_notes_logout"
+   ],
+   "relation": "participate_in",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/auth-notes.md"
+  }
+ ]
+}

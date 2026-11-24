@@ -1,16 +1,21 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NorthBank.Web.Services;
+using System.Security.Claims;
 
 namespace NorthBank.Web.Controllers;
 
 
 //"only logged-in users can open these pages".
-[Authorize]
-public class CustomerController : Controller
+[Authorize(Roles ="Customer")]
+public class CustomerController(ITransferService transfers) : Controller
 {
-    public IActionResult Index() => View();
+    // who is logged in: from the cookie, never from the form
+    private int CustomerId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    public IActionResult Accounts() => View();
+    public async Task<IActionResult> Index() => View(await transfers.GetAccountsAsync(CustomerId));
+
+    public async Task<IActionResult> Accounts() => View(await transfers.GetAccountsAsync(CustomerId));
 
     public IActionResult Atm() => View();
 

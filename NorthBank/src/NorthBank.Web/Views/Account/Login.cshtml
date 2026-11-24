@@ -75,7 +75,7 @@
             Enter your registered email and password to proceed.
           </p>
           <form id="accessForm" method="post" asp-controller="Account" asp-action="Login" 
-          asp-route-returnUrl="@Context.Request.Query["ReturnUrl"]" data-role="choice">
+          asp-route-returnUrl="@Context.Request.Query["ReturnUrl"]" data-role="choice" data-start-mode="@ViewBag.StartMode">
             <label class="auth-field" id="nameField" hidden
               >Full name<span class="input-line"
                 ><input
@@ -92,7 +92,7 @@
               >Email address<span class="input-line"
                 ><input
                   type="email"
-                  name="email"
+                  name="email" required
        
                   autocomplete="off" /><svg
                   viewBox="0 0 24 24"
@@ -105,7 +105,7 @@
               >Password<span class="input-line"
                 ><input
                   type="password"
-                  name="password"
+                  name="password" required
                  
                   autocomplete="off" /><svg
                   viewBox="0 0 24 24"

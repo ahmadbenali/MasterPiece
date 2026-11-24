@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace NorthBank.Web.Controllers;
 
+[Authorize(Roles ="Admin,Manager")]
 public class AdminController : Controller
 {
     public IActionResult Index() => View();
@@ -32,12 +34,15 @@ public class AdminController : Controller
 
     public IActionResult Investigation2048() => View();
 
+    //means anyone can open this action, even without logging in. It cancels [Authorize].
+    [AllowAnonymous]
     public IActionResult Login() => View();
 
     public IActionResult Management() => View();
 
     public IActionResult Reports() => View();
 
+    [Authorize(Roles ="Manager")]
     public IActionResult Rules() => View();
 
     public IActionResult Settings() => View();

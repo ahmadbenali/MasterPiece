@@ -101,8 +101,7 @@
   const sidebar = document.querySelector('.admin-sidebar');
   let refreshNavigation = () => {};
   if (sidebar) {
-    let manager = false;
-    try { manager = sessionStorage.getItem('northbank-preview-role') === 'manager'; } catch {}
+      const manager = document.body.dataset.role === 'Manager';
     if (!manager) sidebar.querySelector('a[href$="/admin/rules"]')?.remove();
     if (manager && !sidebar.querySelector('a[href="/manager"]')) {
       const agents = document.createElement('a');

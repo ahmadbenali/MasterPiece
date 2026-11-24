@@ -19,7 +19,7 @@
   });
 })();
 const navigation = document.getElementById('workspaceLinks');
-const toggle = document.getElementById('navToggle');
+   const toggle = document.getElementById('navToggle');
 const logoutLinks = document.querySelectorAll('[data-logout]');
 if (logoutLinks.length) {
   const logoutDialog = document.createElement('dialog');
@@ -27,15 +27,14 @@ if (logoutLinks.length) {
   logoutDialog.setAttribute('aria-labelledby', 'logoutTitle');
   logoutDialog.setAttribute('aria-describedby', 'logoutDescription');
   logoutDialog.innerHTML = '<h2 id="logoutTitle">Log out of your account?</h2><p id="logoutDescription">Are you sure you want to log out? You can log in again as a customer or agent.</p><div class="logout-dialog-actions"><button type="button" class="btn-wise btn-outline" data-logout-cancel autofocus>Stay logged in</button><button type="button" class="btn-wise btn-dark" data-logout-confirm>Log out</button></div>';
-  document.body.append(logoutDialog);
-  let logoutDestination;
-  logoutLinks.forEach(link => link.addEventListener('click', event => {
-    event.preventDefault();
-    logoutDestination = link.href;
-    logoutDialog.showModal();
-  }));
-  logoutDialog.querySelector('[data-logout-cancel]').addEventListener('click', () => logoutDialog.close());
-  logoutDialog.querySelector('[data-logout-confirm]').addEventListener('click', () => window.location.assign(logoutDestination));
+
+    document.body.append(logoutDialog);
+    logoutLinks.forEach(link => link.addEventListener('click', event => {
+        event.preventDefault();
+        logoutDialog.showModal();
+    }));
+    logoutDialog.querySelector('[data-logout-cancel]').addEventListener('click', () => logoutDialog.close());
+    logoutDialog.querySelector('[data-logout-confirm]').addEventListener('click', () => window.location.assign('/account/logout'));
 }
 function closeNavigation() {
   navigation?.classList.remove('is-open');
@@ -155,7 +154,7 @@ if (cardFreezeButton) {
     shard.style.setProperty('--shard-spin', `${index % 2 ? 190 : -150}deg`);
     shards.append(shard);
   }
-  animatedCard.append(shards);
+            animatedCard.append(shards);
   confirmation.append(result);
   const originalParts = [...confirmation.children].filter(child => child !== result);
   function closeFreezeResult() { clearTimeout(freezeTimer); confirmation.close(); }
