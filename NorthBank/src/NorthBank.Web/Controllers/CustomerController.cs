@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NorthBank.Web.DTOs;
 using NorthBank.Web.Services;
 using System.Security.Claims;
 
@@ -13,7 +14,11 @@ public class CustomerController(ITransferService transfers) : Controller
     // who is logged in: from the cookie, never from the form
     private int CustomerId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    public async Task<IActionResult> Index() => View(await transfers.GetAccountsAsync(CustomerId));
+    public async Task<IActionResult> Index()
+    {
+        ViewBag.History = await transfers.GetHistoryAsync(CustomerId, 3);   // "Recent activity"
+        return View(await transfers.GetAccountsAsync(CustomerId));
+    }
 
     public async Task<IActionResult> Accounts() => View(await transfers.GetAccountsAsync(CustomerId));
 
@@ -33,7 +38,27 @@ public class CustomerController(ITransferService transfers) : Controller
 
     public IActionResult Subscriptions() => View();
 
-    public IActionResult Transfer() => View();
+    [HttpGet]
+    public async Task<IActionResult> Transfer() => View(await transfers.GetTransferPageAsync(CustomerId));
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Transfer(TransferDto dto)
+    {
+        var error = ModelState.IsValid
+            ? await transfers.SendAsync(CustomerId, dto)
+            : ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+
+        if (error is null)
+        {
+            // Post/Redirect/Get: a page refresh shows the page again instead of sending again
+            TempData["Message"] = $"{dto.Amount:C} sent to {dto.Recipient.Trim()}.";
+            return RedirectToAction("Transfer");
+        }
+
+        ViewBag.Error = error;
+        return View(await transfers.GetTransferPageAsync(CustomerId, dto));   // keep what they typed
+    }
 
     public IActionResult TransferReview() => View();
 

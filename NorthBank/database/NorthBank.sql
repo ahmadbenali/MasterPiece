@@ -102,6 +102,8 @@ CREATE TABLE dbo.Accounts (
 );
 -- an IBAN is unique, but many accounts may have none
 CREATE UNIQUE INDEX UX_Accounts_Iban ON dbo.Accounts(Iban) WHERE Iban IS NOT NULL;
+-- one account per customer: Checking OR Savings
+CREATE UNIQUE INDEX UX_Accounts_OneCustomer ON dbo.Accounts(CustomerId);
 
 CREATE TABLE dbo.Cards (
     CardId                 INT IDENTITY(1,1) PRIMARY KEY,

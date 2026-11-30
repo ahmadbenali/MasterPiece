@@ -74,25 +74,26 @@ if (app.Environment.IsDevelopment())
 
         if (db.Accounts.Any(a => a.CustomerId == user.UserId)) continue;
 
-        var accounts = user.Email == "customer@northbank.test"
-            ? new[] { Account.Open(user.UserId, "Checking", 8250), Account.Open(user.UserId, "Savings", 4200) }
-            : new[] { Account.Open(user.UserId, "Checking") };
-        db.Accounts.AddRange(accounts);
+        var account = Account.Open(user.UserId, "Checking", user.Email == "customer@northbank.test" ? 8250 : 0);
+        db.Accounts.Add(account);
         db.SaveChanges();   // SQL fills AccountId
 
         // money never appears without a transaction that explains it
-        db.Transactions.AddRange(accounts.Where(a => a.Balance > 0).Select(a => new Transaction
+        if (account.Balance > 0)
         {
-            TransactionRef = $"OPEN-{a.AccountId}",
-            AccountId = a.AccountId,
-            Direction = "Credit",
-            TransactionType = "Deposit",
-            Amount = a.Balance,
-            Description = "Opening deposit",
-            CreatedAt = DateTime.UtcNow,
-            CompletedAt = DateTime.UtcNow,
-        }));
-        db.SaveChanges();
+            db.Transactions.Add(new Transaction
+            {
+                TransactionRef = $"OPEN-{account.AccountId}",
+                AccountId = account.AccountId,
+                Direction = "Credit",
+                TransactionType = "Deposit",
+                Amount = account.Balance,
+                Description = "Opening deposit",
+                CreatedAt = DateTime.UtcNow,
+                CompletedAt = DateTime.UtcNow,
+            });
+            db.SaveChanges();
+        }
     }
     transaction.Commit();
 }// box closes, connection closes

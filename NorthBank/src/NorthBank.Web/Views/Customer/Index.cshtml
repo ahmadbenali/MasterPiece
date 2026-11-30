@@ -67,36 +67,23 @@
 </section>
 <section class="card-wise ">
 <h2>Recent activity</h2>
+@foreach (var item in (List<NorthBank.Web.DTOs.TransactionDto>)ViewBag.History)
+{
 <div class="activity-row">
 <div class="activity-info">
-<span class="activity-icon">↗</span>
+<span class="activity-icon">@(item.Direction == "Debit" ? "↗" : "↓")</span>
 <div>
-<strong>Organic Market</strong>
-<small>Today · Card payment</small>
+<strong>@item.Description</strong>
+<small>@item.CreatedAt.ToString("d MMM") · @item.Status</small>
 </div>
 </div>
-<strong class="">−$45.00</strong>
+<strong class="@(item.Direction == "Debit" ? "" : "positive")">@(item.Direction == "Debit" ? "−" : "+")@item.Amount.ToString("C")</strong>
 </div>
-<div class="activity-row">
-<div class="activity-info">
-<span class="activity-icon">↓</span>
-<div>
-<strong>Direct Deposit</strong>
-<small>Yesterday · Salary</small>
-</div>
-</div>
-<strong class="positive">+$1,200.00</strong>
-</div>
-<div class="activity-row">
-<div class="activity-info">
-<span class="activity-icon">↗</span>
-<div>
-<strong>Jordan Lee</strong>
-<small>3 Oct · Transfer</small>
-</div>
-</div>
-<strong class="">−$250.00</strong>
-</div>
+}
+@if (((List<NorthBank.Web.DTOs.TransactionDto>)ViewBag.History).Count == 0)
+{
+<p>No transactions yet.</p>
+}
 <a class="text-link" href="/customer/transfer#history">View all transactions →</a>
 </section>
 </div>

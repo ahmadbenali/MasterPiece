@@ -1,5 +1,7 @@
+@model NorthBank.Web.DTOs.TransferPageDto
 @{
     Layout = null;
+    var account = Model.Account;
 }
 <!doctype html>
 <html lang="en">
@@ -57,17 +59,22 @@
 <div class="transfer-layout">
 <section class="card-wise form-card">
 <h2>Transfer details</h2>
-<form id="transferForm">
+<form id="transferForm" method="post" asp-action="Transfer">
+<input type="hidden" name="reference" value="@Model.Form.Reference">
+@if (TempData["Message"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
 <div class="transfer-fields">
-<div class="field"><label for="sourceAccount">From account</label><select id="sourceAccount" name="source"><option value="Checking •••• 1234">Checking •••• 1234 · $8,250.00</option><option value="Savings •••• 5678">Savings •••• 5678 · $4,200.00</option></select></div>
-<div class="field"><label for="recipientName">Recipient full name</label><input id="recipientName" name="recipient" autocomplete="off" required maxlength="100" value="Jordan Lee"></div>
-<div class="field"><label for="recipientBank">Recipient bank</label><input id="recipientBank" name="bank" required maxlength="100" placeholder="Bank name" value="NorthBank"></div>
-<div class="field"><label for="destinationAccount">Recipient account / IBAN</label><input id="destinationAccount" name="destination" required minlength="6" maxlength="34" placeholder="Account number or IBAN" aria-describedby="destinationHint"><small id="destinationHint">Use sample account details only in this preview.</small></div>
-<div class="field"><label for="transferAmount">Amount (USD)</label><input id="transferAmount" name="amount" type="number" min="0.01" max="8250" step="0.01" required value="250.00"></div>
+<div class="field"><label for="sourceAccount">From account</label><input id="sourceAccount" name="source" readonly value="@account?.AccountType @account?.AccountNumber · @account?.Balance.ToString("C")"></div>
+<div class="field"><label for="recipientName">Recipient full name</label><input id="recipientName" name="recipient" autocomplete="off" required maxlength="100" value="@Model.Form.Recipient"></div>
+<div class="field"><label for="recipientBank">Recipient bank</label><input id="recipientBank" name="bank" required maxlength="100" placeholder="Bank name" value="@Model.Form.Bank"></div>
+<div class="field"><label for="destinationAccount">Recipient account / IBAN</label><input id="destinationAccount" name="destination" required minlength="6" maxlength="34" placeholder="Account number or IBAN" aria-describedby="destinationHint" value="@Model.Form.Destination"><small id="destinationHint">For a NorthBank account, write NorthBank as the bank.</small></div>
+<div class="field"><label for="transferAmount">Amount (USD)</label><input id="transferAmount" name="amount" type="number" min="0.01" max="@account?.Balance" step="0.01" required value="@(Model.Form.Amount > 0 ? Model.Form.Amount.ToString("0.00") : "")"></div>
 </div>
-<div class="notice">Preview transfer · $0.00 fee · USD only. No money moves.</div>
+<div class="notice">$0.00 fee · USD only · daily limit @account?.DailyWireLimit?.ToString("C")</div>
 <button class="btn-wise btn-dark" type="submit">Review transfer →</button>
-<p id="transferError" role="alert"></p>
+<p id="transferError" role="alert">@ViewBag.Error</p>
 </form>
 </section>
 
@@ -89,33 +96,22 @@
 </tr>
 </thead>
 <tbody>
+@foreach (var item in Model.History)
+{
 <tr>
-<td>6 Oct 2026</td>
-<td>Organic Market</td>
-<td>Checking •••• 1234</td>
-<td>−$45.00</td>
+<td>@item.CreatedAt.ToString("d MMM yyyy")</td>
+<td>@item.Description</td>
+<td>@account?.AccountNumber</td>
+<td>@(item.Direction == "Debit" ? "−" : "+")@item.Amount.ToString("C")</td>
 <td>
-<span class="status-badge ">Completed</span>
+<span class="status-badge ">@item.Status</span>
 </td>
 </tr>
-<tr>
-<td>5 Oct 2026</td>
-<td>Direct Deposit</td>
-<td>Checking •••• 1234</td>
-<td>+$1,200.00</td>
-<td>
-<span class="status-badge ">Completed</span>
-</td>
-</tr>
-<tr>
-<td>3 Oct 2026</td>
-<td>Jordan Lee</td>
-<td>Checking •••• 1234</td>
-<td>−$250.00</td>
-<td>
-<span class="status-badge ">Completed</span>
-</td>
-</tr>
+}
+@if (Model.History.Count == 0)
+{
+<tr><td colspan="5">No transactions yet.</td></tr>
+}
 </tbody>
 </table>
 </div>
@@ -145,16 +141,9 @@
 <li class="current" aria-current="step"><span>2</span><strong>Review</strong></li>
 </ol>
 <dl class="summary-list" id="popupTransferSummary"></dl>
-<div class="notice">Sample transfer · no real money will be sent.</div>
+<div class="notice">Check the details. The money leaves your account when you confirm.</div>
 <div class="button-row"><button type="button" class="btn-wise btn-dark" id="confirmTransferSend">Confirm &amp; send →</button><button type="button" class="btn-wise btn-outline" id="editTransferDetails">Edit details</button></div>
 <p id="transferReviewError" role="alert"></p>
-</div>
-<div id="transferDone" class="transfer-done" hidden role="status">
-<svg class="transfer-done-art" viewBox="0 0 380 350" aria-hidden="true"><circle class="done-halo" cx="190" cy="175" r="145" fill="#baf193"/><circle class="done-ring" cx="190" cy="175" r="100" fill="#d9f2c5" stroke="#163300" stroke-width="23"/><path class="done-check" d="m145 175 30 30 66-74" fill="none" stroke="#163300" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/><g class="done-sparks" stroke="#43792a" stroke-width="6" stroke-linecap="round"><path d="m60 76 12-18m238 210 15 12m-5-195 17-14M53 125h14m-7-7v14M315 252h14m-7-7v14"/></g></svg>
-<h2>Transfer successful</h2>
-<p id="transferDoneDetails"></p>
-<small>Preview complete · no real funds were sent.</small>
-<button type="button" class="btn-wise btn-dark" id="returnToTransfer">Back to transfer</button>
 </div>
 </dialog>
 </body>

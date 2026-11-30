@@ -26,6 +26,7 @@ function setMode(mode) {
     document.getElementById("nameField").hidden = !signup;
     if (form.method === "post") {   // the real form; the preview pages have no method="post"
         form.action = signup ? "/account/register" : loginAction;
+        document.getElementById("accountTypeField").hidden = !signup;
         form.elements.name.required = signup;
         form.elements.password.minLength = signup ? 8 : 0;
     }

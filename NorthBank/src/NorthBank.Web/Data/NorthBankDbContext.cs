@@ -10,6 +10,7 @@ public class NorthBankDbContext(DbContextOptions<NorthBankDbContext> options) : 
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
+    public DbSet<Beneficiary> Beneficiaries => Set<Beneficiary>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

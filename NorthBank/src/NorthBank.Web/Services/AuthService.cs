@@ -71,7 +71,7 @@ public class AuthService(NorthBankDbContext db, IPasswordHasher<User> hasher) : 
         db.Customers.Add(new Customer { CustomerId = user.UserId, CustomerNumber = $"NB-{user.UserId:D4}" });
         await db.SaveChangesAsync();
 
-        db.Accounts.Add(Account.Open(user.UserId, "Checking"));
+        db.Accounts.Add(Account.Open(user.UserId, dto.AccountType));   // one account per customer
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
 

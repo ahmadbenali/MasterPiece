@@ -29,8 +29,9 @@ Agreed changes to B, so small fraud is not missed:
 
 ## What piece 1 does
 
-- Signing up opens one Checking account with balance 0.
-- In Development, `customer@northbank.test` gets a `Customers` row, a Checking account (8,250.00) and a Savings account (4,200.00). The opening money is recorded as `Deposit` transactions. New sign-ups start with 0 and can receive money.
+- **One account per customer (user decision, 2026-11-30):** Checking OR Savings, never both. The customer chooses the type at sign-up. SQL enforces it with a unique index on `Accounts.CustomerId`. So there are no transfers between your own accounts.
+- Signing up opens that account with balance 0.
+- In Development, `customer@northbank.test` gets a `Customers` row and a Checking account (8,250.00). The opening money is recorded as `Deposit` transactions. New sign-ups start with 0 and can receive money.
 - The customer picks one of their accounts, types the recipient, reviews the popup and confirms.
 - If the number belongs to a NorthBank account, it is an internal transfer: the sender loses the money and the receiver gets it. Two `Transactions` rows are saved (Debit and Credit).
 - Otherwise it is an external transfer: one Debit row. It is simulated, because NorthBank is not connected to other banks.
@@ -51,16 +52,20 @@ Agreed changes to B, so small fraud is not missed:
 
 ## How it is built
 
-Same patterns as login: DTOs in and out, a service behind an interface, dependency injection, C# classes that match the existing SQL. No migrations. One schema fix: `Accounts.Iban` was `NULL UNIQUE`, which allows only one account without an IBAN; it is now a filtered unique index.
+Same patterns as login: DTOs in and out, a service behind an interface, dependency injection, C# classes that match the existing SQL. No migrations. Two schema changes: `Accounts.Iban` was `NULL UNIQUE`, which allows only one account without an IBAN, so it is now a filtered unique index; and a unique index on `Accounts.CustomerId` (one account per customer).
 
 - Models: `Account`, `Transaction`, `Beneficiary`
 - DTOs: `TransferDto` (in), `AccountDto` and `TransactionDto` (out)
 - Service: `ITransferService` / `TransferService`
-- `AuthService.RegisterAsync` also opens the Checking account, in the same database transaction
+- `AuthService.RegisterAsync` also opens the chosen account, in the same database transaction; `RegisterDto.AccountType` is Checking or Savings
 - `CustomerController`: `Accounts`, `Transfer` (GET and POST)
 - Pages: `Accounts.cshtml`, `Transfer.cshtml`, `wwwroot/js/transfer.js` (the popup stays, its Confirm button sends the real form)
 
 The user types the code. Each step is shown, explained and tested before the next one.
+
+## Later: cash desk (decided 2026-11-30)
+
+Deposits and withdrawals of cash are done **by staff only** (agent or manager) at a cash desk page, for a customer, with a reason saved in `AuditLog`. Customers cannot deposit from the website, because that would create money from nothing. Not part of piece 1; it gets its own plan.
 
 ## Not in this piece
 

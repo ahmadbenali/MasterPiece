@@ -5,51 +5,13 @@
   const form = document.getElementById('transferForm');
   if (form) {
     const review = document.getElementById('transferReviewPopup');
-    let reviewedValues;
-    let returnTimer;
-    function returnToTransfer() {
-      clearTimeout(returnTimer);
-      review.close();
-      form.reset();
-      setLimit();
-      reviewedValues = null;
-      document.getElementById('transferReviewContent').hidden = false;
-      document.getElementById('transferDone').hidden = true;
-      review.classList.remove('is-done');
-      review.setAttribute('aria-labelledby', 'transferReviewTitle');
-      form.elements.recipient.focus({preventScroll:true});
-    }
-    document.getElementById('returnToTransfer').addEventListener('click', returnToTransfer);
-    review.addEventListener('cancel', event => {
-      if (review.classList.contains('is-done')) { event.preventDefault(); returnToTransfer(); }
-    });
     ['closeTransferReview','editTransferDetails'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => review.close());
     });
-    document.getElementById('confirmTransferSend').addEventListener('click', () => {
-      if (!reviewedValues) return;
-      try {
-        sessionStorage.removeItem(key);
-        document.getElementById('transferReviewContent').hidden = true;
-        document.getElementById('transferDone').hidden = false;
-        review.classList.add('is-done');
-        review.setAttribute('aria-labelledby', 'transferDoneTitle');
-        document.querySelector('#transferDone h2').id = 'transferDoneTitle';
-        const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(reviewedValues.amount));
-        document.getElementById('transferDoneDetails').textContent = `${money} to ${reviewedValues.recipient}`;
-        document.getElementById('returnToTransfer').focus();
-        returnTimer = setTimeout(returnToTransfer, 3000);
-      } catch { document.getElementById('transferReviewError').textContent = 'Unable to save this preview. Enable browser storage and try again.'; }
+    document.getElementById('confirmTransferSend').addEventListener('click', event => {
+      event.currentTarget.disabled = true;   // one click only; the server also refuses a second send
+      form.submit();   // submit() skips the submit handler below, so the popup does not open again
     });
-    if (data) Object.entries(data).forEach(([name,value]) => {
-      const input = form.elements.namedItem(name);
-      if (input && typeof value === 'string') input.value = value;
-    });
-    const amount = form.elements.amount;
-    const source = form.elements.source;
-    const setLimit = () => { amount.max = source.value.startsWith('Savings') ? '4200' : '8250'; };
-    source.addEventListener('change', setLimit);
-    setLimit();
     form.addEventListener('submit', event => {
       event.preventDefault();
       const recipient = form.elements.recipient;
@@ -57,11 +19,10 @@
       const destination = form.elements.destination;
       recipient.setCustomValidity(recipient.value.trim() ? '' : 'Enter the recipient name.');
       bank.setCustomValidity(bank.value.trim() ? '' : 'Enter the bank name.');
-      destination.setCustomValidity(/^[A-Za-z0-9 -]{6,34}$/.test(destination.value.trim()) ? '' : 'Enter a sample account number or IBAN using letters and numbers.');
+      destination.setCustomValidity(/^[A-Za-z0-9 -]{6,34}$/.test(destination.value.trim()) ? '' : 'Enter an account number or IBAN using letters and numbers.');
       if (!form.reportValidity()) return;
       const values = Object.fromEntries(new FormData(form));
       Object.keys(values).forEach(name => values[name] = values[name].trim());
-      reviewedValues = values;
       const summary = document.getElementById('popupTransferSummary');
       summary.replaceChildren();
       const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(values.amount));
