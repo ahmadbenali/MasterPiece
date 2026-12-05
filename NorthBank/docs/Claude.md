@@ -5,6 +5,8 @@ Stack: ASP.NET Core 10 MVC, Razor views, EF Core, SQL Server, cookie authenticat
 
 ## How to work with me
 - I'm a junior developer and I'm building this to learn.
+- Be clear. Do not use all the time advanced terms, use it when it needed to know it and explain it to me.
+- Use B1-B2 English. If you use an advanced word, translate it to Arabic.
 - Show the code, explain it in simple English, and I will type it in. Don't edit my source files unless I ask.
 - Explain using this approach **Why → How → What** (Simon Sinek's "Golden Circle") is the order of reasons first, then method, then the concrete details.
 - One small step at a time. End each step with how to test it, then wait for my result.

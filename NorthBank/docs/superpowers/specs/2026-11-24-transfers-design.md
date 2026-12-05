@@ -1,6 +1,6 @@
 # NorthBank: accounts and transfers (piece 1 of the fraud detection work)
 
-Status: approved by the user on 2026-11-24.
+Status: approved by the user on 2026-11-24. Built and tested, finished on 2026-11-30.
 
 ## Why
 

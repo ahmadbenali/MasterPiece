@@ -361,6 +361,45 @@
    "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
    "source_location": null,
    "rationale": "The overview page had 8250 and 4200 typed into the HTML. Now it shows the logged-in customer name and balances. Its recent activity and cards are still sample data."
+  },
+  {
+   "id": "docs_status",
+   "label": "STATUS.md (where we stopped)",
+   "file_type": "document",
+   "source_file": "docs/STATUS.md",
+   "source_location": null
+  },
+  {
+   "id": "docs_status_done",
+   "label": "Done: auth and piece 1 (committed e28b6d2)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "Auth, sign-up, one account per customer, transfer rules and transfer page. All tested by the user."
+  },
+  {
+   "id": "docs_status_next",
+   "label": "Next: piece 2 risk score OR cash desk (user chooses)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "Piece 2 sets the transfer status where SendAsync says \"piece 2 decides the status here\". Cash desk needs a short design first."
+  },
+  {
+   "id": "docs_status_open",
+   "label": "Open: LLM hosting, 2FA parked",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "Ollama on the PC or a cloud API, decided before piece 3. 2FA only when asked."
+  },
+  {
+   "id": "docs_status_how_we_work",
+   "label": "How we work with the user",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "Junior developer. Explain Why, How, What. Test in a scratch copy with a throwaway LocalDB first, then apply and tell the user how to test. Design, approval, plan, then code. Commit only when asked. Update docs, STATUS.md and graphify after each feature."
   }
  ],
  "edges": [
@@ -1874,6 +1913,141 @@
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "source_file": "docs/superpowers/specs/2026-11-24-transfers-design.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_done",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_done",
+   "target": "docs_transfers_design_accounts_transfers",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_done",
+   "target": "docs_transfers_design_task3_page",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_done",
+   "target": "docs_auth_notes_login_flow",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_next",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_next",
+   "target": "src_northbank_web_services_transferservice_northbank_web_services_transferservice_sendasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_next",
+   "target": "docs_transfers_design_risk_levels",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_next",
+   "target": "docs_transfers_design_cash_desk",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_open",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_open",
+   "target": "docs_transfers_design_llm_hosting",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_open",
+   "target": "docs_auth_notes_two_factor",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_how_we_work",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_how_we_work",
+   "target": "docs_status_done",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_transfers_design",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_auth_notes",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
    "weight": 1.0
   }
  ],

@@ -1,32 +1,32 @@
-# Graph Report - NorthBank  (2026-11-30)
+# Graph Report - NorthBank  (2026-12-02)
 
 ## Corpus Check
-- 271 files · ~165,048 words
+- 272 files · ~165,382 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: .css 8, .mmd 6, .ttf 4)
 
 ## Summary
-- 441 nodes · 698 edges · 73 communities (16 shown, 57 thin omitted)
+- 446 nodes · 713 edges · 73 communities (16 shown, 57 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - IActionResult
-- NorthBank.Web.DTOs
-- auth-notes.md
-- 2026-11-24-transfers-design.md
-- home.js
 - Task
+- auth-notes.md
+- NorthBank.Web.DTOs
+- home.js
+- Account
+- NorthBank.Web.Models
 - workspace.js
 - http
 - Transaction
 - User
-- BodyRoleTagHelper.cs
 - NorthBankDbContext
 - signin.js
-- Beneficiary
 - LoginSession
 - NorthBank.Web.csproj
+- Beneficiary
 - admin-shell.js
 - manager.js
 - NorthBank.Web.DTOs.TransferPageDto
@@ -69,65 +69,65 @@
 Cohesion: 0.07
 Nodes (8): Fixed: blank manager page, Step 9: Manager pages, Step 5: Role protection, AdminController, CustomerController, CustomerId, HomeController, ManagerController
 
-### Community 1 - "NorthBank.Web.DTOs"
-Cohesion: 0.07
-Nodes (8): NorthBank.Web.DTOs, NorthBank.Web.Controllers, NorthBank.Web.Data, NorthBank.Web.Services, NorthBank.Web.Models, ErrorViewModel, RequestId, ShowRequestId
+### Community 1 - "Task"
+Cohesion: 0.09
+Nodes (28): STATUS.md (where we stopped), Done: auth and piece 1 (committed e28b6d2), How we work with the user, Next: piece 2 risk score OR cash desk (user chooses), Piece 1: accounts and transfers (done 2026-11-30), Approach B (picked): rules first, AI where needed, Build order, Cash desk: staff only (decided, not built) (+20 more)
 
 ### Community 2 - "auth-notes.md"
-Cohesion: 0.09
-Nodes (21): BankManagement (old project), Cookie authentication, Step 3: Cookie authentication setup, JWT (considered, dropped), Step 4: Login flow, LoginSessions table, Not built: forgot password, email verification, IP limit, Step 2: Password hashing and test users (+13 more)
-
-### Community 3 - "2026-11-24-transfers-design.md"
 Cohesion: 0.08
-Nodes (34): Database-first decision, Fixed: missing database crash, Step 8: Sign-up, Piece 1: accounts and transfers (done 2026-11-30), Approach B (picked): rules first, AI where needed, Build order, Cash desk: staff only (decided, not built), Core idea: multi-LLM fraud detection (+26 more)
+Nodes (24): BankManagement (old project), Cookie authentication, Step 3: Cookie authentication setup, Database-first decision, JWT (considered, dropped), Step 4: Login flow, LoginSessions table, Fixed: missing database crash (+16 more)
+
+### Community 3 - "NorthBank.Web.DTOs"
+Cohesion: 0.08
+Nodes (6): NorthBank.Web.DTOs, NorthBank.Web.Controllers, NorthBank.Web.TagHelpers, NorthBank.Web.Services, BodyRoleTagHelper, ViewContext
 
 ### Community 4 - "home.js"
 Cohesion: 0.08
 Nodes (33): backdrop, byId(), closeMenu(), closeMobileMenu(), currencyFlags, currencyStrip, desktop, duplicate (+25 more)
 
-### Community 5 - "Task"
-Cohesion: 0.14
-Nodes (15): Fixed: opposite transfers blocked each other, Fixed: new customer saw sample money, Task 2: transfer rules (done 2026-11-30), Task 3: transfer page (done 2026-11-30), AccountDto, TransactionDto, TransferDto, Amount (+7 more)
+### Community 5 - "Account"
+Cohesion: 0.11
+Nodes (22): Step 8: Sign-up, Fixed: only one account could exist, One account per customer (user decision), Task 1: real accounts (done 2026-11-30), Customers, RegisterDto, AccountType, Email (+14 more)
 
-### Community 6 - "workspace.js"
+### Community 6 - "NorthBank.Web.Models"
+Cohesion: 0.13
+Nodes (5): NorthBank.Web.Data, NorthBank.Web.Models, ErrorViewModel, RequestId, ShowRequestId
+
+### Community 7 - "workspace.js"
 Cohesion: 0.14
 Nodes (13): Step 5: Logout, Fixed: cookie stayed after logout, cardFreezeButton, closeNavigation(), dialog, logoutLinks, navigation, scheduleHeaderVisibility() (+5 more)
 
-### Community 7 - "http"
+### Community 8 - "http"
 Cohesion: 0.13
 Nodes (15): ASPNETCORE_ENVIRONMENT, applicationUrl, commandName, dotnetRunMessages, environmentVariables, launchBrowser, applicationUrl, commandName (+7 more)
 
-### Community 8 - "Transaction"
+### Community 9 - "Transaction"
 Cohesion: 0.13
 Nodes (15): Transaction, AccountId, Amount, BeneficiaryId, CompletedAt, CounterAccountId, CounterpartyName, CreatedAt (+7 more)
 
-### Community 9 - "User"
+### Community 10 - "User"
 Cohesion: 0.15
 Nodes (13): User, CreatedAt, DisplayName, Email, FullName, LastLoginAt, PasswordHash, PhoneNumber (+5 more)
 
-### Community 10 - "BodyRoleTagHelper.cs"
-Cohesion: 0.17
-Nodes (3): NorthBank.Web.TagHelpers, BodyRoleTagHelper, ViewContext
-
 ### Community 11 - "NorthBankDbContext"
-Cohesion: 0.20
-Nodes (4): Step 1: User entity, NorthBankDbContext, Transactions, Users
+Cohesion: 0.18
+Nodes (5): Step 1: User entity, NorthBankDbContext, Accounts, Transactions, Users
 
 ### Community 12 - "signin.js"
 Cohesion: 0.22
 Nodes (9): form, modeButtons, pathContainer, requestedRole, roleButtons, roleSelect, setMode(), title (+1 more)
 
-### Community 13 - "Beneficiary"
-Cohesion: 0.22
-Nodes (8): Beneficiaries, Beneficiary, AccountOrIban, BankName, BeneficiaryId, CreatedAt, CustomerId, FullName
-
-### Community 14 - "LoginSession"
+### Community 13 - "LoginSession"
 Cohesion: 0.25
 Nodes (6): LoginSessions, LoginSession, IsSuccessful, SessionId, StartedAt, UserId
 
-### Community 15 - "NorthBank.Web.csproj"
+### Community 14 - "NorthBank.Web.csproj"
 Cohesion: 0.25
 Nodes (5): net10.0, Microsoft.EntityFrameworkCore.Design (10.0.14), Microsoft.EntityFrameworkCore.SqlServer (10.0.14), System.Security.Cryptography.Pkcs (10.0.14), Microsoft.NET.Sdk.Web
+
+### Community 15 - "Beneficiary"
+Cohesion: 0.25
+Nodes (8): Beneficiaries, Beneficiary, AccountOrIban, BankName, BeneficiaryId, CreatedAt, CustomerId, FullName
 
 ## Knowledge Gaps
 - **71 isolated node(s):** `CustomerId`, `Email`, `Password`, `Remember`, `ReturnUrl` (+66 more)
@@ -137,17 +137,17 @@ Nodes (5): net10.0, Microsoft.EntityFrameworkCore.Design (10.0.14), Microsoft.En
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `NorthBankDbContext` connect `NorthBankDbContext` to `NorthBank.Web.DTOs`, `auth-notes.md`, `2026-11-24-transfers-design.md`, `Task`, `Transaction`, `User`, `Beneficiary`, `LoginSession`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+- **Why does `NorthBankDbContext` connect `NorthBankDbContext` to `Task`, `auth-notes.md`, `Account`, `NorthBank.Web.Models`, `Transaction`, `User`, `LoginSession`, `Beneficiary`?**
+  _High betweenness centrality (0.081) - this node is a cross-community bridge._
 - **What connects `CustomerId`, `Email`, `Password` to the rest of the system?**
   _71 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `IActionResult` be split into smaller, more focused modules?**
   _Cohesion score 0.07137254901960784 - nodes in this community are weakly interconnected._
-- **Why does `Transaction` connect `Transaction` to `NorthBank.Web.DTOs`, `2026-11-24-transfers-design.md`, `Task`, `NorthBankDbContext`, `LoginSession`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
-- **Should `NorthBank.Web.DTOs` be split into smaller, more focused modules?**
-  _Cohesion score 0.07308970099667775 - nodes in this community are weakly interconnected._
-- **Why does `Step 9: Manager pages` connect `IActionResult` to `admin-shell.js`, `auth-notes.md`, `BodyRoleTagHelper.cs`?**
+- **Why does `Transaction` connect `Transaction` to `Task`, `Account`, `NorthBank.Web.Models`, `NorthBankDbContext`, `LoginSession`?**
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
+- **Should `Task` be split into smaller, more focused modules?**
+  _Cohesion score 0.09306122448979592 - nodes in this community are weakly interconnected._
+- **Why does `Step 9: Manager pages` connect `IActionResult` to `admin-shell.js`, `auth-notes.md`, `NorthBank.Web.DTOs`?**
   _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `auth-notes.md` be split into smaller, more focused modules?**
-  _Cohesion score 0.08859357696567 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08233117483811286 - nodes in this community are weakly interconnected._

@@ -97,6 +97,17 @@ note('task3_page', 'Task 3: transfer page (done 2026-11-30)', 'GET shows the acc
 note('overview_fix', 'Fixed: new customer saw sample money', 'The overview page had 8250 and 4200 typed into the HTML. Now it shows the logged-in customer name and balances. Its recent activity and cards are still sample data.', [cus + '_index', tsvc + '_getaccountsasync', '@task1_accounts'])
 edge(P + '_core_idea', AUTH + '_database_first')
 
+# where we stopped (read first in a new session)
+SRC = 'docs/STATUS.md'
+P = 'docs_status'
+nodes.append(dict(id=P, label='STATUS.md (where we stopped)', file_type='document', source_file=SRC, source_location=None))
+note('done', 'Done: auth and piece 1 (committed e28b6d2)', 'Auth, sign-up, one account per customer, transfer rules and transfer page. All tested by the user.', ['docs_transfers_design_accounts_transfers', 'docs_transfers_design_task3_page', AUTH + '_login_flow'])
+note('next', 'Next: piece 2 risk score OR cash desk (user chooses)', 'Piece 2 sets the transfer status where SendAsync says "piece 2 decides the status here". Cash desk needs a short design first.', [tsvc + '_sendasync', 'docs_transfers_design_risk_levels', 'docs_transfers_design_cash_desk'])
+note('open', 'Open: LLM hosting, 2FA parked', 'Ollama on the PC or a cloud API, decided before piece 3. 2FA only when asked.', ['docs_transfers_design_llm_hosting', AUTH + '_two_factor'])
+note('how_we_work', 'How we work with the user', 'Junior developer. Explain Why, How, What. Test in a scratch copy with a throwaway LocalDB first, then apply and tell the user how to test. Design, approval, plan, then code. Commit only when asked. Update docs, STATUS.md and graphify after each feature.', ['@done'])
+edge(P, 'docs_transfers_design')
+edge(P, AUTH)
+
 P = AUTH
 SRC = 'docs/auth-notes.md'
 flow = dict(id='cookie_auth_flow', label='Cookie auth flow',

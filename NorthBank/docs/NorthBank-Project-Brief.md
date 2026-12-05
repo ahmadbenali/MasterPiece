@@ -68,7 +68,7 @@ pages       in, view out                             class per table
 | `Models/` | One class per SQL table, matching the columns. Factories such as `Account.Open` create new rows the same way everywhere. |
 | `Data/` | `NorthBankDbContext`. No repository pattern: EF Core already is one. |
 | `TagHelpers/` | `BodyRoleTagHelper` writes the role on `<body>` so scripts show the right menu links. |
-| `database/NorthBank.sql` | The source of truth for the schema. No EF migrations, because they would lose the CHECK rules. |
+| `database/NorthBank.sql` | Checklist of the full target schema, not run. Code first with EF migrations since 2026-12-05 (decision 005). |
 
 ### Technology
 

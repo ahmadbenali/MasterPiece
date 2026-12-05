@@ -7,7 +7,7 @@ Written 2026-11-24 from the "Auth and JWT in Northbank" conversation and its sid
 - **Old project:** BankManagement is Spring Boot, a Node/Express login service and React. Node issued a 24h JWT (only claim: `sub` = username), Spring checked it in a `OncePerRequestFilter`, and React kept it in `localStorage`. It had no roles, refresh token or logout.
 - **JWT was considered, then dropped.** The first plan was a JWT in an HttpOnly cookie. The user switched to cookie authentication before any JWT code was added, so NorthBank has no JWT package, key or `JwtService`.
 - **Why cookie authentication:** NorthBank is MVC with Razor views. The browser loads pages directly and sends cookies automatically, but never `localStorage`. ASP.NET encrypts the ticket, so there is no signing key to manage.
-- **Database-first:** `database/NorthBank.sql` is the source of truth and C# classes match it. No migrations, because a migration would create only the mapped tables and lose the `CHECK` constraints.
+- **Code first (since 2026-12-05, decision 005):** C# classes and `Data/Configurations` define the schema, EF migrations change it. Old rule was: SQL script is the source of truth, no migrations, because a migration would create only the mapped tables and lose the `CHECK` constraints.
 
 ## What is built (all tested by the user)
 

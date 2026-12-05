@@ -1,4 +1,4 @@
-
+The architecture used Layer architecture MVC:  
 Browser -> Controller -> Service (interface) -> NorthBankDbContext -> SQL Server
 
 - Controllers: thin. Read the form, call a service, return a view.
