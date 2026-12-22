@@ -1,13 +1,16 @@
+@model NorthBank.Web.DTOs.TransferCaseDto
+@inject NorthBank.Web.Services.IFraudReviewService Review
 @{
     Layout = null;
+    var menu = await Review.GetMenuCountsAsync();
 }
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Static banking interface preview with the northBank homepage design style">
-<title>Dossier TX-9024 — northBank showcase</title>
+<meta name="description" content="northBank fraud operations">
+<title>Investigation — northBank</title>
 <link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/bootstrap.min.css">
 <link rel="stylesheet" href="/css/workspace.css">
@@ -22,8 +25,9 @@
 <nav class="admin-navigation" id="workspaceLinks" aria-label="Admin navigation">
 <p class="nav-section-label">WORKSPACE</p>
 <a href="/admin"><span aria-hidden="true">▦</span> Overview</a>
-<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>128</small></a>
-<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>18</small></a>
+<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>@menu.Stream</small></a>
+<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
+<a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
 <a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
 <a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
 <p class="nav-section-label">INTELLIGENCE</p>
@@ -39,70 +43,87 @@
 <a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
 </nav>
 </aside>
-<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Dossier TX-9024</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="18 flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">JD</a></div></header>
+<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Investigation</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="@menu.Flagged flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">@User.Initials()</a></div></header>
 <section class="page-hero">
 <div class="page-wrap">
 <div class="hero-topline">
 <div class="eyebrow">Fraud operations · Agent workspace</div>
-<span class="status-badge danger">Auto-hold</span>
+<span class="status-badge @(Model.Status == "Completed" ? "" : "danger")">@(Model.Status == "OnHold" ? "On hold" : Model.Status)</span>
 </div>
-<h1 class="display-title">Dossier TX-9024</h1>
-<p>Forensic telemetry audit. This is a sample investigation.</p>
+<h1 class="display-title">Dossier @Model.Reference</h1>
+<p>@Model.Amount.ToString("C") from @Model.SenderName to @Model.Recipient.</p>
 </div>
 </section>
 <div class="page-wrap content-area">
+<partial name="_CaseQueue" />
 <div class="grid-equal">
 <section class="card-wise ">
-<h2>Session sequence</h2>
+<h2>What happened</h2>
+<p>The sender's logins in the 24 hours before the transfer, then the transfer. Times are UTC.</p>
 <ol class="timeline">
+@foreach (var login in Model.Logins)
+{
 <li>
-<strong>09:14 · New York login</strong>
-<small>MacBook · FIDO2 verified</small>
+<strong>@login.At.ToString("d MMM HH:mm") · @(login.IsSuccessful ? "Logged in" : "Failed login")</strong>
 </li>
+}
 <li>
-<strong>14:20 · Zurich Tor node</strong>
-<small>Unrecognized network · Spoofed session</small>
+<strong>@Model.CreatedAt.ToString("d MMM HH:mm") · Transfer sent</strong>
+<small>@Model.Amount.ToString("C") · @Model.Rail</small>
 </li>
+@if (Model.DecidedAt is DateTime decidedAt)
+{
 <li>
-<strong>14:24 · Wire initiated</strong>
-<small>$18,450.00 · SWIFT</small>
+<strong>@decidedAt.ToString("d MMM HH:mm") · @(Model.Status == "Completed" ? "Approved" : "Rejected")</strong>
+<small>By @Model.DecidedBy</small>
 </li>
+}
 </ol>
-<div class="notice danger">Velocity: 3,900 mph — impossible location jump.</div>
+@if (Model.Logins.Count == 0)
+{
+<div class="notice">No logins in the 24 hours before this transfer.</div>
+}
 </section>
 <section class="card-wise ">
-<h2>Syndicate graph</h2>
+<h2>Transfer details</h2>
 <dl class="summary-list">
-<div>
-<dt>Target</dt>
-<dd>Helvetia Offshore</dd>
-</div>
-<div>
-<dt>IBAN</dt>
-<dd>CH93 •••• 4402</dd>
-</div>
-<div>
-<dt>Watchlist result</dt>
-<dd>Matched OFAC node</dd>
-</div>
-<div>
-<dt>Disposition</dt>
-<dd>Auto-hold</dd>
-</div>
+<div><dt>Sender</dt><dd>@Model.SenderName</dd></div>
+<div><dt>Sender account</dt><dd>@Model.SenderAccount</dd></div>
+<div><dt>Recipient</dt><dd>@Model.Recipient</dd></div>
+<div><dt>Recipient account</dt><dd>@Model.RecipientAccount</dd></div>
+<div><dt>Recipient bank</dt><dd>@Model.RecipientBank</dd></div>
+<div><dt>Rule score</dt><dd>@(Model.Score is decimal score ? $"{score:0.00} {Model.Level}" : "Not scored")</dd></div>
 </dl>
-<div class="notice ">All risk indicators and model results are illustrative.</div>
 <div class="button-row">
-<a class="btn-wise btn-dark" href="/admin/assessment">Review AI assessment →</a>
-<a class="btn-wise btn-outline" href="/admin/decision">Enforce →</a>
+<a class="btn-wise btn-dark" href="/admin/assessment/@Model.TransactionId">Review AI assessment →</a>
+@if (Model.Status == "OnHold")
+{
+<a class="btn-wise btn-outline" href="/admin/decision/@Model.TransactionId">Decide →</a>
+}
 </div>
 </section>
 </div>
+@if (Model.Facts is { } facts)
+{
+<section class="card-wise ">
+<h2>Numbers behind the score</h2>
+<p>Saved when the transfer was sent. The rules and the AI models judge these numbers.</p>
+<dl class="summary-list">
+<div><dt>Sender's earlier completed transfers</dt><dd>@facts.PriorTransferCount</dd></div>
+<div><dt>Their average amount</dt><dd>@(facts.AverageDebit?.ToString("C") ?? "None yet")</dd></div>
+<div><dt>First transfer to this recipient</dt><dd>@(facts.NewRecipient ? "Yes" : "No")</dd></div>
+<div><dt>Transfers in 10 minutes, with this one</dt><dd>@facts.TransfersLast10Min</dd></div>
+<div><dt>Sent that day, with this one</dt><dd>@facts.DailyTotalWithThis.ToString("C") of @(facts.DailyLimit?.ToString("C") ?? "no limit")</dd></div>
+<div><dt>Failed logins in 24 hours</dt><dd>@facts.FailedLoginsLast24h</dd></div>
+<div><dt>Other customers who added this recipient in 24 hours</dt><dd>@facts.OtherCustomersSameNewRecipient24h</dd></div>
+</dl>
+</section>
+}
 </div>
 </main>
 <footer class="workspace-footer">
 <div class="page-wrap">
-<span>© 2026 · Independent static showcase. Static banking design preview.</span>
-<span>All balances, identities and actions are illustrative.</span>
+<span>© 2026 northBank · Operations workspace</span>
 </div>
 </footer>
 <div class="workspace-toast" id="toast" role="status" hidden>

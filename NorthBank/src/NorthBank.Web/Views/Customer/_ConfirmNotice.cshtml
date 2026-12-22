@@ -1,0 +1,9 @@
+@using System.Security.Claims
+@inject NorthBank.Web.Services.IConfirmationService Confirmations
+@{
+    var waiting = (await Confirmations.GetPendingAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!))).Count;
+}
+@if (waiting > 0)
+{
+<div class="notice danger" role="status">@(waiting == 1 ? "1 transfer is on hold. Was this you?" : $"{waiting} transfers are on hold. Were these you?") <a href="/customer/fraudconfirmation">Answer now →</a></div>
+}

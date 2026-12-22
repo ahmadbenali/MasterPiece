@@ -40,8 +40,8 @@ Code first with EF migrations. This replaces the earlier rule "SQL script is the
 
 - `Database/NorthBank.sql` is now only the **checklist** of the full target schema (36 tables). It is no longer run.
 - When a feature needs a column or table: add it to the entity class, add its keys, unique indexes, foreign keys, CHECKs, sizes and defaults in `Data/Configurations`, compare with the SQL script so nothing is lost, then run `dotnet ef migrations add <Name>` and `dotnet ef database update`.
-- Migrations `InitialCreate` and `OneAccountPerCustomer` (2026-12-05, decision 005) cover 6 tables: Users, Customers, Accounts, Beneficiaries, LoginSessions, Transactions.
-- Columns present in the script but missing from the classes so far: Accounts (Iban, Nickname, Currency, InterestRateApy, InterestAccrued, ClosedAt), Customers (CustomerType, Tier, NationalId, DateOfBirth, Address, HomeBranchId, RelationshipManagerId), Beneficiaries (SwiftCode, Country, IsVerified), Transactions (CardId, SessionId, CategoryId, Currency, Fee), LoginSessions (DeviceId, IpAddress, Location, NetworkType, AuthMethod, IsRecognized, EndedAt, RevokedAt, RevokedBy).
+- Migrations `InitialCreate`, `OneAccountPerCustomer` (2026-12-05, decision 005), `AddFraudHold` (2026-12-07), `AddLlmModels` and `AddAssessmentFeatures` (2026-12-15; written, applied only to throwaway databases so far) cover 11 tables: Users, Customers, Accounts, Beneficiaries, LoginSessions, Transactions, FraudModels, FraudAssessments, AssessmentFactors, FraudAlerts, AuditLog. One difference from the SQL script: `CK_Transactions_Type` also allows `Refund` (decision 007).
+- Columns present in the script but missing from the classes so far: Accounts (Iban, Nickname, Currency, InterestRateApy, InterestAccrued, ClosedAt), Customers (CustomerType, Tier, NationalId, DateOfBirth, Address, HomeBranchId, RelationshipManagerId), Beneficiaries (SwiftCode, Country, IsVerified), Transactions (CardId, SessionId, CategoryId, Currency, Fee), LoginSessions (DeviceId, IpAddress, Location, NetworkType, AuthMethod, IsRecognized, RevokedAt, RevokedBy), Cards (CardToken, CardType, CardTier, HolderName; ExpiresOn replaces ExpiryMonth and ExpiryYear), Atms (BranchId, Is24Hours, IsActive).
 
 ## 4. Feature map and progress
 
@@ -51,40 +51,42 @@ Code first with EF migrations. This replaces the earlier rule "SQL script is the
 | Accounts (one per customer, Checking or Savings) | Accounts, Customers | Customer/Accounts, Customer/Index | [x] |
 | Transfers (internal and outgoing) with daily limit, history | TransferService, Transactions, Beneficiaries | Transfer, review popup, history on the page | [x] |
 | EF migrations (code first) | Migrations, Configurations | none | [x] baseline |
-| Risk score on every transfer (Piece 2) | rules to score, status Completed or OnHold | none yet | [ ] |
+| Risk score on every transfer (Piece 2) | `RiskScorer`, `TransferService`, FraudAssessments, AssessmentFactors | popup "under review" | [x] done 2026-12-15 |
+| Hold, approve and reject High transfers (Piece 2) | `FraudReviewService`, FraudAlerts | Admin/Held (`/admin/held`) | [x] done 2026-12-15 |
 | Cash desk (staff deposit and withdraw, AuditLog) | needs its own short design | none yet | [ ] |
-| Transaction history page | read from Transactions | Customer/History | [~] sample data |
-| Cards | Cards, TransferLimits, FreezeRequests | Customer/Cards | [~] sample data |
-| Subscriptions and budgets | Subscriptions, Budgets, SpendingCategories | Customer/Subscriptions | [~] sample data |
-| Insights (spending) | SpendingCategories, Transactions | Customer/Insights | [~] sample data |
-| ATM locator | Atms, OpeningHours | Customer/Atm | [~] sample data |
-| Security page, devices, trusted devices | Devices, SecuritySettings | Customer/Security | [~] sample data |
-| Profile | Users, Customers | Customer/Profile | [~] sample data |
+| Transaction history page | read from Transactions | Customer/History | [x] built 2026-12-21, search, filter and pages |
+| Cards: freeze and settings (no card payments yet) | Cards | Customer/Index | [x] built 2026-12-22 (decision 014) |
+| Subscriptions | SubscriptionPlans, Subscriptions, Transactions | Customer/Subscriptions | [x] built 2026-12-21, paid automatically (decision 011) |
+| Budgets | Budgets, SpendingCategories | none | [ ] |
+| Insights (spending) | SpendingCategories, Transactions | Customer/Insights | [x] built 2026-12-21, the customer chooses the category (decision 010) |
+| ATM locator | Atms | Customer/Atm | [x] built 2026-12-22 (decision 015) |
+| Security page: logins, own transfer limits | LoginSessions, TransferLimits | Customer/Security | [x] built 2026-12-22 (decision 013) |
+| Profile | Users, Customers, UserPhotos | Customer/Profile | [x] built 2026-12-22 (decision 012) |
 | 2FA and verification codes | VerificationCodes, Notifications | Account/Verification | [ ] parked, build when asked |
-| Fraud assessment by three LLMs (Piece 3) | FraudModels, FraudAssessments, AssessmentFactors | Admin/Assessment | [ ] LLM hosting undecided |
-| Fraud rules management | FraudRules, FraudRuleChanges | Admin/Rules | [~] sample data |
+| Fraud assessment by three LLMs (Piece 3) | FraudModels, FraudAssessments, `LlmAssessmentWorker` (decision 008) | opinions on `/admin/held`; Admin/Assessment page still static | [~] built 2026-12-15, migrations not yet applied to the real database |
+| Fraud rules management | FraudRules, AuditLog | Admin/Rules | [x] built 2026-12-21, three limits a manager can change (decision 009) |
 | Flagged transfers, live stream, alerts | FraudAlerts, WatchlistChecks | Admin/Flagged, Admin/Stream | [~] sample data |
-| Customer confirmation of suspicious transfers | CustomerConfirmations | Customer/FraudConfirmation | [~] sample data |
-| Fraud cases: investigation, evidence, decision | FraudCases, CaseTimelineEvents, CaseEvidence, CaseDecisions | Admin/Cases, Investigation, Decision, CaseSaved | [~] sample data |
+| Customer confirmation of suspicious transfers | CustomerConfirmations | Customer/FraudConfirmation, Admin/Confirmations | [x] built 2026-12-21, one answer per held transfer, advice only |
+| Fraud cases: investigation, evidence, decision | FraudAlerts (`AssignedTo`), AuditLog; CaseEvidence later | Admin/Cases, Investigation, Decision | [~] cases, investigation and decision built 2026-12-21; evidence and notes not built |
 | Reports and model performance | Reports, ReportCases, ModelPerformance | Admin/Reports, Manager | [~] sample data |
 | Staff and branch management | Staff, Branches | Admin/Management | [~] sample data |
-| Audit log | AuditLog | none | [ ] |
+| Audit log | AuditLog | none | [~] written by approve and reject only; cash desk later |
 
 "Sample data" means the screen exists as static HTML in `Views` with made-up numbers and no database behind it.
 
 ## 5. Tables in the target schema and where each stands
 
-- In the database now (6): Users, Customers, Accounts, Beneficiaries, LoginSessions, Transactions.
-- Still only in the SQL script (30): Branches, Staff, Cards, TransferLimits, FreezeRequests, Devices, SecuritySettings, VerificationCodes, Notifications, SpendingCategories, Budgets, Subscriptions, Atms, OpeningHours, FraudModels, FraudRules, FraudRuleChanges, FraudAssessments, AssessmentFactors, FraudAlerts, WatchlistChecks, CustomerConfirmations, FraudCases, CaseTimelineEvents, CaseEvidence, CaseDecisions, ModelPerformance, Reports, ReportCases, AuditLog.
+- In the database now (20): Users, Customers, Accounts, Beneficiaries, LoginSessions, Transactions, FraudModels, FraudAssessments, AssessmentFactors, FraudAlerts, CustomerConfirmations, AuditLog, FraudRules, SpendingCategories, SubscriptionPlans (not in the script), Subscriptions, UserPhotos (not in the script), TransferLimits, Cards, Atms.
+- Still only in the SQL script (18): Branches, Staff, FreezeRequests (not needed, decision 014), Devices and SecuritySettings (not needed, decision 013), VerificationCodes, Notifications, Budgets, OpeningHours (not needed, decision 015), FraudRuleChanges (not needed, decision 009), WatchlistChecks, FraudCases, CaseTimelineEvents, CaseEvidence, CaseDecisions, ModelPerformance, Reports, ReportCases.
 
 ## 6. Suggested order of work
 
-1. Piece 2, risk score: rules produce a score, status becomes Completed or OnHold in `TransferService.SendAsync`. Needs FraudRules, FraudAssessments and FraudAlerts tables, so the first real use of the "add tables with a migration" routine.
+1. ~~Piece 2, risk score and hold~~ done (design `superpowers/specs/2026-12-06-risk-score-and-hold-design.md`, plan `superpowers/plans/2026-12-06-risk-score-and-hold.md`). Next: piece 3, the three Groq LLMs (decision 006), with its own plan.
 2. Admin flagged list and case workflow on real data (FraudCases and the case tables).
-3. Customer confirmation of held transfers.
+3. ~~Customer confirmation of held transfers~~ done 2026-12-21.
 4. Cash desk with AuditLog.
 5. Piece 3, LLM assessment, after the hosting decision.
-6. Remaining customer pages (history, cards, subscriptions, insights, ATM, security, profile) moved from sample data to real data, one at a time.
+6. Done: every customer page shows real data (2026-12-22).
 7. Reports and manager pages last, because they read from everything above.
 
 ## 7. Known technical debt (from the architecture review, 2026-12-05)
@@ -100,7 +102,7 @@ Code first with EF migrations. This replaces the earlier rule "SQL script is the
 
 ## 8. Open decisions
 
-- Where the three LLMs run: Ollama on the PC or a cloud API. Decide before Piece 3.
+- Where the three LLMs run: decided 2026-12-05, Groq with Llama, gpt-oss and Qwen (`decisions/006-llm-hosting.md`).
 - 2FA: designed but parked.
 - Cash desk: needs a short design before any code (`decisions/004-cash-desk-staff-only.md`).
 

@@ -1,5 +1,8 @@
+@inject NorthBank.Web.Services.IFraudReviewService Review
+@model List<NorthBank.Web.DTOs.HeldTransferDto>
 @{
     Layout = null;
+    var menu = await Review.GetMenuCountsAsync();
 }
 <!doctype html>
 <html lang="en">
@@ -22,8 +25,9 @@
 <nav class="admin-navigation" id="workspaceLinks" aria-label="Admin navigation">
 <p class="nav-section-label">WORKSPACE</p>
 <a href="/admin"><span aria-hidden="true">▦</span> Overview</a>
-<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>128</small></a>
-<a href="/admin/flagged" aria-current="page"><span aria-hidden="true">⚑</span> Flagged transactions <small>18</small></a>
+<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>@menu.Stream</small></a>
+<a href="/admin/flagged" aria-current="page"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
+<a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
 <a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
 <a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
 <p class="nav-section-label">INTELLIGENCE</p>
@@ -39,14 +43,14 @@
 <a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
 </nav>
 </aside>
-<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Flagged ledger</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="18 flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">JD</a></div></header>
+<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Flagged ledger</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="@menu.Flagged flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">@User.Initials()</a></div></header>
 <section class="page-hero">
 <div class="page-wrap">
 <div class="hero-topline">
 <div class="eyebrow">Fraud operations · Agent workspace</div>
 </div>
 <h1 class="display-title">Flagged ledger</h1>
-<p>Suspicious transaction triage. Clear detail for each review.</p>
+<p>Transfers the rules scored Medium or High, newest first. High ones are held until someone decides.</p>
 </div>
 </section>
 <div class="page-wrap content-area">
@@ -54,7 +58,7 @@
 <h2>Transactions requiring review</h2>
 <div class="table-toolbar">
 <input class="search-input" data-search placeholder="Filter customer or amount" aria-label="Filter flagged transactions">
-<span class="status-badge warn">14 pending · Sample</span>
+<span class="status-badge warn">@Model.Count(t => t.Status == "OnHold") on hold · @Model.Count flagged</span>
 </div>
 <div class="table-scroll">
 <table class="wise-table">
@@ -67,49 +71,45 @@
 </tr>
 </thead>
 <tbody>
+@foreach (var t in Model)
+{
 <tr>
-<td>Alex Morgan<small>Tor · Velocity</small>
+<td>@t.SenderName → @t.Recipient<small>@t.CreatedAt.ToString("d MMM HH:mm") UTC · @t.Reasons</small>
 </td>
-<td>$18,450.00</td>
+<td>@t.Amount.ToString("C")</td>
 <td>
-<span class="status-badge danger">0.96 Critical</span>
+<span class="status-badge @(t.Level == "High" ? "danger" : "warn")">@t.Score.ToString("0.00") @t.Level</span>
+@foreach (var o in t.Opinions)
+{
+<small style="display:block">@o.ModelName: @o.Level (@o.Score.ToString("0.00"))</small>
+}
 </td>
 <td>
-<a href="/admin/investigation">Open dossier ↗</a>
+@if (t.Status == "OnHold")
+{
+<a href="/admin/decision/@t.TransactionId">Decide ↗</a>
+}
+else
+{
+<span>@t.Status</span>
+}
+<br><a href="/admin/investigation/@t.TransactionId">Investigate ↗</a>
 </td>
 </tr>
-<tr>
-<td>Vertex Global<small>RTP · Midnight</small>
-</td>
-<td>$45,000.00</td>
-<td>
-<span class="status-badge warn">0.84 High</span>
-</td>
-<td>
-<button class="text-link info-button" data-info="This ledger row is illustrative. Use Alex Morgan’s dossier to explore the complete sample investigation.">Preview</button>
-</td>
-</tr>
-<tr>
-<td>Elena Rostova<small>Card testing</small>
-</td>
-<td>$3,200.00</td>
-<td>
-<span class="status-badge warn">0.68 Medium</span>
-</td>
-<td>
-<button class="text-link info-button" data-info="This ledger row is illustrative. Use Alex Morgan’s dossier to explore the complete sample investigation.">Preview</button>
-</td>
-</tr>
+}
 </tbody>
 </table>
 </div>
+@if (Model.Count == 0)
+{
+<p>No flagged transfers.</p>
+}
 </section>
 </div>
 </main>
 <footer class="workspace-footer">
 <div class="page-wrap">
-<span>© 2026 · Independent static showcase. Static banking design preview.</span>
-<span>All balances, identities and actions are illustrative.</span>
+<span>© 2026 northBank · Operations workspace</span>
 </div>
 </footer>
 <div class="workspace-toast" id="toast" role="status" hidden>

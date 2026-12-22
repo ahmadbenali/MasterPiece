@@ -127,11 +127,8 @@
 .admin-dashboard .option-card:has(input:checked) small{color:#b2cec8}
 .admin-dashboard .option-card:has(input:focus-visible){outline:2px solid #67d2be;outline-offset:3px}
 .admin-dashboard .option-card input{accent-color:#33b39a;color-scheme:dark}
-@font-face{font-family:'Admin Numerals';src:url('../assets/wise-sans.woff2') format('woff2');font-weight:900;font-display:swap}
-.admin-dashboard .admin-number{font-family:'Admin Numerals',Manrope,sans-serif;font-weight:900;font-variant-numeric:tabular-nums;font-style:normal;letter-spacing:-.025em}
-.admin-dashboard .risk-score{font-family:'Admin Numerals',Manrope,sans-serif;font-weight:900;color:#33b39a;letter-spacing:-.045em;line-height:1}
+.admin-dashboard .risk-score{font-family:inherit;font-weight:500;color:#33b39a;letter-spacing:-.045em;line-height:1}
 @media(prefers-reduced-motion:reduce){.admin-dashboard .option-card{transition:none}}
-.admin-dashboard .health-ring strong .admin-number,.admin-dashboard .split-metrics strong .admin-number{display:inline;font-size:inherit;color:inherit}
 
 .admin-navigation .category-toggle{display:block;width:100%;text-align:left;border:0;border-radius:0;background:transparent;cursor:pointer;font-family:inherit;font-weight:400;padding-left:0;padding-bottom:0;min-height:20px}
 .admin-navigation .category-toggle:not(:first-child){border-top:1px solid #302d3e;padding-top:20px}
@@ -239,6 +236,7 @@
 .assessment-model-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:stretch}
 .assessment-model-grid>*{min-width:0}
 .admin-dashboard .assessment-model-grid .risk-score{font-size:clamp(56px,5vw,88px)}
+.admin-dashboard .factor-row strong{font-weight:inherit}
 .admin-dashboard .assessment-model-grid .factor-row{gap:12px}
 @media(max-width:1100px){.assessment-model-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.assessment-model-grid{grid-template-columns:1fr}}

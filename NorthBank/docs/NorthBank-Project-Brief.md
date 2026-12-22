@@ -6,7 +6,7 @@ For developers joining the project. Status on 30 November 2026.
 
 NorthBank is an online banking web app. Customers manage their account and send money. Fraud agents and managers watch transfers for fraud.
 
-**The core idea is multi-LLM fraud detection.** Every transfer gets a risk score from rules, and suspicious transfers also get an opinion from three LLMs (Falcon, Llama, Mistral). An agent compares the scores and the reasons, sees where the models disagree, and **a person always makes the final decision.** The customer can confirm a flagged transfer ("Was this you?").
+**The core idea is multi-LLM fraud detection.** Every transfer gets a risk score from rules, and suspicious transfers also get an opinion from three LLMs (Llama, gpt-oss, Qwen on Groq; see decision 006). An agent compares the scores and the reasons, sees where the models disagree, and **a person always makes the final decision.** The customer can confirm a flagged transfer ("Was this you?").
 
 It is the Orange Coding Academy master piece project, built by a junior developer to learn, so the code must stay simple and readable.
 
@@ -45,10 +45,13 @@ After login every role lands on its own home page. A user who opens a page for a
 | Transfers and history | Built | Piece 1 done: transfer page with review popup, history, overview recent activity |
 | Cash desk (deposit and withdraw) | Decided | Staff only, with a reason in `AuditLog`; own plan after piece 1 |
 | Multi-LLM fraud detection | Planned | Core idea; pieces 2 to 4 |
-| Live fraud monitoring, cases, decision desk | Planned | Pages exist with sample data |
-| Customer fraud confirmation | Planned | Piece 5 |
+| Live fraud monitoring, cases, decision desk | Built | A case is the alert of a held transfer |
+| Customer fraud confirmation | Built | Piece 5: the customer answers once, staff still decide |
 | Two-factor login (email code) | Parked | Designed and tested in a copy; build only when asked |
-| Spending insights, subscriptions, security center, ATM finder | Later | Pages exist with sample data |
+| Spending insights, subscriptions | Done | Real data (decisions 010 and 011) |
+| Security center | Done | Logins and own limits (decision 013) |
+| Debit card | Done | Freeze and settings are saved (decision 014); no card payments yet |
+| ATM finder | Done | Demo locations from the database, real map (decision 015) |
 
 ## 4. High-level architecture
 
@@ -75,7 +78,7 @@ pages       in, view out                             class per table
 - ASP.NET Core 10 MVC, Razor views, EF Core 10, SQL Server.
 - ASP.NET cookie authentication (HttpOnly, HTTPS only, 30 minutes sliding). JWT was considered and dropped.
 - Built-in `PasswordHasher` for passwords; dependency injection with primary constructors.
-- LLMs: Ollama on the developer PC (RTX 3070, one 7–8B model at a time) or a cloud API. Decided before piece 3.
+- LLMs: Groq cloud API, three model families (decision 006). Ollama on the developer PC stays as a config switch.
 
 ## 5. Data model (main tables)
 
@@ -83,7 +86,7 @@ pages       in, view out                             class per table
 |---|---|
 | Users and roles | `Users` (role: Customer, Admin, Manager; status), `Customers`, `Staff` |
 | Money | `Accounts`: one per customer, Checking OR Savings, enforced by a unique index. `Transactions`: every balance change has a row. `Beneficiaries`: who a customer pays. |
-| Security | `LoginSessions` (every login try, used for the lock), `VerificationCodes` (2FA, parked), `SecuritySettings`, `Devices` |
+| Security | `LoginSessions` (every login try, used for the lock and for ending a login), `TransferLimits`, `VerificationCodes` (2FA, parked) |
 | Fraud detection | `FraudModels`, `FraudRules`, `FraudAssessments` (one row per model per transfer), `AssessmentFactors`, `FraudAlerts`, `FraudCases`, `CaseDecisions`, `CustomerConfirmations` |
 | Reports and audit | `ModelPerformance`, `Reports`, `AuditLog` |
 
@@ -114,13 +117,24 @@ Transfer  →  Rules score  →  LLMs                →  Agent              →
 confirmed    instant, 0–1    only medium and high    compares, decides     Was this you?
 ```
 
+
+| Rule                     | Points | Matches when                                                                                              |
+| ------------------------ | ------ | --------------------------------------------------------------------------------------------------------- |
+| **LargeAmount**          | +0.40  | The amount is $1,000 or more, to anyone, known or new.                                                    |
+| **UnusualAmount**        | +0.30  | The amount is under $1,000 but over 3 times the customer's average, after at least 3 completed transfers. |
+| **NewRecipient**         | +0.25  | The customer has never sent to this account, or an earlier transfer to it was rejected.                   |
+| **PopularNewRecipient**  | +0.25  | The recipient is new, and at least 3 other customers also added that account in the last 24 hours.        |
+| **ManyTransfersFast**    | +0.20  | This is at least the 3rd transfer in 10 minutes. Rejected ones count too.                                 |
+| **HighDailyTotal**       | +0.15  | Today's total, including this transfer, reaches 80% of the daily limit ($2,000 of $2,500).                |
+| **RecentWrongPasswords** | +0.15  | At least 3 failed logins in the last 24 hours.                                                            |
+
 | Risk level | Score | What happens |
 |---|---|---|
 | Low | under 0.40 | Completed. |
 | Medium | 0.40–0.69 | Completed; the LLMs review it afterwards and can raise an alert. |
 | High | 0.70 or more | On hold. The money leaves the balance and returns if the agent rejects the transfer. |
 
-The score adds points for behaviour, not only the amount: unusual amount, new recipient, many transfers in 10 minutes, a high daily total, recent wrong passwords, and many customers paying the same new recipient. The numbers are examples; they are fixed in piece 2.
+The score adds points for behaviour, not only the amount: large amount, unusual amount, new recipient, many transfers in 10 minutes, a high daily total, recent wrong passwords, and many customers paying the same new recipient. The points are fixed in code. A manager can change three limits on `/admin/rules`: the hold score (0.70), the large amount ($1,000) and the number of fast transfers (3). The tables above show the starting limits.
 
 ## 7. Security rules
 
@@ -146,12 +160,12 @@ The score adds points for behaviour, not only the amount: unusual amount, new re
 
 ## 9. Open decisions and known limits
 
-- **Where the LLMs run:** Ollama on the PC (free, private, slower) or a cloud API (faster, costs money, sends data out). Decide before piece 3.
-- **Missing signals:** new device, location and VPN/Tor are not recorded at login yet, so the score cannot use them.
+- **Where the LLMs run:** decided 2026-12-05: Groq, three families. See `decisions/006-llm-hosting.md`.
+- **Missing signals:** location and VPN/Tor are not recorded at login, and the device name is only a hint, so the score cannot use them.
 - **Account lock:** someone who knows an email can lock that account with wrong passwords. One password tried on many accounts is not blocked.
 - **Email is not verified** at sign-up; 2FA is parked.
 - **Unknown NorthBank number:** the transfer error says the number does not exist, so account numbers can be checked one by one.
-- Some pages still show sample data (overview cards, the History page, admin pages).
+- Some pages still show sample data (staff pages only).
 
 ## 10. Getting started
 

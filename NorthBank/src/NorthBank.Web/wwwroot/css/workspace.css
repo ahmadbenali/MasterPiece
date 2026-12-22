@@ -554,32 +554,27 @@ color:var(--muted)}
 .height-60{--height:60%}
 .height-70{--height:70%}
 .height-80{--height:80%}
-.chart>div:nth-child(4) i{background:var(--forest)}
-.map-art{height:390px;
-border-radius:28px;
-background:repeating-linear-gradient(25deg,transparent 0 65px,#fff 67px 77px,transparent 79px 130px),repeating-linear-gradient(115deg,#e3edda 0 72px,#f4f5f2 74px 88px,#e3edda 90px 145px);
-position:relative;
-display:grid;
-place-items:center;
-border:1px solid var(--line)}
-.map-pin{background:var(--forest);
-color:var(--lime);
-width:50px;
-height:50px;
-border-radius:50% 50% 50% 0;
-display:grid;
-place-items:center;
-transform:rotate(-45deg)}
-.map-pin span{transform:rotate(45deg);
-font-size:22px}
-.map-caption{position:absolute;
-bottom:20px;
-left:20px;
-right:20px;
-border-radius:16px;
-background:white;
-padding:16px;
-font-size:12px}
+.chart>div:last-child i{background:var(--forest)}
+.wise-table td.subscription-result{white-space:normal;min-width:180px}
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(250px,30%)),1fr));gap:20px;margin-top:28px}
+.plan-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:26px;transition:border-color 200ms ease,background-color 200ms ease}
+.plan-card:hover,.plan-card:focus-within{background:#eff8e8;border-color:#94b57c}
+.plan-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--lime);color:var(--forest);margin-bottom:22px}
+.plan-card h3{font-size:19px;font-weight:600;letter-spacing:-.3px;margin:0 0 4px}
+.plan-card .plan-price{color:var(--muted);font-size:15px;margin:0 0 24px}
+.plan-price strong{color:var(--ink);font-size:34px;font-weight:700;letter-spacing:-1.2px;font-variant-numeric:tabular-nums}
+.plan-card .field{margin:auto 0 16px}
+.plan-card .field input{width:100%;margin-top:6px;background:#fff}
+.plan-card .btn-wise{width:100%;justify-content:center;text-align:center}
+@media(prefers-reduced-motion:reduce){.plan-card{transition:none}}
+.category-form{display:flex;gap:8px;align-items:center}
+.category-form select{border:1px solid var(--line);border-radius:10px;padding:9px;background:#fff;font-size:14px}
+.category-form .btn-wise{padding:8px 16px}
+.atm-map{width:100%;height:390px;border-radius:28px;border:1px solid var(--line);background:#e3edda}
+.atm-show{border:0;background:none;padding:6px 0;cursor:pointer}
+.atm-badges{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.device-row[hidden],.atm-more[hidden]{display:none}
+.atm-more{margin:16px 0}
 .workspace-footer{padding:20px 0 30px;
 border-top:1px solid var(--line);
 font-size:11px;
@@ -829,7 +824,7 @@ font-size:12px}
 .workspace-footer .page-wrap{flex-direction:column;
 gap:7px}
 .role-title{font-size:43px!important}
-.map-art{height:330px}
+.atm-map{height:330px}
 .button-row{gap:10px}
 .card-top{flex-wrap:wrap}
 .wise-table td{padding:16px 12px}
@@ -1253,3 +1248,26 @@ padding:12px 14px;
 font:inherit;
 color:var(--ink)}
 .security-pref-form .btn-wise{justify-self:start}
+
+/* Popup shown when the server refuses a transfer. */
+.transfer-error-popup{width:min(420px,calc(100% - 28px));padding:36px 30px 28px;border:1px solid #dce5d6;border-radius:24px;background:#fff;color:#163300;text-align:center;box-shadow:0 24px 60px #10200933}
+.transfer-error-popup::backdrop{background:#10200988;backdrop-filter:blur(4px)}
+.transfer-error-popup[open]{animation:transfer-error-in 260ms cubic-bezier(.2,1.2,.4,1) both}
+.transfer-error-icon{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 18px;border-radius:50%;background:#fdecea;color:#d03238;box-shadow:0 0 0 8px #fdecea66}
+.transfer-error-popup h2{font:700 23px/1.25 Inter,Arial,sans-serif;letter-spacing:-.5px;margin:0 0 10px}
+.transfer-error-popup p{margin:0 0 14px;color:#163300;font-size:15px;line-height:1.55}
+.transfer-error-popup small{display:block;margin-bottom:24px;color:#5d7065;font-size:12px}
+.transfer-error-popup .btn-wise{width:100%;justify-content:center}
+@keyframes transfer-error-in{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.transfer-error-popup[open]{animation:none}}
+
+/* Animated icons: the ring draws, then the mark draws; the error popup also shakes. */
+.transfer-error-icon .anim-circle,.transfer-error-icon .anim-mark{stroke-dasharray:1;stroke-dashoffset:1;animation:transfer-icon-draw 450ms 150ms ease forwards}
+.transfer-error-icon .anim-mark{animation-delay:550ms;animation-duration:350ms}
+.transfer-error-icon{animation:transfer-icon-pop 500ms cubic-bezier(.2,1.5,.4,1) both}
+.transfer-error-popup:not(.transfer-success-popup)[open]{animation:transfer-error-in 260ms cubic-bezier(.2,1.2,.4,1) both,transfer-shake 420ms 300ms ease}
+.transfer-success-popup .transfer-error-icon{background:#e3f6d4;color:#2d8a12;box-shadow:0 0 0 8px #9fe87055}
+@keyframes transfer-icon-draw{to{stroke-dashoffset:0}}
+@keyframes transfer-icon-pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+@keyframes transfer-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@media(prefers-reduced-motion:reduce){.transfer-error-icon,.transfer-error-popup[open]{animation:none}.transfer-error-icon .anim-circle,.transfer-error-icon .anim-mark{animation:none;stroke-dashoffset:0}}

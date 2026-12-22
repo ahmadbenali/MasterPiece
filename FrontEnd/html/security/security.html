@@ -84,6 +84,25 @@
 <button class="btn-wise btn-outline" data-toast="Sample device review complete. No real device settings changed.">Review</button>
 </div>
 </section>
+<section class="card-wise ">
+<h2>Primary device</h2>
+<p class="small-copy">Choose your primary device. Whenever someone logs in to your account, we will send an SMS to the phone number on file (+962 7•• ••• 412) with the device used.</p>
+<form class="security-pref-form" data-security-pref="primary-device">
+<label class="device-row"><span><strong>MacBook Pro</strong><small>New York · Current device</small></span><input type="radio" name="primaryDevice" value="MacBook Pro" checked></label>
+<label class="device-row"><span><strong>iPhone 15</strong><small>Last active yesterday</small></span><input type="radio" name="primaryDevice" value="iPhone 15"></label>
+<label class="security-pref-toggle"><input type="checkbox" name="smsAlerts" checked> Send me an SMS when a login happens from any device</label>
+<button type="submit" class="btn-wise btn-dark">Save primary device</button>
+</form>
+</section>
+<section class="card-wise ">
+<h2>Transfer limit</h2>
+<p class="small-copy">Set the maximum amount you can send in a single day. Transfers above this limit will be blocked.</p>
+<form class="security-pref-form" data-security-pref="transfer-limit">
+<label class="security-pref-field">Daily transfer limit (USD)<input type="number" name="dailyLimit" min="100" max="50000" step="100" value="5000" required></label>
+<label class="security-pref-field">Per-transfer limit (USD)<input type="number" name="perTransfer" min="50" max="50000" step="50" value="2000" required></label>
+<button type="submit" class="btn-wise btn-dark">Save limits</button>
+</form>
+</section>
 </div>
 </main>
 <footer class="workspace-footer">

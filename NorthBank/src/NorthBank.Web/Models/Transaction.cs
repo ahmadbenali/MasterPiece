@@ -9,6 +9,7 @@ public class Transaction
     public int AccountId { get; set; }
     public int? BeneficiaryId { get; set; }
     public int? CounterAccountId { get; set; }               // the other NorthBank account
+    public int? CategoryId { get; set; }                     // what the payment was for; null = not sorted
     public string Direction { get; set; } = "";              // Debit / Credit
     public string TransactionType { get; set; } = "";        // Transfer / Deposit / ...
     public string? Rail { get; set; }                        // Internal / SWIFT / ...

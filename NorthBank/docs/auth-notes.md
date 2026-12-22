@@ -45,7 +45,7 @@ Flow: login form -> check hash -> `SignInAsync` creates the cookie. Every page -
 
 - 2FA (parked), forgot password, email verification, a limit per IP address.
 - `/account/customerlogin` and `/admin/login` are still preview pages.
-- Page content is still sample data, and the Logout page still says "No real sessions or tokens exist".
+- Page content is still sample data.
 - Logout is a GET link, so another site could log a user out.
 - Next: accounts and transfers, then fraud detection. See `docs/superpowers/specs/2026-11-24-transfers-design.md`.
 

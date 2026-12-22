@@ -200,26 +200,4 @@
   search?.addEventListener('input', () => {
     refreshNavigation();
   });
-  // Use the reference's heavy, rounded numerals without changing body text.
-  const numericAreas = document.querySelectorAll('.metric,.stat-card strong,.risk-score,.health-ring strong,.split-metrics strong,.summary-list dd,.wise-table td,.admin-table td');
-  numericAreas.forEach(area => {
-    const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      if (/\d/.test(node.textContent) && !node.parentElement.closest('svg,.admin-number')) nodes.push(node);
-    }
-    nodes.forEach(node => {
-      const fragment = document.createDocumentFragment();
-      node.textContent.split(/(\d+(?:[.,]\d+)*(?:%)?)/).forEach(part => {
-        if (/^\d/.test(part)) {
-          const number = document.createElement('span');
-          number.className = 'admin-number';
-          number.textContent = part;
-          fragment.append(number);
-        } else fragment.append(document.createTextNode(part));
-      });
-      node.replaceWith(fragment);
-    });
-  });
 })();

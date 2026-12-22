@@ -10,6 +10,7 @@ public class LoginSessionConfiguration : IEntityTypeConfiguration<LoginSession>
     {
         b.Property(x => x.IsSuccessful).HasDefaultValue(true);
         b.Property(x => x.StartedAt).HasDefaultValueSql("SYSUTCDATETIME()");
+        b.Property(x => x.DeviceName).HasMaxLength(100);
         b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.NoAction);
     }
 }

@@ -1,12 +1,15 @@
+@model NorthBank.Web.DTOs.ProfileDto
+@inject NorthBank.Web.Services.IFraudReviewService Review
 @{
     Layout = null;
+    var menu = await Review.GetMenuCountsAsync();
 }
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Static banking interface preview with the northBank homepage design style">
+<meta name="description" content="northBank staff settings">
 <title>Agent settings — northBank</title>
 <link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/bootstrap.min.css">
@@ -22,8 +25,9 @@
 <nav class="admin-navigation" id="workspaceLinks" aria-label="Admin navigation">
 <p class="nav-section-label">WORKSPACE</p>
 <a href="/admin"><span aria-hidden="true">▦</span> Overview</a>
-<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>128</small></a>
-<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>18</small></a>
+<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>@menu.Stream</small></a>
+<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
+<a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
 <a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
 <a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
 <p class="nav-section-label">INTELLIGENCE</p>
@@ -39,22 +43,39 @@
 <a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
 </nav>
 </aside>
-<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Agent settings</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="18 flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">JD</a></div></header>
+<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Agent settings</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="@menu.Flagged flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">@User.Initials()</a></div></header>
 <section class="page-hero">
 <div class="page-wrap">
 <div class="hero-topline">
 <div class="eyebrow">Fraud operations · Agent workspace</div>
 </div>
 <h1 class="display-title">Agent settings</h1>
-<p>Manage your profile details and sign-in preferences.</p>
+<p>Your own details and login. You are signed in as @Model.Email (@Model.Role).</p>
 </div>
 </section>
-<div class="page-wrap content-area"><section class="card-wise admin-settings-card"><h2>Personal details</h2><p>Keep your operator profile up to date. Changes are saved in this browser for the preview.</p><div class="admin-settings-grid"><div class="admin-setting-row"><div><span>Full name</span><strong id="adminSetting-name">Jordan Davis</strong></div><button type="button" class="btn-wise btn-outline" data-admin-edit="name">Change full name</button></div><div class="admin-setting-row"><div><span>Email address</span><strong id="adminSetting-email">jordan.davis@@example.com</strong></div><button type="button" class="btn-wise btn-outline" data-admin-edit="email">Change email address</button></div><div class="admin-setting-row"><div><span>Phone number</span><strong id="adminSetting-phone">Not added</strong></div><button type="button" class="btn-wise btn-outline" data-admin-edit="phone">Change phone number</button></div><div class="admin-setting-row"><div><span>Password</span><strong id="adminSetting-password">••••••••••••</strong></div><button type="button" class="btn-wise btn-outline" data-admin-edit="password">Change password</button></div></div></section></div>
+<div class="page-wrap content-area">
+@if (TempData["Message"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
+<section class="card-wise form-card">
+<h2>Personal details</h2>
+<form method="post" asp-action="UpdateProfile">
+<div class="field"><label for="fullName">Full name</label><input id="fullName" name="fullName" value="@Model.FullName" required maxlength="150" autocomplete="name"></div>
+<div class="field"><label for="phone">Phone number (optional)</label><input id="phone" name="phone" type="tel" value="@Model.Phone" maxlength="25" autocomplete="tel"></div>
+<button type="submit" class="btn-wise btn-dark">Save details</button>
+</form>
+</section>
+<section class="card-wise form-card">
+<h2>Login</h2>
+<div class="admin-setting-row"><div><span>Email address</span><strong>@Model.Email</strong></div><button type="button" class="btn-wise btn-outline" data-change="email">Change email</button></div>
+<div class="admin-setting-row"><div><span>Password</span><strong>••••••••••••</strong></div><button type="button" class="btn-wise btn-outline" data-change="password">Change password</button></div>
+</section>
+</div>
 </main>
 <footer class="workspace-footer">
 <div class="page-wrap">
-<span>© 2026 · Independent static showcase. Static banking design preview.</span>
-<span>All balances, identities and actions are illustrative.</span>
+<span>© 2026 northBank · Operations workspace</span>
 </div>
 </footer>
 <div class="workspace-toast" id="toast" role="status" hidden>
@@ -66,5 +87,29 @@
 </p>
 <button class="btn-wise btn-dark" data-dialog-close>Got it</button>
 </dialog>
-<dialog id="adminSettingsDialog" class="preview-dialog" aria-labelledby="adminSettingsTitle"><h2 id="adminSettingsTitle">Edit details</h2><form id="adminSettingsForm"><div id="adminSettingsFields"></div><p id="adminSettingsHint" class="small-copy"></p><p id="adminSettingsError" role="alert"></p><div class="button-row"><button type="submit" class="btn-wise btn-dark">Save changes</button><button type="button" class="btn-wise btn-outline" id="cancelAdminSettings">Cancel</button></div></form><div id="adminSettingsDone" hidden role="status"><div class="disposition-success-art" aria-hidden="true"><svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="44" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-opacity=".4"/><path class="disposition-check" d="m40 61 13 13 28-30" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></div><p id="adminSettingsResult"></p><button type="button" class="btn-wise btn-dark" id="doneAdminSettings">Back to settings</button></div></dialog></body>
+<dialog id="adminSettingsDialog" class="preview-dialog" aria-labelledby="adminSettingsTitle">
+<form id="adminSettingsForm">
+@Html.AntiForgeryToken()
+<h2 id="adminSettingsTitle"></h2>
+<fieldset data-step="check">
+<p>First, type the password you log in with now.</p>
+<div class="field"><label for="currentPassword">Current password</label><input id="currentPassword" name="currentPassword" type="password" required autocomplete="current-password"></div>
+</fieldset>
+<fieldset data-step="email" hidden disabled>
+<div class="field"><label for="email">New email address</label><input id="email" name="email" type="email" required maxlength="255" autocomplete="email"></div>
+</fieldset>
+<fieldset data-step="password" hidden disabled>
+<div class="field"><label for="newPassword">New password (at least 12 characters)</label><input id="newPassword" name="newPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div>
+<div class="field"><label for="confirmPassword">New password again</label><input id="confirmPassword" name="confirmPassword" type="password" required autocomplete="new-password"></div>
+</fieldset>
+<div class="button-row"><button type="submit" class="btn-wise btn-dark" id="adminSettingsSubmit">Continue</button><button type="button" class="btn-wise btn-outline" data-settings-close>Cancel</button></div>
+</form>
+<div id="adminSettingsResult" role="status" hidden>
+<div class="transfer-error-icon" aria-hidden="true"><svg viewBox="0 0 52 52" width="44" height="44" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle class="anim-circle" cx="26" cy="26" r="22" pathLength="1"/><path class="anim-mark" id="adminSettingsMark" pathLength="1"/></svg></div>
+<h2 id="adminSettingsResultTitle"></h2>
+<p id="adminSettingsResultText"></p>
+<button type="button" class="btn-wise btn-dark" id="adminSettingsNext"></button>
+</div>
+</dialog>
+</body>
 </html>

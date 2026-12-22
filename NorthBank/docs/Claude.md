@@ -31,8 +31,14 @@ Stack: ASP.NET Core 10 MVC, Razor views, EF Core, SQL Server, cookie authenticat
 - No repository pattern. EF Core already is one.
 - Use primary constructors for dependency injection.
 - Cookie authentication only. JWT was considered and dropped.
+- Do unit test after any changes in code
 ## Don't
 
+
+
+## Advisor 
+
+- ask the advisor to review Or check this with the advisor before you finish. used for design choices and money or security code
 
 ## Security
 - The server decides the role. Never trust a role, user id or price sent by the browser.
@@ -42,6 +48,10 @@ Stack: ASP.NET Core 10 MVC, Razor views, EF Core, SQL Server, cookie authenticat
 - Money changes happen in one database transaction, with a `Transactions` row.
 - Never commit secrets.
 
-## Notes
+## Always
+
+- Update the Status.md to keep track where we are and what should do next
 - After a finished feature, update the notes in `NorthBank/docs`.
+
+## Notes
 - 2FA is designed but parked. Don't build it unless I ask.

@@ -1,19 +1,21 @@
+@model List<NorthBank.Web.DTOs.AtmDto>
 @{
     Layout = null;
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;   // 31.95, never 31,95
 }
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Static banking interface preview with the northBank homepage design style">
-<title>Find an ATM — northBank showcase</title>
+<meta name="description" content="Find a northBank ATM or branch">
+<title>Find an ATM — northBank</title>
 <link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/bootstrap.min.css">
-<link rel="stylesheet" href="/css/workspace.css">
+<link rel="stylesheet" href="/css/workspace.css" asp-append-version="true">
 <script src="/js/workspace.js" defer>
 </script>
-<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><script src="/js/atm-search.js" defer></script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><script src="/js/atm-search.js" defer asp-append-version="true"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -48,52 +50,49 @@
 <div class="eyebrow">Personal account · Customer workspace</div>
 </div>
 <h1 class="display-title">Find an ATM</h1>
-<p>Explore sample locations and opening hours.</p>
+<p>Find an ATM or a branch, and see if it is open now.</p>
 <img class="user-hero-illustration" src="/assets/user-heroes/atm.svg" alt="" aria-hidden="true">
 </div>
 </section>
 <div class="page-wrap content-area">
 <form id="atmSearchForm" class="atm-place-search" role="search">
-<label for="atmPlaceSearch">Search by city, area or branch</label>
-<div class="button-row"><input type="search" class="search-input" id="atmPlaceSearch" placeholder="Try Amman, Irbid, Central or Riverside" autocomplete="off"><button class="btn-wise btn-dark" type="submit">Search</button></div>
-<p id="atmSearchStatus" role="status">Showing sample locations.</p>
+<label for="atmPlaceSearch">Search by city, area or name</label>
+<div class="button-row"><input type="search" class="search-input" id="atmPlaceSearch" placeholder="Try Amman, Irbid or Airport" autocomplete="off"><button class="btn-wise btn-outline" type="button" id="atmNearMe">Nearest to me</button></div>
+<p id="atmSearchStatus" role="status">@Model.Count locations.</p>
 </form>
 <div class="grid-two">
-<div class="map-art" aria-label="Illustrative ATM map">
-<div class="map-pin">
-<span>⌖</span>
-</div>
-<div class="map-caption">
-<strong>Central branch</strong>
-<br>
-<span class="muted">Illustrative location map</span>
-</div>
-</div>
-<section class="card-wise ">
-<h2>Nearby locations</h2>
-<div class="device-row" data-atm-place="Amman downtown central">
 <div>
-<strong>Central branch</strong>
-<small>Amman · Downtown · 0.4 mi · Open 24 hours</small>
+<iframe id="atmMap" class="atm-map" title="Map" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+<p class="small-copy mt-3" id="atmMapCaption"></p>
 </div>
-<span class="status-badge ">ATM</span>
-</div>
-<div class="device-row" data-atm-place="Irbid riverside university">
+<section class="card-wise">
+<h2>Locations</h2>
+<div id="atmList">
+@foreach (var atm in Model)
+{
+<div class="device-row" data-lat="@atm.Latitude.ToString(invariant)" data-lon="@atm.Longitude.ToString(invariant)" data-name="@atm.Name">
 <div>
-<strong>Riverside branch</strong>
-<small>Irbid · University area · 1.2 mi · Mon–Fri 9:00–17:00</small>
+<strong>@atm.Name</strong>
+<small>@atm.City · @atm.Area<span data-distance></span></small>
+<small>@atm.Hours</small>
+<button type="button" class="text-link atm-show" aria-label="Show @atm.Name on the map">Show on map</button>
 </div>
-<span class="status-badge ">Branch</span>
+<div class="atm-badges">
+<span class="status-badge">@(atm.IsBranch ? "Branch + ATM" : "ATM")</span>
+<span class="status-badge @(atm.IsOpen ? "" : "warn")">@(atm.IsOpen ? "Open now" : "Closed now")</span>
 </div>
-<div class="notice ">All locations are illustrative. No location access is requested.</div>
+</div>
+}
+</div>
+<button type="button" class="btn-wise btn-outline atm-more" id="atmMore" aria-controls="atmList" hidden></button>
+<div class="notice">NorthBank is a demo bank: the places are real, but the machines are not. Your exact location stays in your browser. The map comes from OpenStreetMap, which only sees which place is on the map.</div>
 </section>
 </div>
 </div>
 </main>
 <footer class="workspace-footer">
 <div class="page-wrap">
-<span>© 2026 · Independent static showcase. Static banking design preview.</span>
-<span>All balances, identities and actions are illustrative.</span>
+<span>© 2026 northBank</span>
 </div>
 </footer>
 <div class="workspace-toast" id="toast" role="status" hidden>

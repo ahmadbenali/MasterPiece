@@ -82,6 +82,231 @@ namespace NorthBank.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.AssessmentFactor", b =>
+                {
+                    b.Property<long>("FactorId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("FactorId"));
+
+                    b.Property<long>("AssessmentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FactorName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Weight")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("decimal(4,3)");
+
+                    b.HasKey("FactorId");
+
+                    b.HasIndex("AssessmentId");
+
+                    b.ToTable("AssessmentFactors", (string)null);
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.Atm", b =>
+                {
+                    b.Property<int>("AtmId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AtmId"));
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("ClosedOnWeekend")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeOnly?>("ClosesAt")
+                        .HasColumnType("time");
+
+                    b.Property<bool>("IsBranch")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<TimeOnly?>("OpensAt")
+                        .HasColumnType("time");
+
+                    b.HasKey("AtmId");
+
+                    b.ToTable("Atms", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Atms_Hours", "([OpensAt] IS NULL AND [ClosesAt] IS NULL) OR ([OpensAt] IS NOT NULL AND [ClosesAt] IS NOT NULL AND [OpensAt] < [ClosesAt])");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            AtmId = 1,
+                            Area = "Downtown",
+                            City = "Amman",
+                            ClosedOnWeekend = true,
+                            ClosesAt = new TimeOnly(15, 0, 0),
+                            IsBranch = true,
+                            Latitude = 31.951600m,
+                            Longitude = 35.934000m,
+                            Name = "Central branch",
+                            OpensAt = new TimeOnly(8, 30, 0)
+                        },
+                        new
+                        {
+                            AtmId = 2,
+                            Area = "Abdali",
+                            City = "Amman",
+                            ClosedOnWeekend = false,
+                            IsBranch = false,
+                            Latitude = 31.963700m,
+                            Longitude = 35.906600m,
+                            Name = "Abdali Boulevard"
+                        },
+                        new
+                        {
+                            AtmId = 3,
+                            Area = "Sweifieh",
+                            City = "Amman",
+                            ClosedOnWeekend = true,
+                            ClosesAt = new TimeOnly(15, 0, 0),
+                            IsBranch = true,
+                            Latitude = 31.958300m,
+                            Longitude = 35.861400m,
+                            Name = "Sweifieh branch",
+                            OpensAt = new TimeOnly(8, 30, 0)
+                        },
+                        new
+                        {
+                            AtmId = 4,
+                            Area = "Airport",
+                            City = "Amman",
+                            ClosedOnWeekend = false,
+                            IsBranch = false,
+                            Latitude = 31.722600m,
+                            Longitude = 35.993200m,
+                            Name = "Queen Alia Airport"
+                        },
+                        new
+                        {
+                            AtmId = 5,
+                            Area = "University area",
+                            City = "Irbid",
+                            ClosedOnWeekend = true,
+                            ClosesAt = new TimeOnly(15, 0, 0),
+                            IsBranch = true,
+                            Latitude = 32.536600m,
+                            Longitude = 35.855300m,
+                            Name = "University branch",
+                            OpensAt = new TimeOnly(8, 30, 0)
+                        },
+                        new
+                        {
+                            AtmId = 6,
+                            Area = "City centre",
+                            City = "Zarqa",
+                            ClosedOnWeekend = false,
+                            ClosesAt = new TimeOnly(22, 0, 0),
+                            IsBranch = false,
+                            Latitude = 32.072800m,
+                            Longitude = 36.088000m,
+                            Name = "Zarqa city centre",
+                            OpensAt = new TimeOnly(10, 0, 0)
+                        },
+                        new
+                        {
+                            AtmId = 7,
+                            Area = "City centre",
+                            City = "Salt",
+                            ClosedOnWeekend = false,
+                            ClosesAt = new TimeOnly(22, 0, 0),
+                            IsBranch = false,
+                            Latitude = 32.039200m,
+                            Longitude = 35.727200m,
+                            Name = "Salt city centre",
+                            OpensAt = new TimeOnly(10, 0, 0)
+                        },
+                        new
+                        {
+                            AtmId = 8,
+                            Area = "City centre",
+                            City = "Aqaba",
+                            ClosedOnWeekend = false,
+                            IsBranch = false,
+                            Latitude = 29.532000m,
+                            Longitude = 35.006300m,
+                            Name = "Aqaba beach road"
+                        });
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.AuditLog", b =>
+                {
+                    b.Property<long>("AuditId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AuditId"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Details")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EntityId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("AuditId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("EntityType", "EntityId")
+                        .HasDatabaseName("IX_AuditLog_Entity");
+
+                    b.ToTable("AuditLog", (string)null);
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.Beneficiary", b =>
                 {
                     b.Property<int>("BeneficiaryId")
@@ -119,6 +344,56 @@ namespace NorthBank.Web.Migrations
                     b.ToTable("Beneficiaries");
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.Card", b =>
+                {
+                    b.Property<int>("CardId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CardId"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("ContactlessEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("DailySpendingLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly>("ExpiresOn")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Last4")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
+                    b.Property<bool>("OnlinePaymentsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("CardId");
+
+                    b.HasIndex("AccountId")
+                        .IsUnique();
+
+                    b.ToTable("Cards", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Cards_Limit", "[DailySpendingLimit] > 0");
+
+                            t.HasCheckConstraint("CK_Cards_Status", "[Status] IN (N'Active', N'Frozen')");
+                        });
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.Customer", b =>
                 {
                     b.Property<int>("CustomerId")
@@ -137,6 +412,275 @@ namespace NorthBank.Web.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.CustomerConfirmation", b =>
+                {
+                    b.Property<long>("ConfirmationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ConfirmationId"));
+
+                    b.Property<DateTime>("RespondedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Response")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<long>("TransactionId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ConfirmationId");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique();
+
+                    b.ToTable("CustomerConfirmations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CustomerConfirmations_Response", "[Response] IN (N'Recognized', N'NotRecognized')");
+                        });
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.FraudAlert", b =>
+                {
+                    b.Property<long>("AlertId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AlertId"));
+
+                    b.Property<int?>("AssignedTo")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("CombinedRiskScore")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("decimal(4,3)");
+
+                    b.Property<DateTime>("FlaggedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Indicators")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("RiskLevel")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<long>("TransactionId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("AlertId");
+
+                    b.HasIndex("AssignedTo");
+
+                    b.HasIndex("TransactionId")
+                        .IsUnique();
+
+                    b.ToTable("FraudAlerts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FraudAlerts_Level", "[RiskLevel] IN (N'Low', N'Medium', N'High', N'Critical')");
+
+                            t.HasCheckConstraint("CK_FraudAlerts_Status", "[Status] IN (N'Pending', N'InReview', N'Cleared', N'Confirmed', N'FalsePositive')");
+                        });
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.FraudAssessment", b =>
+                {
+                    b.Property<long>("AssessmentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("AssessmentId"));
+
+                    b.Property<DateTime>("AssessedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<decimal?>("Confidence")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Features")
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
+                    b.Property<int>("ModelId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reasoning")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Recommendation")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RiskLevel")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<decimal>("RiskScore")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("decimal(4,3)");
+
+                    b.Property<long>("TransactionId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("AssessmentId");
+
+                    b.HasIndex("ModelId");
+
+                    b.HasIndex("TransactionId", "ModelId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_FraudAssessments");
+
+                    b.ToTable("FraudAssessments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FraudAssessments_Level", "[RiskLevel] IN (N'Low', N'Medium', N'High', N'Critical')");
+
+                            t.HasCheckConstraint("CK_FraudAssessments_Risk", "[RiskScore] BETWEEN 0 AND 1");
+                        });
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.FraudModel", b =>
+                {
+                    b.Property<int>("ModelId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ModelId"));
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("ModelKind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Provider")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("ModelId");
+
+                    b.HasIndex("Name", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_FraudModels");
+
+                    b.ToTable("FraudModels", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FraudModels_Kind", "[ModelKind] IN (N'Classifier', N'LLM')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            ModelId = 1,
+                            IsActive = true,
+                            ModelKind = "Classifier",
+                            Name = "Rules",
+                            Provider = "NorthBank",
+                            Version = "1"
+                        },
+                        new
+                        {
+                            ModelId = 2,
+                            IsActive = true,
+                            ModelKind = "LLM",
+                            Name = "allam-2-7b",
+                            Provider = "Groq",
+                            Version = "1"
+                        },
+                        new
+                        {
+                            ModelId = 3,
+                            IsActive = true,
+                            ModelKind = "LLM",
+                            Name = "openai/gpt-oss-120b",
+                            Provider = "Groq",
+                            Version = "1"
+                        },
+                        new
+                        {
+                            ModelId = 4,
+                            IsActive = true,
+                            ModelKind = "LLM",
+                            Name = "qwen/qwen3.8-27b",
+                            Provider = "Groq",
+                            Version = "1"
+                        });
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.FraudRule", b =>
+                {
+                    b.Property<int>("RuleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FastTransfers")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("HoldScore")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("decimal(4,3)");
+
+                    b.Property<decimal>("LargeAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("RuleId");
+
+                    b.ToTable("FraudRules", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FraudRules_FastTransfers", "[FastTransfers] >= 2");
+
+                            t.HasCheckConstraint("CK_FraudRules_HoldScore", "[HoldScore] > 0.40 AND [HoldScore] <= 1");
+
+                            t.HasCheckConstraint("CK_FraudRules_LargeAmount", "[LargeAmount] >= 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            RuleId = 1,
+                            FastTransfers = 3,
+                            HoldScore = 0.70m,
+                            LargeAmount = 1000m,
+                            Version = 1
+                        });
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.LoginSession", b =>
                 {
                     b.Property<long>("SessionId")
@@ -145,10 +689,20 @@ namespace NorthBank.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("SessionId"));
 
+                    b.Property<string>("DeviceName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("IsSuccessful")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("StartedAt")
                         .ValueGeneratedOnAdd()
@@ -163,6 +717,165 @@ namespace NorthBank.Web.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("LoginSessions");
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.SpendingCategory", b =>
+                {
+                    b.Property<int>("CategoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CategoryId"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("CategoryId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("SpendingCategories", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            CategoryId = 1,
+                            Name = "Shopping"
+                        },
+                        new
+                        {
+                            CategoryId = 2,
+                            Name = "Groceries"
+                        },
+                        new
+                        {
+                            CategoryId = 3,
+                            Name = "Transport"
+                        },
+                        new
+                        {
+                            CategoryId = 4,
+                            Name = "Dining"
+                        },
+                        new
+                        {
+                            CategoryId = 5,
+                            Name = "Bills"
+                        },
+                        new
+                        {
+                            CategoryId = 6,
+                            Name = "Subscriptions"
+                        },
+                        new
+                        {
+                            CategoryId = 7,
+                            Name = "Other"
+                        },
+                        new
+                        {
+                            CategoryId = 8,
+                            Name = "Friends & family"
+                        });
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.Subscription", b =>
+                {
+                    b.Property<int>("SubscriptionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SubscriptionId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastResult")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateOnly>("NextPaymentDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("PaymentKey")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<int>("PlanId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("SubscriptionId");
+
+                    b.HasIndex("PaymentKey")
+                        .IsUnique();
+
+                    b.HasIndex("PlanId");
+
+                    b.HasIndex("CustomerId", "PlanId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Subscriptions_OnePerPlan")
+                        .HasFilter("[Status] <> N'Cancelled'");
+
+                    b.ToTable("Subscriptions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Subscriptions_Amount", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_Subscriptions_Status", "[Status] IN (N'Active', N'Paused', N'Cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.SubscriptionPlan", b =>
+                {
+                    b.Property<int>("PlanId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PlanId"));
+
+                    b.Property<int>("AccountId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("PlanId");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("SubscriptionPlans", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SubscriptionPlans_Amount", "[Amount] > 0");
+                        });
                 });
 
             modelBuilder.Entity("NorthBank.Web.Models.Transaction", b =>
@@ -181,6 +894,9 @@ namespace NorthBank.Web.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("BeneficiaryId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CategoryId")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("CompletedAt")
@@ -232,6 +948,8 @@ namespace NorthBank.Web.Migrations
 
                     b.HasIndex("BeneficiaryId");
 
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("CounterAccountId");
 
                     b.HasIndex("TransactionRef")
@@ -251,7 +969,31 @@ namespace NorthBank.Web.Migrations
 
                             t.HasCheckConstraint("CK_Transactions_Status", "[Status] IN (N'Pending', N'Completed', N'OnHold', N'Blocked', N'Cancelled', N'Failed')");
 
-                            t.HasCheckConstraint("CK_Transactions_Type", "[TransactionType] IN (N'Transfer', N'CardPayment', N'Deposit', N'Salary', N'Withdrawal', N'Subscription', N'Fee', N'Interest')");
+                            t.HasCheckConstraint("CK_Transactions_Type", "[TransactionType] IN (N'Transfer', N'CardPayment', N'Deposit', N'Salary', N'Withdrawal', N'Subscription', N'Fee', N'Interest', N'Refund')");
+                        });
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.TransferLimit", b =>
+                {
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DailyLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("PerTransferLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CustomerId");
+
+                    b.ToTable("TransferLimits", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TransferLimits", "[PerTransferLimit] > 0 AND [PerTransferLimit] <= [DailyLimit]");
                         });
                 });
 
@@ -326,6 +1068,20 @@ namespace NorthBank.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.UserPhoto", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Png")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserPhotos", (string)null);
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.Account", b =>
                 {
                     b.HasOne("NorthBank.Web.Models.Customer", null)
@@ -335,11 +1091,37 @@ namespace NorthBank.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.AssessmentFactor", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.FraudAssessment", null)
+                        .WithMany("Factors")
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.AuditLog", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.Beneficiary", b =>
                 {
                     b.HasOne("NorthBank.Web.Models.Customer", null)
                         .WithMany()
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.Card", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.Account", null)
+                        .WithOne()
+                        .HasForeignKey("NorthBank.Web.Models.Card", "AccountId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
@@ -353,11 +1135,73 @@ namespace NorthBank.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.CustomerConfirmation", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.Transaction", null)
+                        .WithOne()
+                        .HasForeignKey("NorthBank.Web.Models.CustomerConfirmation", "TransactionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.FraudAlert", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedTo")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("NorthBank.Web.Models.Transaction", null)
+                        .WithOne()
+                        .HasForeignKey("NorthBank.Web.Models.FraudAlert", "TransactionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.FraudAssessment", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.FraudModel", null)
+                        .WithMany()
+                        .HasForeignKey("ModelId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NorthBank.Web.Models.Transaction", null)
+                        .WithMany()
+                        .HasForeignKey("TransactionId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.LoginSession", b =>
                 {
                     b.HasOne("NorthBank.Web.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.Subscription", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NorthBank.Web.Models.SubscriptionPlan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.SubscriptionPlan", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
@@ -375,10 +1219,38 @@ namespace NorthBank.Web.Migrations
                         .HasForeignKey("BeneficiaryId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("NorthBank.Web.Models.SpendingCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("NorthBank.Web.Models.Account", null)
                         .WithMany()
                         .HasForeignKey("CounterAccountId")
                         .OnDelete(DeleteBehavior.NoAction);
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.TransferLimit", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.Customer", null)
+                        .WithOne()
+                        .HasForeignKey("NorthBank.Web.Models.TransferLimit", "CustomerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.UserPhoto", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.User", null)
+                        .WithOne()
+                        .HasForeignKey("NorthBank.Web.Models.UserPhoto", "UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.FraudAssessment", b =>
+                {
+                    b.Navigation("Factors");
                 });
 #pragma warning restore 612, 618
         }

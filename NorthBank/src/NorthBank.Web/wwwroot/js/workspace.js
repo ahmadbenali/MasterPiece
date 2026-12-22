@@ -113,7 +113,7 @@ document.querySelectorAll('[data-search]').forEach(input => {
   const table = input.closest('.card-wise').querySelector('table');
   const empty = document.createElement('p');
   empty.className = 'small-copy mt-3';
-  empty.textContent = 'No sample transactions match your search.';
+  empty.textContent = 'No transactions match your search.';
   empty.hidden = true;
   table.parentElement.after(empty);
   input.addEventListener('input', () => {
@@ -129,14 +129,20 @@ if (cardFreezeButton) {
   confirmation.className = 'preview-dialog card-freeze-dialog';
   confirmation.setAttribute('aria-labelledby', 'cardFreezeTitle');
   confirmation.setAttribute('aria-describedby', 'cardFreezeCopy');
-  confirmation.innerHTML = '<div class="tracking-header"><h2 id="cardFreezeTitle"></h2><button type="button" class="close-dialog" data-card-cancel aria-label="Close confirmation">×</button></div><p class="card-freeze-account">Premier debit card · •••• 1234</p><p id="cardFreezeCopy"></p><div class="button-row"><button type="button" class="btn-wise btn-dark" data-card-confirm></button><button type="button" class="btn-wise btn-outline" data-card-cancel autofocus>Cancel</button></div>';
+  confirmation.innerHTML = '<div class="tracking-header"><h2 id="cardFreezeTitle"></h2><button type="button" class="close-dialog" data-card-cancel aria-label="Close confirmation">×</button></div><form><p class="card-freeze-account"></p><p id="cardFreezeCopy"></p><div class="field"><label for="cardPassword">Current password</label><input id="cardPassword" name="currentPassword" type="password" autocomplete="current-password"></div><p id="cardFreezeError" role="alert"></p><div class="button-row"><button type="submit" class="btn-wise btn-dark" data-card-confirm></button><button type="button" class="btn-wise btn-outline" data-card-cancel autofocus>Cancel</button></div></form>';
+  const cardLabel = `Debit card · •••• ${cardFreezeButton.dataset.last4}`;
+  confirmation.querySelector('.card-freeze-account').textContent = cardLabel;
+  const freezeForm = confirmation.querySelector('form');
+  const freezeError = confirmation.querySelector('#cardFreezeError');
+  const passwordInput = confirmation.querySelector('#cardPassword');
   document.body.append(confirmation);
   let nextFrozen = false;
   let freezeTimer;
   const result = document.createElement('div');
   result.className = 'card-freeze-result';
   result.hidden = true;
-  result.innerHTML = '<div class="freeze-art" aria-hidden="true"><div class="animated-bank-card"><span>northBank</span><i class="freeze-chip"></i><strong>•••• &nbsp; •••• &nbsp; 1234</strong><small>PREMIER DEBIT</small><div class="card-frost"></div></div><span class="ice-flake flake-one">❄</span><span class="ice-flake flake-two">❄</span><span class="ice-flake flake-three">❄</span></div><h2 id="cardFreezeResultTitle"></h2><p id="cardFreezeResultCopy"></p><small>Card controls are illustrative in this preview.</small><button type="button" class="btn-wise btn-dark" data-card-done>Back to my card</button>';
+  result.innerHTML = '<div class="freeze-art" aria-hidden="true"><div class="animated-bank-card"><span>northBank</span><i class="freeze-chip"></i><strong></strong><small>DEBIT</small><div class="card-frost"></div></div><span class="ice-flake flake-one">❄</span><span class="ice-flake flake-two">❄</span><span class="ice-flake flake-three">❄</span></div><h2 id="cardFreezeResultTitle"></h2><p id="cardFreezeResultCopy"></p><button type="button" class="btn-wise btn-dark" data-card-done>Back to my card</button>';
+  result.querySelector('strong').textContent = `•••• •••• ${cardFreezeButton.dataset.last4}`;
   const cardStar = document.createElement('img');
   cardStar.className = 'card-brand-star';
   cardStar.src = '/assets/northbank-favicon.svg';
@@ -168,19 +174,39 @@ if (cardFreezeButton) {
     confirmation.setAttribute('aria-labelledby', 'cardFreezeTitle');
     confirmation.setAttribute('aria-describedby', 'cardFreezeCopy');
     nextFrozen = cardFreezeButton.getAttribute('aria-pressed') !== 'true';
-    document.getElementById('cardFreezeTitle').textContent = nextFrozen ? 'Request to freeze your card?' : 'Cancel freeze request?';
+    document.getElementById('cardFreezeTitle').textContent = nextFrozen ? 'Freeze your card?' : 'Unfreeze your card?';
     document.getElementById('cardFreezeCopy').textContent = nextFrozen
-      ? 'A request to freeze this card will be sent to a northBank admin for approval. This changes the preview only.'
-      : 'Withdraw your freeze request and keep this card active? This changes the preview only.';
-    confirmation.querySelector('[data-card-confirm]').textContent = nextFrozen ? 'Send freeze request' : 'Cancel request';
+      ? 'The card stops working at once. You can unfreeze it with your password.'
+      : 'Type your password to use this card again.';
+    confirmation.querySelector('[data-card-confirm]').textContent = nextFrozen ? 'Freeze card' : 'Unfreeze card';
+    freezeForm.reset();
+    freezeError.textContent = '';
+    passwordInput.required = !nextFrozen;
+    passwordInput.closest('.field').hidden = nextFrozen;
     confirmation.showModal();
+    if (!nextFrozen) passwordInput.focus();
   });
   confirmation.querySelectorAll('[data-card-cancel]').forEach(button => button.addEventListener('click', () => confirmation.close()));
-  confirmation.querySelector('[data-card-confirm]').addEventListener('click', () => {
+  freezeForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const confirmButton = confirmation.querySelector('[data-card-confirm]');
+    const data = new FormData(freezeForm);
+    data.append('__RequestVerificationToken', document.querySelector('#cardSettings [name=__RequestVerificationToken]').value);
+    confirmButton.disabled = true;
+    try {
+      const response = await fetch(nextFrozen ? '/customer/freezecard' : '/customer/unfreezecard', { method: 'POST', body: data });
+      const { error } = await response.json();
+      if (error) { freezeError.textContent = error; return; }
+    } catch {
+      freezeError.textContent = 'We could not reach the bank. Reload the page and try again.';
+      return;
+    } finally { confirmButton.disabled = false; }
+    freezeForm.reset();
+    if (!confirmation.open) confirmation.showModal();   // closed while the bank was answering: still show what happened
     cardFreezeButton.setAttribute('aria-pressed', String(nextFrozen));
-    cardFreezeButton.textContent = nextFrozen ? 'Cancel freeze request' : 'Freeze card';
+    cardFreezeButton.textContent = nextFrozen ? 'Unfreeze card' : 'Freeze card';
     const status = document.getElementById('cardStatus');
-    status.textContent = nextFrozen ? 'Freeze pending · Admin approval' : 'Active';
+    status.textContent = nextFrozen ? 'Frozen' : 'Active';
     status.classList.toggle('warn', nextFrozen);
     document.querySelector('.debit-card')?.classList.toggle('is-frozen', nextFrozen);
     originalParts.forEach(part => part.hidden = true);
@@ -189,8 +215,8 @@ if (cardFreezeButton) {
     confirmation.classList.toggle('is-thawing', !nextFrozen);
     confirmation.setAttribute('aria-labelledby', 'cardFreezeResultTitle');
     confirmation.setAttribute('aria-describedby', 'cardFreezeResultCopy');
-    document.getElementById('cardFreezeResultTitle').textContent = nextFrozen ? 'Freeze request sent' : 'Your card is active';
-    document.getElementById('cardFreezeResultCopy').textContent = nextFrozen ? 'Your request to freeze Premier debit · •••• 1234 is pending admin approval.' : 'Your freeze request was cancelled. Premier debit · •••• 1234 stays active.';
+    document.getElementById('cardFreezeResultTitle').textContent = nextFrozen ? 'Your card is frozen' : 'Your card is active';
+    document.getElementById('cardFreezeResultCopy').textContent = nextFrozen ? `${cardLabel} is frozen until you unfreeze it.` : `${cardLabel} is active again.`;
     result.querySelector('[data-card-done]').focus();
     freezeTimer = setTimeout(closeFreezeResult, nextFrozen ? 3500 : 4400);
   });

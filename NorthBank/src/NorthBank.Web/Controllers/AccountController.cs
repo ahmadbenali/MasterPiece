@@ -19,7 +19,7 @@ public class AccountController(IAuthService authService) : Controller
     public async Task<IActionResult> Login(LoginDto dto)
     {
         // 1. is the form valid, and are the email and password correct?
-        var user = ModelState.IsValid ? await authService.LoginAsync(dto) : null;
+        var user = ModelState.IsValid ? await authService.LoginAsync(dto, Request.DeviceName()) : null;
         if (user is null)
         {
             ViewBag.Error = "Wrong email or password. " +
@@ -28,7 +28,8 @@ public class AccountController(IAuthService authService) : Controller
         }
 
         // 2. create the cookie
-        await SignInAsync(user, dto.Remember);
+        await EndCurrentSessionAsync();
+        await HttpContext.SignInUserAsync(user, dto.Remember);
 
 
         // 4. send the user where they wanted to go, or to their home page
@@ -40,7 +41,7 @@ public class AccountController(IAuthService authService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterDto dto)
     {
-        var user = ModelState.IsValid ? await authService.RegisterAsync(dto) : null;
+        var user = ModelState.IsValid ? await authService.RegisterAsync(dto, Request.DeviceName()) : null;
         if (user is null)
         {
             ViewBag.Error = ModelState.IsValid
@@ -50,27 +51,9 @@ public class AccountController(IAuthService authService) : Controller
             return View("Login");
         }
 
-        await SignInAsync(user, remember: false);
+        await EndCurrentSessionAsync();
+        await HttpContext.SignInUserAsync(user, remember: false);
         return RedirectToAction("Index", "Customer");
-    }
-
-    // used by Login and Register
-    private Task SignInAsync(UserDto user, bool remember)
-    {
-        // the facts we put inside the cookie
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-            new(ClaimTypes.Name, user.FullName),
-            new(ClaimTypes.Email, user.Email),
-            new(ClaimTypes.Role, user.Role),
-        };
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-
-        return HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(identity),
-            new AuthenticationProperties { IsPersistent = remember });
     }
 
     public IActionResult AccessDenied() =>
@@ -78,8 +61,15 @@ public class AccountController(IAuthService authService) : Controller
 
     public async Task<IActionResult> Logout()
     {
+        await EndCurrentSessionAsync();
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return View();
+    }
+
+    // the login of the cookie this browser sends now, if any: a new cookie replaces it, so nobody can use the old one
+    private async Task EndCurrentSessionAsync()
+    {
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) is { } id) await authService.EndSessionAsync(int.Parse(id), User.SessionId());
     }
 
     public IActionResult Verification() => View();

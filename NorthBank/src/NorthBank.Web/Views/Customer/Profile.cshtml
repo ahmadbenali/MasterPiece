@@ -1,13 +1,17 @@
+@model NorthBank.Web.DTOs.CustomerProfileDto
 @{
     Layout = null;
+
+    static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => System.Globalization.StringInfo.GetNextTextElement(w))).ToUpperInvariant();
 }
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Static banking interface preview with the northBank homepage design style">
-<title>Your profile — northBank showcase</title>
+<meta name="description" content="northBank customer profile">
+<title>Your profile — northBank</title>
 <link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/bootstrap.min.css">
 <link rel="stylesheet" href="/css/workspace.css">
@@ -53,19 +57,25 @@
 </div>
 </section>
 <div class="page-wrap content-area">
+@if (TempData["Profile"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
 <section class="card-wise profile-details-card">
-<h2>Profile & security</h2>
+<h2>Profile &amp; security</h2>
 <div class="person-row">
-<span class="avatar profile-avatar" id="profileAvatar">AM</span>
+<span class="avatar profile-avatar">@if (Model.HasPhoto) {<img src="/customer/photo" alt="Your profile picture">} else {@Initials(Model.ShownName)}</span>
 <div>
-<h2 id="profileDisplayName">Alex Morgan</h2>
-<p>Premier Account #NB-9941</p>
+<h2>@Model.ShownName</h2>
+<p>Customer @Model.CustomerNumber · since @Model.CreatedAt.ToString("MMMM yyyy")</p>
 </div>
 </div>
 <div class="profile-info-list">
-<div class="profile-info-row"><div><span>Display name (nickname)</span><strong id="savedNickname">Alex Morgan</strong></div><button type="button" class="btn-wise btn-outline" data-edit-profile="nickname">Change name</button></div>
-<div class="profile-info-row"><div><span>Phone number</span><strong id="savedPhone">Not added</strong></div><button type="button" class="btn-wise btn-outline" data-edit-profile="phone">Change phone</button></div>
-<div class="profile-info-row"><div><span>Profile picture</span><strong>Make your account feel like you</strong></div><button type="button" class="btn-wise btn-outline" data-edit-profile="photo">Change photo</button></div>
+<div class="profile-info-row"><div><span>Full name (shown to people you pay)</span><strong>@Model.FullName</strong></div></div>
+<div class="profile-info-row"><div><span>Email (you log in with it)</span><strong>@Model.Email</strong></div></div>
+<div class="profile-info-row"><div><span>Display name (nickname)</span><strong>@(Model.DisplayName ?? "Not added")</strong></div><button type="button" class="btn-wise btn-outline" data-edit-profile="displayName">Change name</button></div>
+<div class="profile-info-row"><div><span>Phone number</span><strong>@(Model.Phone ?? "Not added")</strong></div><button type="button" class="btn-wise btn-outline" data-edit-profile="phoneNumber">Change phone</button></div>
+<div class="profile-info-row"><div><span>Profile picture</span><strong>@(Model.HasPhoto ? "Added" : "Not added")</strong></div><button type="button" class="btn-wise btn-outline" id="openPhotoEditor">Change photo</button></div>
 <div class="profile-info-row"><div><span>Password</span><strong>••••••••••••</strong></div><button type="button" class="btn-wise btn-outline" id="openPasswordEditor">Change password</button></div>
 </div>
 </section>
@@ -74,8 +84,7 @@
 </main>
 <footer class="workspace-footer">
 <div class="page-wrap">
-<span>© 2026 · Independent static showcase. Static banking design preview.</span>
-<span>All balances, identities and actions are illustrative.</span>
+<span>© 2026 northBank</span>
 </div>
 </footer>
 <div class="workspace-toast" id="toast" role="status" hidden>
@@ -87,20 +96,21 @@
 </p>
 <button class="btn-wise btn-dark" data-dialog-close>Got it</button>
 </dialog>
-<dialog id="profileEditDialog" class="preview-dialog profile-edit-dialog" aria-labelledby="profileEditTitle"><div class="tracking-header"><h2 id="profileEditTitle">Edit profile</h2><button type="button" class="close-dialog" data-profile-close aria-label="Close editor">×</button></div><form id="profileForm" class="profile-editor">
-<div class="field"><label for="displayName">Display name (nickname)</label><input id="displayName" name="nickname" autocomplete="nickname" required maxlength="40" value="Alex Morgan"></div>
-<div class="field"><label for="phoneNumber">Phone number</label><input id="phoneNumber" name="phone" type="tel" autocomplete="tel" maxlength="25" placeholder="+962 7X XXX XXXX" aria-describedby="phoneHint"><small id="phoneHint">Include your country code.</small></div>
-<div class="field"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photoHint"><small id="photoHint">JPG, PNG or WebP, up to 5 MB.</small></div>
-<div class="button-row"><button class="btn-wise btn-dark" type="submit">Save profile</button><button class="btn-wise btn-outline" type="button" id="removePhoto">Remove photo</button></div>
-<p id="profileMessage" role="status"></p>
-<p class="small-copy">Profile changes are saved on this browser for this preview.</p>
-</form><button type="button" class="btn-wise btn-outline" data-profile-close>Cancel</button></dialog>
-<dialog id="passwordEditDialog" class="preview-dialog profile-edit-dialog" aria-labelledby="passwordEditTitle"><div id="passwordEditor"><div class="tracking-header"><h2 id="passwordEditTitle">Change password</h2><button type="button" class="close-dialog" data-password-close aria-label="Close password editor">×</button></div><p class="small-copy">Preview only: your actual sign-in password cannot be updated without an account service.</p><form id="passwordForm">
-<div class="field"><label for="currentPassword">Current password</label><input id="currentPassword" type="password" autocomplete="current-password" required></div>
-<div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" required aria-describedby="passwordHint"><small id="passwordHint">Use at least 12 characters.</small></div>
-<div class="field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" required></div>
+<dialog id="profileEditDialog" class="preview-dialog profile-edit-dialog" aria-labelledby="profileEditTitle"><div class="tracking-header"><h2 id="profileEditTitle">Edit profile</h2><button type="button" class="close-dialog" data-close aria-label="Close editor">×</button></div><form method="post" asp-action="SaveProfile" id="profileForm" class="profile-editor">
+<div class="field"><label for="displayName">Display name (nickname)</label><input id="displayName" name="displayName" autocomplete="nickname" maxlength="40" value="@Model.DisplayName" aria-describedby="nameHint"><small id="nameHint">Only you see it. Leave it empty to show your full name.</small></div>
+<div class="field"><label for="phoneNumber">Phone number</label><input id="phoneNumber" name="phone" type="tel" autocomplete="tel" maxlength="25" pattern="\s*\+?[0-9 \(\).\-]{7,25}\s*" title="7 to 25 digits, for example +962 79 000 0000" value="@Model.Phone" placeholder="+962 7X XXX XXXX" aria-describedby="phoneHint"><small id="phoneHint">Include your country code. Leave it empty to remove it.</small></div>
+<button class="btn-wise btn-dark" type="submit">Save</button>
+</form><button type="button" class="btn-wise btn-outline" data-close>Cancel</button></dialog>
+<dialog id="photoEditDialog" class="preview-dialog profile-edit-dialog" aria-labelledby="photoEditTitle"><div class="tracking-header"><h2 id="photoEditTitle">Change profile picture</h2><button type="button" class="close-dialog" data-close aria-label="Close photo editor">×</button></div><form method="post" asp-action="SavePhoto" enctype="multipart/form-data" id="photoForm" class="profile-editor">
+<div class="field"><label for="profilePhoto">Profile picture</label><input id="profilePhoto" name="photo" type="file" required accept="image/jpeg,image/png,image/webp" aria-describedby="photoHint"><small id="photoHint">JPG, PNG or WebP. Only the middle square is kept.</small></div>
+<div class="button-row"><button class="btn-wise btn-dark" type="submit">Save photo</button>@if (Model.HasPhoto) {<button class="btn-wise btn-outline" type="submit" asp-action="RemovePhoto" formnovalidate>Remove photo</button>}</div>
+</form><button type="button" class="btn-wise btn-outline" data-close>Cancel</button></dialog>
+<dialog id="passwordEditDialog" class="preview-dialog profile-edit-dialog" aria-labelledby="passwordEditTitle"><div id="passwordEditor"><div class="tracking-header"><h2 id="passwordEditTitle">Change password</h2><button type="button" class="close-dialog" data-close aria-label="Close password editor">×</button></div><form id="passwordForm" method="post" asp-action="ChangePassword">
+<div class="field"><label for="currentPassword">Current password</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required></div>
+<div class="field"><label for="newPassword">New password</label><input id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="passwordHint"><small id="passwordHint">Use at least 12 characters.</small></div>
+<div class="field"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required></div>
 <button class="btn-wise btn-dark" type="submit">Confirm password change</button>
-<p id="passwordMessage" role="status"></p>
-</form><button type="button" class="btn-wise btn-outline" data-password-close>Cancel</button></div><div id="passwordDone" class="profile-password-done" hidden role="status"><svg viewBox="0 0 240 210" aria-hidden="true"><circle cx="120" cy="105" r="90" fill="#c7f5a9"/><circle cx="120" cy="105" r="68" fill="#d9f2c5" stroke="#163300" stroke-width="16"/><path class="profile-done-check" d="m85 105 25 25 48-55" fill="none" stroke="#163300" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg><h2 id="passwordDoneTitle">Password check complete</h2><p>Your new password meets the form requirements. Your actual password has not changed in this preview.</p><button type="button" class="btn-wise btn-dark" data-password-close>Back to profile</button></div></dialog>
+<p id="passwordMessage" role="alert"></p>
+</form><button type="button" class="btn-wise btn-outline" data-close>Cancel</button></div><div id="passwordDone" class="profile-password-done" hidden role="status"><svg viewBox="0 0 240 210" aria-hidden="true"><circle cx="120" cy="105" r="90" fill="#c7f5a9"/><circle cx="120" cy="105" r="68" fill="#d9f2c5" stroke="#163300" stroke-width="16"/><path class="profile-done-check" d="m85 105 25 25 48-55" fill="none" stroke="#163300" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg><h2 id="passwordDoneTitle">Password changed</h2><p>Use the new password the next time you log in.</p><button type="button" class="btn-wise btn-dark" data-close>Back to profile</button></div></dialog>
 </body>
 </html>

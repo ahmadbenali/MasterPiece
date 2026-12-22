@@ -19,4 +19,7 @@ public class TransferDto
     public string Destination { get; set; } = "";
 
     public decimal Amount { get; set; }
+
+    [Required(ErrorMessage = "Choose what this payment is for.")]
+    public int? CategoryId { get; set; }
 }

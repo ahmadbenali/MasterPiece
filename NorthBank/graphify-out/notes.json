@@ -386,6 +386,78 @@
    "rationale": "Piece 2 sets the transfer status where SendAsync says \"piece 2 decides the status here\". Cash desk needs a short design first."
   },
   {
+   "id": "docs_status_fraud_rules",
+   "label": "Fraud rules page: three editable limits (2026-12-21, decision 009)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "A manager changes hold score, large amount and fast transfers on /admin/rules. One row in FraudRules, read by SendAsync for every transfer; Version stops an old page overwriting a newer change; each change is an AuditLog row with old value, new value and reason. The points of each rule stay in RiskScorer."
+  },
+  {
+   "id": "docs_status_staff_badge",
+   "label": "Staff credentials page (2026-12-21)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "Read only: the logged-in admin or manager sees their own details from Users and their latest 10 tries from LoginSessions. No Staff table: security key, clearance level and station were invented and removed."
+  },
+  {
+   "id": "docs_status_history_page",
+   "label": "Customer History page (2026-12-21)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "Every transaction of the logged-in customer, 25 on a page, newest first, with search by description or reference and money in or out. The Transfer page keeps its short list of the latest 50 and links here."
+  },
+  {
+   "id": "docs_status_spending",
+   "label": "Spending insights: the customer chooses the category (2026-12-21, decision 010)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "Required on the transfer form, remembered per recipient, changeable on History. Money out is completed debits; money in is completed credits without refunds and the opening deposit. Savings rate is (in - out) / in for this UTC month."
+  },
+  {
+   "id": "docs_status_subscriptions",
+   "label": "Subscriptions: paid automatically every month (2026-12-21, decision 011)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "Demo companies are normal NorthBank accounts. SubscriptionWorker pays what is due each minute through SendAsync. A random PaymentKey plus the date makes one reference per payment, so it is never paid twice and nobody can guess it. UTC dates; one payment after downtime."
+  },
+  {
+   "id": "docs_status_customer_profile",
+   "label": "Customer Profile page (2026-12-22, decision 012)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "Display name, phone, photo and password are saved; full name and email are read only, because recipients see the full name. The photo is a 256 x 256 PNG made in the browser, stored in UserPhotos and shown only to its owner."
+  },
+  {
+   "id": "docs_status_security_page",
+   "label": "Customer Security page: logins and own limits (2026-12-22, decision 013)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "The LoginSessions id is in the cookie and IsActiveAsync checks it on every page, so a login can be ended from another device or by a new password. The customer sets limits stricter than the bank limit; SendAsync checks them, and the fraud rules keep using the bank limit."
+  },
+  {
+   "id": "docs_status_debit_card",
+   "label": "Customer debit card: freeze and settings (2026-12-22, decision 014)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "One card per account, only the last 4 digits exist. Freezing is immediate, unfreezing and settings need the password. Nothing checks the card yet because there are no card payments."
+  },
+  {
+   "id": "docs_status_atm_page",
+   "label": "Customer ATM page: locations and map (2026-12-22, decision 015)",
+   "file_type": "concept",
+   "source_file": "docs/STATUS.md",
+   "source_location": null,
+   "rationale": "One Atms table with demo locations. The server decides open or closed in Jordan time, the map is an OpenStreetMap iframe, and the nearest place is calculated in the browser."
+  },
+  {
    "id": "docs_status_open",
    "label": "Open: LLM hosting, 2FA parked",
    "file_type": "concept",
@@ -1981,6 +2053,312 @@
   {
    "source": "docs_status_next",
    "target": "docs_transfers_design_cash_desk",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_fraud_rules",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_fraud_rules",
+   "target": "src_northbank_web_services_transferservice_northbank_web_services_transferservice_sendasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_fraud_rules",
+   "target": "docs_status_how_we_work",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_staff_badge",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_staff_badge",
+   "target": "src_northbank_web_services_authservice_northbank_web_services_authservice_loginasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_staff_badge",
+   "target": "docs_status_how_we_work",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_history_page",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_history_page",
+   "target": "src_northbank_web_services_transferservice_northbank_web_services_transferservice_gethistoryasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_history_page",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_history",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_history_page",
+   "target": "docs_status_how_we_work",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_spending",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_spending",
+   "target": "src_northbank_web_services_transferservice_northbank_web_services_transferservice_sendasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_spending",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_insights",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_spending",
+   "target": "docs_status_history_page",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_subscriptions",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_subscriptions",
+   "target": "src_northbank_web_services_transferservice_northbank_web_services_transferservice_sendasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_subscriptions",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_subscriptions",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_subscriptions",
+   "target": "docs_status_spending",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_customer_profile",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_customer_profile",
+   "target": "src_northbank_web_services_authservice_northbank_web_services_authservice_loginasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_customer_profile",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_profile",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_customer_profile",
+   "target": "docs_status_staff_badge",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_security_page",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_security_page",
+   "target": "src_northbank_web_services_authservice_northbank_web_services_authservice_loginasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_security_page",
+   "target": "src_northbank_web_services_transferservice_northbank_web_services_transferservice_sendasync",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_security_page",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_security",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_security_page",
+   "target": "docs_status_customer_profile",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_debit_card",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_debit_card",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_freezecard",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_debit_card",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_savecardsettings",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_debit_card",
+   "target": "docs_status_security_page",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status",
+   "target": "docs_status_atm_page",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_atm_page",
+   "target": "src_northbank_web_controllers_customercontroller_northbank_web_controllers_customercontroller_atm",
+   "relation": "references",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "source_file": "docs/STATUS.md",
+   "weight": 1.0
+  },
+  {
+   "source": "docs_status_atm_page",
+   "target": "docs_status_debit_card",
    "relation": "references",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,

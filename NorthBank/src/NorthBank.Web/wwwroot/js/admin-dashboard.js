@@ -35,14 +35,4 @@
     filters.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
     filterRows();
   }));
-  document.getElementById('chartPeriod').addEventListener('change', event => {
-    const weekly = event.target.value === 'week';
-    const curve = weekly ? 'M0 72C30 74 45 50 75 54S115 30 140 40S185 15 210 27S250 12 280 20S325 5 360 8' : 'M0 68C35 65 45 75 75 61S110 62 140 45S190 64 210 42S250 20 280 28S325 8 360 12';
-    document.getElementById('trendLine').setAttribute('d', curve);
-    document.getElementById('trendArea').setAttribute('d', `${curve}V85H0Z`);
-    document.querySelector('.line-chart svg').setAttribute('aria-label', `Illustrative cleared transaction activity trend for ${weekly ? 'this week' : 'today'}`);
-    const labels = weekly ? ['Mon','Wed','Fri','Sun'] : ['00:00','06:00','12:00','18:00'];
-    document.querySelectorAll('#chartAxis span').forEach((label, index) => { label.textContent = labels[index]; });
-    revealChart();
-  });
 })();

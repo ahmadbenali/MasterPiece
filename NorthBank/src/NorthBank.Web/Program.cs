@@ -3,7 +3,11 @@ using NorthBank.Web.Data;
 using Microsoft.AspNetCore.Identity;
 using NorthBank.Web.Models;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using NorthBank.Web;
 using NorthBank.Web.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,15 +24,46 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.LoginPath = "/account/login";          // not logged in -> sent here
         options.AccessDeniedPath = "/account/accessdenied";   // wrong role -> sent here 
-        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(SecurityService.CookieMinutes);
         options.SlidingExpiration = true;              // active users stay logged in
         options.Cookie.Name = "NorthBank.Auth";
         options.Cookie.HttpOnly = true;                // a bad script on the page can't steal the cookie.JavaScript can't read the cookie
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always; // only sent over HTTPS not over HTTP
+
+        // the cookie stays valid after a suspend or a log-out from another device, so ask the database on every page that needs a login (not for css or images)
+        options.Events.OnValidatePrincipal = async context =>
+        {
+            if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<IAuthorizeData>() is null) return;
+
+            var userId = int.Parse(context.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            var auth = context.HttpContext.RequestServices.GetRequiredService<IAuthService>();
+            if (await auth.IsActiveAsync(userId, context.Principal!.SessionId())) return;
+
+            context.RejectPrincipal();   // this request counts as not logged in
+            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);   // delete the cookie
+        };
     });
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ISecurityService, SecurityService>();
+builder.Services.AddScoped<ICardService, CardService>();
+builder.Services.AddScoped<IAtmService, AtmService>();
 builder.Services.AddScoped<ITransferService, TransferService>();
+builder.Services.AddScoped<ISpendingService, SpendingService>();
+builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
+builder.Services.AddHostedService<SubscriptionWorker>();
+builder.Services.AddScoped<IFraudReviewService, FraudReviewService>();
+builder.Services.AddScoped<ICustomerAdminService, CustomerAdminService>();
+builder.Services.AddScoped<IConfirmationService, ConfirmationService>();
+builder.Services.AddScoped<ICaseService, CaseService>();
+builder.Services.AddScoped<IAgentService, AgentService>();
+builder.Services.AddScoped<IFraudRuleService, FraudRuleService>();
+// the three LLM opinions (Llm:ApiKey comes from dotnet user-secrets; without it the worker stays off)
+builder.Services.Configure<LlmOptions>(builder.Configuration.GetSection(LlmOptions.Section));
+builder.Services.AddSingleton<LlmTryCounter>();
+builder.Services.AddHttpClient<IFraudLlmClient, GroqLlmClient>();
+builder.Services.AddScoped<ILlmAssessmentService, LlmAssessmentService>();
+builder.Services.AddHostedService<LlmAssessmentWorker>();
 var app = builder.Build();
 
 //Code at the start of Program.cs runs once, when the app starts. There is no request yet,
@@ -41,6 +76,10 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     // take the DbContext from the shelf
     var db = scope.ServiceProvider.GetRequiredService<NorthBankDbContext>();
+    
+    //A new PC has an empty database. This line creates the tables. It runs only in Development,
+    //including when you run the app without Docker, so new migrations apply by themselves.
+    db.Database.Migrate();   // create or update the tables before seeding
 
     if (!db.Users.Any())
     {
@@ -59,6 +98,23 @@ if (app.Environment.IsDevelopment())
             db.Users.Add(user);
         }
 
+        db.SaveChanges();
+    }
+
+    // demo companies for the Subscriptions page. Each is a customer with an account, so it can receive money;
+    // the password is random, so nobody can log in as a company.
+    var companies = new[]
+    {
+        ("streaming@northbank.test", "Streaming Plus", 14.99m),
+        ("cloud@northbank.test",     "Cloud Storage",  9.99m),
+        ("fitness@northbank.test",   "Fitness Studio", 45.00m),
+    };
+    foreach (var (email, name, _) in companies)
+    {
+        if (db.Users.Any(u => u.Email == email)) continue;
+        var company = new User { Email = email, FullName = name, Role = "Customer", CreatedAt = DateTime.UtcNow };
+        company.PasswordHash = new PasswordHasher<User>().HashPassword(company, Guid.NewGuid().ToString());
+        db.Users.Add(company);
         db.SaveChanges();
     }
 
@@ -96,6 +152,19 @@ if (app.Environment.IsDevelopment())
         }
     }
     transaction.Commit();
+
+    // accounts opened before cards existed get one
+    foreach (var accountId in db.Accounts.Where(a => !db.Cards.Any(c => c.AccountId == a.AccountId)).Select(a => a.AccountId).ToList())
+        db.Cards.Add(Card.Issue(accountId));
+    db.SaveChanges();
+
+    foreach (var (email, name, amount) in companies)
+    {
+        if (db.SubscriptionPlans.Any(p => p.Name == name)) continue;
+        var accountId = db.Accounts.Where(a => db.Users.Any(u => u.UserId == a.CustomerId && u.Email == email)).Select(a => a.AccountId).Single();
+        db.SubscriptionPlans.Add(new SubscriptionPlan { Name = name, Amount = amount, AccountId = accountId });
+    }
+    db.SaveChanges();
 }// box closes, connection closes
 
 if (!app.Environment.IsDevelopment())

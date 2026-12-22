@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -10,54 +11,122 @@ namespace NorthBank.Web.Services;
 
 public class TransferService(NorthBankDbContext db) : ITransferService
 {
+    public const string Busy = "The bank was busy. Please try again.";   // nothing moved; trying again is safe
+    private const int RulesModelId = 1;   // the seeded "Rules" row in FraudModels
+
+    private static SendResult Refuse(string why) => new(SendOutcome.Refused, why);
+
+    // every transfer this account tried to send, except the ones that never happened (Failed, Cancelled)
+    private IQueryable<Transaction> AttemptsOf(int accountId) =>
+        db.Transactions.Where(t => t.AccountId == accountId && t.Direction == "Debit"
+            && t.TransactionType == "Transfer" && t.Status != "Failed" && t.Status != "Cancelled");
+
+    // the attempts whose money is really gone (sent or on hold). A rejected one (Blocked) was refunded,
+    // so it does not use up the day's limit.
+    private IQueryable<Transaction> DebitsOf(int accountId) => AttemptsOf(accountId).Where(t => t.Status != "Blocked");
+
     public Task<List<AccountDto>> GetAccountsAsync(int customerId) =>
         db.Accounts
             .Where(a => a.CustomerId == customerId)   // only this customer's accounts
             .OrderBy(a => a.AccountNumber)
             .Select(a => new AccountDto(a.AccountId, a.AccountNumber, a.AccountType, a.Status,
-                a.Balance, a.DailyWireLimit))
+                a.Balance,
+                db.TransferLimits.Where(l => l.CustomerId == customerId).Select(l => (decimal?)l.DailyLimit).FirstOrDefault() ?? a.DailyWireLimit,
+                db.TransferLimits.Where(l => l.CustomerId == customerId).Select(l => (decimal?)l.PerTransferLimit).FirstOrDefault()))
             .ToListAsync();
 
+    private const int HistoryPageSize = 25;
+
+    private Task<List<SpendingCategory>> CategoriesAsync() => db.SpendingCategories.AsNoTracking()
+        .OrderBy(c => c.Name == "Other").ThenBy(c => c.CategoryId).ToListAsync();   // "Other" is always last
+
+    // only this customer's own transactions
+    private IQueryable<Transaction> TransactionsOf(int customerId) =>
+        db.Transactions.Where(t => db.Accounts.Any(a => a.AccountId == t.AccountId && a.CustomerId == customerId));
+
+    private static IQueryable<TransactionDto> NewestFirst(IQueryable<Transaction> rows, int skip, int take) =>
+        rows.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.TransactionId)
+            .Skip(skip).Take(take)
+            .Select(t => new TransactionDto(t.TransactionId, t.CreatedAt, t.Description ?? t.TransactionType, t.Direction, t.Amount, t.Status, t.CategoryId));
+
     public Task<List<TransactionDto>> GetHistoryAsync(int customerId, int count = 50) =>
-        db.Transactions
-            .Where(t => db.Accounts.Any(a => a.AccountId == t.AccountId && a.CustomerId == customerId))   // only their own
-            .OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.TransactionId)   // newest first
-            .Take(count)
-            .Select(t => new TransactionDto(t.CreatedAt, t.Description ?? t.TransactionType, t.Direction, t.Amount, t.Status))
-            .ToListAsync();
+        NewestFirst(TransactionsOf(customerId), 0, count).ToListAsync();
+
+    public async Task<HistoryPageDto> GetHistoryPageAsync(int customerId, HistoryFilterDto filter)
+    {
+        var rows = TransactionsOf(customerId);
+        if (filter.Direction == "in") rows = rows.Where(t => t.Direction == "Credit");
+        if (filter.Direction == "out") rows = rows.Where(t => t.Direction == "Debit");
+        var search = filter.Search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+            rows = rows.Where(t => (t.Description ?? t.TransactionType).Contains(search) || t.TransactionRef.Contains(search));
+
+        var total = await rows.CountAsync();
+        var pageCount = Math.Max(1, (total + HistoryPageSize - 1) / HistoryPageSize);
+        var page = Math.Clamp(filter.PageNumber, 1, pageCount);   // a wrong number in the address shows the nearest page
+        return new HistoryPageDto((await GetAccountsAsync(customerId)).SingleOrDefault(),
+            await NewestFirst(rows, (page - 1) * HistoryPageSize, HistoryPageSize).ToListAsync(), total, page, pageCount, filter,
+            await CategoriesAsync());
+    }
 
     public async Task<TransferPageDto> GetTransferPageAsync(int customerId, TransferDto? form = null)
     {
         var account = (await GetAccountsAsync(customerId)).SingleOrDefault();
         // a new one-time reference each time the empty form is shown, e.g. TX-3F9A0C71B2D4
         form ??= new TransferDto { Reference = "TX-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(6)) };
-        return new TransferPageDto(account, form, await GetHistoryAsync(customerId));
+        var lastUsed = await db.Beneficiaries.Where(b => b.CustomerId == customerId)
+            .Select(b => new
+            {
+                b.AccountOrIban,
+                CategoryId = db.Transactions.Where(t => t.BeneficiaryId == b.BeneficiaryId && t.CategoryId != null)
+                    .OrderByDescending(t => t.TransactionId).Select(t => t.CategoryId).FirstOrDefault(),
+            })
+            .Where(x => x.CategoryId != null).ToListAsync();
+        return new TransferPageDto(account, form, await GetHistoryAsync(customerId), await CategoriesAsync(),
+            lastUsed.DistinctBy(x => x.AccountOrIban).ToDictionary(x => x.AccountOrIban, x => x.CategoryId!.Value));
     }
 
-    public async Task<string?> SendAsync(int customerId, TransferDto dto)
+    public async Task<SendResult> SendAsync(int customerId, TransferDto dto)
     {
         // 1. check the form again: the service never trusts what the browser sent
         if (dto.Amount < 0.01m || decimal.Round(dto.Amount, 2) != dto.Amount)
-            return "Enter an amount of at least $0.01 with no more than two decimals.";
+            return Refuse("Enter an amount of at least $0.01 with no more than two decimals.");
         if (!Regex.IsMatch(dto.Reference ?? "", "^TX-[0-9A-F]{12}$"))
-            return "This form has expired. Reload the page and try again.";
+            return Refuse("This form has expired. Reload the page and try again.");
         var recipient = dto.Recipient?.Trim() ?? "";
         var bank = dto.Bank?.Trim() ?? "";
         if (recipient.Length is 0 or > 100 || bank.Length is 0 or > 100)
-            return "Enter the recipient's name and bank.";
+            return Refuse("Enter the recipient's name and bank.");
+
+        if (dto.CategoryId is int category && !await db.SpendingCategories.AnyAsync(c => c.CategoryId == category))
+            return Refuse("Choose a category from the list.");
 
         // 2. clean the number: "nb 00000001-01" becomes "NB0000000101"
         var destination = Regex.Replace(dto.Destination ?? "", "[ -]", "").ToUpperInvariant();
         if (!Regex.IsMatch(destination, "^[A-Z0-9]{6,34}$"))
-            return "Enter a valid account number or IBAN.";
+            return Refuse("Enter a valid account number or IBAN.");
 
         // 3. the sender's account (the customer id comes from the cookie) and the receiver, if it is a NorthBank account
         var from = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.CustomerId == customerId);
-        if (from is null) return "Not enough money, or your account is not active.";
+        if (from is null) return Refuse("Not enough money, or your account is not active.");
         var to = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.AccountNumber == destination);
         if (to is null && bank.Replace(" ", "").Equals("NorthBank", StringComparison.OrdinalIgnoreCase))
-            return "No NorthBank account has this number.";
-        if (to?.AccountId == from.AccountId) return "You cannot send money to your own account.";
+            return Refuse("No NorthBank account has this number.");
+        if (to?.AccountId == from.AccountId) return Refuse("You cannot send money to your own account.");
+
+        // the customer's own limits (Security page); the fraud rules below keep using the bank's limit
+        var own = await db.TransferLimits.AsNoTracking().SingleOrDefaultAsync(l => l.CustomerId == customerId);
+        if (own is not null && dto.Amount > own.PerTransferLimit)
+            return Refuse($"This is more than your limit of {own.PerTransferLimit:C} for one transfer. You can change it on the Security page.");
+        var dailyLimit = own is not null && !(from.DailyWireLimit < own.DailyLimit) ? own.DailyLimit : from.DailyWireLimit;
+
+        // 3b. the risk score, from reads only, BEFORE any money moves.
+        //     The limits come from the Fraud rules page, read again for every transfer.
+        //     High = hold: the sender is debited, the receiver is paid only after a person approves.
+        var facts = await CollectFactsAsync(customerId, from, destination, dto.Amount);
+        var risk = RiskScorer.Score(facts, await db.FraudRules.AsNoTracking().SingleAsync());
+        var hold = risk.Level == "High";
+        if (hold && to is not null && to.Status != "Active") return Refuse("This account cannot receive money.");
 
         // each is ONE SQL statement that checks and changes the balance at the same time
         Task<int> Take() => db.Accounts
@@ -72,22 +141,21 @@ public class TransferService(NorthBankDbContext db) : ITransferService
         try
         {
             // 4. move the money. Always lock the lower AccountId first, so two people
-            //    paying each other at the same moment cannot block each other (deadlock)
-            var receiverFirst = to is not null && to.AccountId < from.AccountId;
-            if (receiverFirst && await Give() == 0) return "This account cannot receive money.";
-            if (await Take() == 0) return "Not enough money, or your account is not active.";
-            if (to is not null && !receiverFirst && await Give() == 0) return "This account cannot receive money.";
+            //    paying each other at the same moment cannot block each other (deadlock).
+            //    A held transfer only takes from the sender, so there is one row and no order to keep.
+            var receiverFirst = !hold && to is not null && to.AccountId < from.AccountId;
+            if (receiverFirst && await Give() == 0) return Refuse("This account cannot receive money.");
+            if (await Take() == 0) return Refuse("Not enough money, or your account is not active.");
+            if (!hold && to is not null && !receiverFirst && await Give() == 0) return Refuse("This account cannot receive money.");
 
             // 5. daily limit: our account row is locked now, so two transfers cannot both pass
             var today = DateTime.UtcNow.Date;
-            var sentToday = await db.Transactions
-                .Where(t => t.AccountId == from.AccountId && t.Direction == "Debit" && t.TransactionType == "Transfer"
-                    && t.CreatedAt >= today && t.Status != "Failed" && t.Status != "Cancelled")
+            var sentToday = await DebitsOf(from.AccountId).Where(t => t.CreatedAt >= today)
                 .SumAsync(t => (decimal?)t.Amount) ?? 0;
-            if (from.DailyWireLimit is decimal limit && sentToday + dto.Amount > limit)
-                return $"This is more than your daily limit of {limit:C}. You can still send {limit - sentToday:C} today.";
+            if (dailyLimit is decimal limit && sentToday + dto.Amount > limit)
+                return Refuse($"This is more than your daily limit of {limit:C}. You can still send {Math.Max(0, limit - sentToday):C} today.");
 
-            // 6. remember the recipient the first time (piece 2 uses it for the "new recipient" risk signal)
+            // 6. remember the recipient the first time
             var beneficiary = await db.Beneficiaries
                 .FirstOrDefaultAsync(b => b.CustomerId == customerId && b.AccountOrIban == destination);
             if (beneficiary is null)
@@ -104,13 +172,14 @@ public class TransferService(NorthBankDbContext db) : ITransferService
                 await db.SaveChangesAsync();   // SQL fills BeneficiaryId
             }
 
-            // 7. the sender's row
+            // 7. the sender's row. A held transfer is OnHold and not finished yet.
             var now = DateTime.UtcNow;
-            db.Transactions.Add(new Transaction
+            var senderRow = new Transaction
             {
                 TransactionRef = dto.Reference!,
                 AccountId = from.AccountId,
                 BeneficiaryId = beneficiary.BeneficiaryId,
+                CategoryId = dto.CategoryId,
                 CounterAccountId = to?.AccountId,
                 Direction = "Debit",
                 TransactionType = "Transfer",
@@ -118,13 +187,14 @@ public class TransferService(NorthBankDbContext db) : ITransferService
                 Amount = dto.Amount,
                 Description = $"Transfer to {recipient}",
                 CounterpartyName = recipient,
-                Status = "Completed",   // piece 2 decides the status here (Completed or OnHold)
+                Status = hold ? "OnHold" : "Completed",
                 CreatedAt = now,
-                CompletedAt = now,
-            });
+                CompletedAt = hold ? null : now,
+            };
+            db.Transactions.Add(senderRow);
 
-            // 8. a NorthBank receiver gets their own row
-            if (to is not null)
+            // 8. a NorthBank receiver gets their own row, but only when the money really reaches them
+            if (to is not null && !hold)
             {
                 var senderName = await db.Users.Where(u => u.UserId == customerId).Select(u => u.FullName).SingleAsync();
                 db.Transactions.Add(new Transaction
@@ -144,18 +214,73 @@ public class TransferService(NorthBankDbContext db) : ITransferService
                 });
             }
 
-            await db.SaveChangesAsync();   // the UNIQUE TransactionRef refuses a second click
+            await db.SaveChangesAsync();   // the UNIQUE TransactionRef refuses a second click; SQL fills TransactionId
+
+            // 9. every transfer keeps its score and its reasons; a High one also raises an alert
+            db.FraudAssessments.Add(new FraudAssessment
+            {
+                TransactionId = senderRow.TransactionId,
+                ModelId = RulesModelId,
+                RiskScore = risk.Score,
+                RiskLevel = risk.Level,
+                AssessedAt = now,
+                Features = JsonSerializer.Serialize(facts),   // numbers only: the LLMs read these later
+                Factors = risk.Factors.Select(f => new AssessmentFactor { FactorName = f.Name, Weight = f.Weight }).ToList(),
+            });
+            if (hold)
+                db.FraudAlerts.Add(new FraudAlert
+                {
+                    TransactionId = senderRow.TransactionId,
+                    CombinedRiskScore = risk.Score,
+                    RiskLevel = risk.Level,
+                    Indicators = string.Join(" · ", risk.Factors.Select(f => f.Name)),
+                    FlaggedAt = now,
+                });
+            await db.SaveChangesAsync();
+
             await transaction.CommitAsync();
-            return null;
+            return new SendResult(hold ? SendOutcome.Held : SendOutcome.Sent);
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
         {
-            return "This transfer was already sent.";
+            return Refuse("This transfer was already sent.");
         }
         catch (Exception ex) when (ex.GetBaseException() is SqlException { Number: 1205 })
         {
-            return "The bank was busy. Please try again.";   // SQL stopped this transfer to avoid a deadlock
+            return Refuse(Busy);   // SQL stopped this transfer to avoid a deadlock
         }
         // returning early without CommitAsync undoes everything above
+    }
+
+    // the facts the scorer needs. Only reads, no locks, so two transfers at the same moment can both score a little low;
+    // that is fine for a score. The daily limit itself is still checked under the lock.
+    private async Task<RiskFacts> CollectFactsAsync(int customerId, Account from, string destination, decimal amount)
+    {
+        var now = DateTime.UtcNow;
+        var done = DebitsOf(from.AccountId).Where(t => t.Status == "Completed");
+        var priorCount = await done.CountAsync();
+        var average = priorCount == 0 ? null : await done.AverageAsync(t => (decimal?)t.Amount);
+
+        var tenMinutesAgo = now.AddMinutes(-10);
+        // rejected tries count here: someone who keeps trying after a rejection is moving fast
+        var recent = await AttemptsOf(from.AccountId).CountAsync(t => t.CreatedAt >= tenMinutesAgo) + 1;   // + this one
+        var today = now.Date;
+        var dailyTotal = (await DebitsOf(from.AccountId).Where(t => t.CreatedAt >= today)
+            .SumAsync(t => (decimal?)t.Amount) ?? 0) + amount;
+
+        var dayAgo = now.AddHours(-24);
+        var failedLogins = await db.LoginSessions.CountAsync(s => s.UserId == customerId && !s.IsSuccessful && s.StartedAt >= dayAgo);
+
+        // a recipient is "new" until a transfer to it went through: one that was rejected does not make it trusted
+        var beneficiaryId = await db.Beneficiaries.Where(b => b.CustomerId == customerId && b.AccountOrIban == destination)
+            .Select(b => (int?)b.BeneficiaryId).FirstOrDefaultAsync();
+        var newRecipient = beneficiaryId is null
+            || await db.Transactions.AnyAsync(t => t.BeneficiaryId == beneficiaryId && t.Status == "Blocked");
+        var others = !newRecipient ? 0 : await db.Beneficiaries
+            .Where(b => b.AccountOrIban == destination && b.CustomerId != customerId && b.CreatedAt >= dayAgo)
+            .Select(b => b.CustomerId).Distinct().CountAsync();
+
+        return new RiskFacts(amount, average, priorCount, newRecipient, recent, dailyTotal,
+            from.DailyWireLimit, failedLogins, others);
     }
 }

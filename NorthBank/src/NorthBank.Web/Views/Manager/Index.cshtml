@@ -1,19 +1,22 @@
+@model List<NorthBank.Web.DTOs.AgentRowDto>
+@inject NorthBank.Web.Services.IFraudReviewService Review
 @{
     Layout = null;
+    var menu = await Review.GetMenuCountsAsync();
 }
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Static banking interface preview with the northBank homepage design style">
-<title>Agent management — northBank showcase</title>
+<meta name="description" content="northBank agent management">
+<title>Agent management — northBank</title>
 <link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/bootstrap.min.css">
 <link rel="stylesheet" href="/css/workspace.css">
 <script src="/js/workspace.js" defer>
 </script>
-<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-shell.js" defer></script><script src="/js/manager.js" defer></script></head>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-shell.js" defer></script><script src="/js/admin-management.js" defer></script><script src="/js/manager.js" defer></script></head>
 <body class="admin-dashboard admin-workspace-page">
 <a class="skip-link" href="#main">Skip to content</a>
 <aside class="admin-sidebar">
@@ -22,8 +25,9 @@
 <nav class="admin-navigation" id="workspaceLinks" aria-label="Admin navigation">
 <p class="nav-section-label">WORKSPACE</p>
 <a href="/admin"><span aria-hidden="true">▦</span> Overview</a>
-<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>128</small></a>
-<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>18</small></a>
+<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>@menu.Stream</small></a>
+<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
+<a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
 <a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
 <a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
 <p class="nav-section-label">INTELLIGENCE</p>
@@ -40,22 +44,58 @@
 <a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
 </nav>
 </aside>
-<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Agent management</div><div class="topbar-actions"><a class="quiet-button" href="#agents">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search manager tools…" aria-label="Search manager tools"></label><a class="notification-button" href="#agents" aria-label="18 flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="#agents" aria-label="Agent management" title="Agent management">JD</a></div></header>
+<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Agent management</div><div class="topbar-actions"><a class="quiet-button" href="#agents">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search manager tools…" aria-label="Search manager tools"></label><a class="notification-button" href="#agents" aria-label="@menu.Flagged flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">@User.Initials()</a></div></header>
 <section class="page-hero">
 <div class="page-wrap">
 <div class="hero-topline">
 <div class="eyebrow">Fraud operations · Manager workspace</div>
 </div>
 <h1 class="display-title">Agent management</h1>
-<p>Add agents, review their access, and manage your team.</p>
+<p>Agents check transfers and customers. Every change here is logged. Times are UTC.</p>
 </div>
 </section>
-<div class="page-wrap content-area"><div class="notice">Manager preview · agents are stored in this browser only. Creating an agent does not provision real credentials or access.</div><section class="card-wise" id="agents"><div class="assessment-model-heading"><h2>Your agents</h2><button type="button" class="btn-wise btn-dark" id="addAgent">+ Add agent</button></div><label class="field">Search agents<input type="search" id="agentSearch" placeholder="Search name or email"></label><div class="table-scroll"><table class="wise-table"><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead><tbody id="agentRows"></tbody></table></div><p id="agentEmpty" hidden>No matching agents.</p><p id="agentStatus" role="status"></p></section></div>
+<div class="page-wrap content-area">
+@if (TempData["Message"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
+<section class="card-wise" id="agents" data-management-section>
+<div class="assessment-model-heading"><h2>Your agents</h2><button type="button" class="btn-wise btn-dark" id="addAgent">+ Add agent</button></div>
+<label class="field">Search agents<input type="search" data-management-search placeholder="Search name or email"></label>
+<div class="table-scroll"><table class="wise-table">
+<thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Last login</th><th scope="col">Actions</th></tr></thead>
+<tbody>
+@foreach (var a in Model)
+{
+<tr>
+<td>@a.FullName</td>
+<td>@a.Email</td>
+<td><span class="status-badge @(a.Status == "Active" ? "" : "danger")">@a.Status</span></td>
+<td>@(a.LastLoginAt?.ToString("d MMM HH:mm") ?? "Never")</td>
+<td>
+<div class="button-row" style="margin:0">
+<button type="button" class="btn-wise btn-outline" data-edit-agent="@a.UserId" data-name="@a.FullName" data-email="@a.Email">Edit</button>
+@if (a.Status is "Active" or "Suspended")
+{
+<form method="post" asp-action="SetAgentActive">
+<input type="hidden" name="agentId" value="@a.UserId">
+<input type="hidden" name="active" value="@(a.Status == "Suspended" ? "true" : "false")">
+<button type="submit" class="btn-wise btn-outline">@(a.Status == "Suspended" ? "Reactivate" : "Suspend")</button>
+</form>
+}
+<button type="button" class="btn-wise btn-outline management-delete" data-delete-agent="@a.UserId" data-name="@a.FullName">Delete</button>
+</div>
+</td>
+</tr>
+}
+</tbody></table></div>
+<p class="small-copy" data-management-empty hidden="@(Model.Count > 0)">No agents to show.</p>
+</section>
+</div>
 </main>
 <footer class="workspace-footer">
 <div class="page-wrap">
-<span>© 2026 · Independent static showcase. Static banking design preview.</span>
-<span>All balances, identities and actions are illustrative.</span>
+<span>© 2026 northBank · Operations workspace</span>
 </div>
 </footer>
 <div class="workspace-toast" id="toast" role="status" hidden>
@@ -67,5 +107,32 @@
 </p>
 <button class="btn-wise btn-dark" data-dialog-close>Got it</button>
 </dialog>
-<dialog id="agentEditor" class="preview-dialog" aria-labelledby="agentEditorTitle"><h2 id="agentEditorTitle">Add agent</h2><form id="agentForm"><div class="field"><label>Full name<input name="name" required maxlength="100" autocomplete="off"></label></div><div class="field"><label>Email address<input name="email" type="email" required maxlength="150" autocomplete="off"></label></div><p id="agentFormError" role="alert"></p><div class="button-row"><button class="btn-wise btn-dark" type="submit">Save agent</button><button class="btn-wise btn-outline" type="button" id="cancelAgentEditor">Cancel</button></div></form></dialog><dialog id="agentDeleteDialog" class="preview-dialog" aria-labelledby="agentDeleteTitle"><h2 id="agentDeleteTitle">Delete agent?</h2><p id="agentDeleteCopy"></p><div class="button-row"><button class="btn-wise btn-danger" type="button" id="confirmAgentDelete">Delete agent</button><button class="btn-wise btn-outline" type="button" id="cancelAgentDelete" autofocus>Cancel</button></div></dialog></body>
+<dialog id="addAgentDialog" class="preview-dialog" aria-labelledby="addAgentTitle">
+<h2 id="addAgentTitle">Add agent</h2>
+<form method="post" asp-action="AddAgent">
+<div class="field"><label for="addName">Full name</label><input id="addName" name="fullName" required maxlength="150" autocomplete="off"></div>
+<div class="field"><label for="addEmail">Email address</label><input id="addEmail" name="email" type="email" required maxlength="255" autocomplete="off"></div>
+<div class="field"><label for="addPassword">First password (at least 12 characters)</label><input id="addPassword" name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div>
+<p>This creates a real login. The agent can approve transfers and suspend customers.</p>
+<div class="button-row"><button type="submit" class="btn-wise btn-dark">Add agent</button><button type="button" class="btn-wise btn-outline" data-close-dialog>Cancel</button></div>
+</form>
+</dialog>
+<dialog id="editAgentDialog" class="preview-dialog" aria-labelledby="editAgentTitle">
+<h2 id="editAgentTitle">Edit agent</h2>
+<form method="post" asp-action="EditAgent">
+<input type="hidden" name="agentId">
+<div class="field"><label for="editName">Full name</label><input id="editName" name="fullName" required maxlength="150" autocomplete="off"></div>
+<div class="field"><label for="editEmail">Email address (their login)</label><input id="editEmail" name="email" type="email" required maxlength="255" autocomplete="off"></div>
+<div class="button-row"><button type="submit" class="btn-wise btn-dark">Save</button><button type="button" class="btn-wise btn-outline" data-close-dialog>Cancel</button></div>
+</form>
+</dialog>
+<dialog id="deleteAgentDialog" class="preview-dialog" aria-labelledby="deleteAgentTitle" aria-describedby="deleteAgentText">
+<h2 id="deleteAgentTitle">Delete agent?</h2>
+<p id="deleteAgentText"><strong id="deleteAgentName"></strong> will not be able to log in again, and this cannot be undone here. To block them for a while, use Suspend.</p>
+<form method="post" asp-action="DeleteAgent">
+<input type="hidden" name="agentId">
+<div class="button-row"><button type="submit" class="btn-wise btn-danger">Delete agent</button><button type="button" class="btn-wise btn-outline" data-close-dialog autofocus>Cancel</button></div>
+</form>
+</dialog>
+</body>
 </html>

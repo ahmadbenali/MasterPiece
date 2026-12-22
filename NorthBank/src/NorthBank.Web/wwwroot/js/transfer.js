@@ -26,7 +26,7 @@
       const summary = document.getElementById('popupTransferSummary');
       summary.replaceChildren();
       const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(values.amount));
-      [['Recipient',values.recipient],['Bank',values.bank],['Account / IBAN',values.destination],['From',values.source],['Amount',money],['Fee','$0.00'],['Total',money]].forEach(([label,value]) => {
+      [['Recipient',values.recipient],['Bank',values.bank],['Account / IBAN',values.destination],['From',values.source],['For',form.elements.categoryId.selectedOptions[0].text],['Amount',money],['Fee','$0.00'],['Total',money]].forEach(([label,value]) => {
         const row = document.createElement('div');
         const dt = document.createElement('dt'); dt.textContent = label;
         const dd = document.createElement('dd'); dd.textContent = value;
@@ -35,7 +35,25 @@
       document.getElementById('transferReviewError').textContent = '';
       review.showModal();
     });
+    // a known recipient gets the category from last time, until the customer chooses one
+    const category = form.elements.categoryId;
+    const last = JSON.parse(category.dataset.last);
+    let chosen = category.value !== '';
+    category.addEventListener('change', () => chosen = true);
+    form.elements.destination.addEventListener('change', event => {
+      if (!chosen) category.value = last[event.target.value.replace(/[ -]/g, '').toUpperCase()] ?? '';
+    });
     form.addEventListener('input', event => event.target.setCustomValidity?.(''));
+    const successPopup = document.getElementById('transferSuccessPopup');   // only after a sent transfer (TempData)
+    if (successPopup) {
+      document.getElementById('closeTransferSuccess').addEventListener('click', () => successPopup.close());
+      successPopup.showModal();
+    }
+    const errorPopup = document.getElementById('transferErrorPopup');   // only on the page when the server refused the transfer
+    if (errorPopup) {
+      document.getElementById('closeTransferError').addEventListener('click', () => errorPopup.close());
+      errorPopup.showModal();
+    }
     return;
   }
   const summary = document.getElementById('transferSummary');

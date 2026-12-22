@@ -1231,3 +1231,25 @@ body{font-size:17px}
    while the moving logo and ice fragments can still travel outside. */
 .animated-bank-card{background-image:url('../assets/card-crystal.svg'),radial-gradient(ellipse at 70% 100%,#157e7e,#073239 65%,#12212c);background-size:210px 135px,100% 100%;background-position:right -22px bottom -43px,center;background-repeat:no-repeat;background-clip:padding-box}
 .animated-bank-card::after{display:none}
+
+.security-pref-form{display:grid;
+gap:14px;
+margin-top:12px}
+.security-pref-form .device-row{cursor:pointer}
+.security-pref-form input[type=radio],.security-pref-toggle input{accent-color:var(--lime);
+width:18px;
+height:18px}
+.security-pref-toggle{display:flex;
+align-items:center;
+gap:10px;
+font-size:14px}
+.security-pref-field{display:grid;
+gap:6px;
+font-size:13px;
+color:var(--muted)}
+.security-pref-field input{border:1px solid var(--line);
+border-radius:12px;
+padding:12px 14px;
+font:inherit;
+color:var(--ink)}
+.security-pref-form .btn-wise{justify-self:start}
