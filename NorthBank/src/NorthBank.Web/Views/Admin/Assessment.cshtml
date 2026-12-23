@@ -60,7 +60,8 @@
 </section>
 <div class="page-wrap content-area">
 <partial name="_CaseQueue" />
-<div class="assessment-model-grid">
+<partial name="_OpinionSummary" />
+<div class="assessment-model-grid" id="opinions">
 <section class="card-wise ">
 <h2>Bank rules</h2>
 @if (Model.Score is decimal score)
@@ -70,7 +71,7 @@
 <div class="risk-meter" role="img" aria-label="Risk score @score.ToString("0.00")"><span style="width:@Width(score)%"></span></div>
 @foreach (var factor in Model.Factors)
 {
-<div class="factor-row"><span>@factor.Name</span><strong>+@factor.Weight.ToString("0.00")</strong></div>
+<div class="factor-row"><span>@NorthBank.Web.Services.RiskFactor.Words(factor.Name)</span><strong>+@factor.Weight.ToString("0.00")</strong></div>
 }
 @if (Model.Factors.Count == 0)
 {

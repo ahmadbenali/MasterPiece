@@ -20,7 +20,9 @@ public class LlmAssessmentWorker(IServiceScopeFactory scopes, IOptions<LlmOption
             try
             {
                 using var scope = scopes.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<ILlmAssessmentService>().AssessPendingAsync(stoppingToken);
+                var service = scope.ServiceProvider.GetRequiredService<ILlmAssessmentService>();
+                await service.AssessPendingAsync(stoppingToken);
+                await service.SummarizePendingAsync(stoppingToken);   // after the opinions are saved, so it cannot influence them
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex)

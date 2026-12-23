@@ -17,8 +17,22 @@ public class CustomerTransferMessageTests
         public Task<HistoryPageDto> GetHistoryPageAsync(int customerId, HistoryFilterDto filter) =>
             Task.FromResult(new HistoryPageDto(null, [], 0, 1, 1, filter, []));
         public Task<TransferPageDto> GetTransferPageAsync(int customerId, TransferDto? form = null) =>
-            Task.FromResult(new TransferPageDto(null, form ?? new TransferDto(), [], [], []));
-        public Task<SendResult> SendAsync(int customerId, TransferDto dto) => Task.FromResult(result);
+            Task.FromResult(new TransferPageDto(null, form ?? new TransferDto(), [], [], [], []));
+        public Task SetFavoriteAsync(int customerId, string? destination, bool favorite) => Task.CompletedTask;
+        public bool Sent { get; private set; }
+        public Task<SendResult> SendAsync(int customerId, TransferDto dto)
+        {
+            Sent = true;
+            return Task.FromResult(result);
+        }
+    }
+
+    private class FakePins(string? error) : IPinService
+    {
+        public Task<bool> HasPinAsync(int customerId) => Task.FromResult(true);
+        public Task CreateAsync(int customerId, string pin) => Task.CompletedTask;
+        public Task<string?> ChangeAsync(int customerId, ChangePinDto dto) => Task.FromResult<string?>(null);
+        public Task<string?> CheckAsync(int customerId, string? pin) => Task.FromResult(error);
     }
 
     private class NoTempData : ITempDataProvider
@@ -27,13 +41,15 @@ public class CustomerTransferMessageTests
         public void SaveTempData(HttpContext context, IDictionary<string, object> values) { }
     }
 
-    private static CustomerController Make(SendResult result)
+    private static CustomerController Make(SendResult result) => Make(new FakeTransfers(result), null);
+
+    private static CustomerController Make(FakeTransfers transfers, string? pinError)
     {
         var http = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "1")], "test")),
         };
-        return new CustomerController(new FakeTransfers(result), null!, null!, null!, null!, null!, null!, null!, null!)
+        return new CustomerController(transfers, null!, null!, null!, null!, null!, null!, null!, null!, new FakePins(pinError))
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, new NoTempData()),
@@ -43,11 +59,23 @@ public class CustomerTransferMessageTests
     private static TransferDto Form() => new() { Recipient = " Sam ", Amount = 25m };
 
     [Fact]
+    public async Task Wrong_pin_never_reaches_the_transfer()
+    {
+        var transfers = new FakeTransfers(new SendResult(SendOutcome.Sent));
+        var controller = Make(transfers, "Wrong PIN.");
+
+        Assert.IsType<ViewResult>(await controller.Transfer(Form(), "0000"));
+
+        Assert.False(transfers.Sent);
+        Assert.Equal("Wrong PIN.", controller.ViewBag.Error);
+    }
+
+    [Fact]
     public async Task Held_transfer_says_under_review()
     {
         var controller = Make(new SendResult(SendOutcome.Held));
 
-        var result = await controller.Transfer(Form());
+        var result = await controller.Transfer(Form(), "1234");
 
         Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal("Transfer under review", controller.TempData["Title"]);
@@ -59,7 +87,7 @@ public class CustomerTransferMessageTests
     {
         var controller = Make(new SendResult(SendOutcome.Sent));
 
-        await controller.Transfer(Form());
+        await controller.Transfer(Form(), "1234");
 
         Assert.Equal("Transfer sent", controller.TempData["Title"]);
         Assert.Contains("sent to Sam", (string)controller.TempData["Message"]!);
@@ -70,7 +98,7 @@ public class CustomerTransferMessageTests
     {
         var controller = Make(new SendResult(SendOutcome.Refused, "Not enough money, or your account is not active."));
 
-        var result = await controller.Transfer(Form());
+        var result = await controller.Transfer(Form(), "1234");
 
         Assert.IsType<ViewResult>(result);
         Assert.Equal("Not enough money, or your account is not active.", controller.ViewBag.Error);

@@ -10,8 +10,9 @@ public interface IFraudReviewService
 
     Task<List<StreamRowDto>> GetStreamAsync(int take);   // the newest money movements, newest first
 
-    // one sent transfer; without an id: the riskiest held one, or else the newest flagged one. null = not found
-    Task<TransferCaseDto?> GetCaseAsync(long? id);
+    Task<List<HeldTransferDto>> GetCaseListAsync(int take);   // the same transfers, the ones on hold first
+
+    Task<TransferCaseDto?> GetCaseAsync(long id);   // one sent transfer; null = not found
 
     Task<OverviewDto> GetOverviewAsync();   // the numbers on the admin overview
 

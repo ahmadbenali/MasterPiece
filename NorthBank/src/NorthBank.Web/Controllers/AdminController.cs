@@ -65,19 +65,18 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
     // High-risk transfers waiting for a person: the sender is debited, the receiver is paid only after Approve
     public async Task<IActionResult> Held() => View(await review.GetHeldAsync());
 
+    // one action for both answers: the choice is a value in the form, never the button that happened to be pressed
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Approve(long transactionId, string? reason, long? nextId = null) => Decide(transactionId, reason, nextId, approve: true);
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public Task<IActionResult> Reject(long transactionId, string? reason, long? nextId = null) => Decide(transactionId, reason, nextId, approve: false);
-
-    private async Task<IActionResult> Decide(long transactionId, string? reason, long? nextId, bool approve)
+    public async Task<IActionResult> Decide(long transactionId, string? decision, string? reason, long? nextId = null)
     {
-        var error = approve
-            ? await review.ApproveAsync(transactionId, StaffId, StaffRole, reason)
-            : await review.RejectAsync(transactionId, StaffId, StaffRole, reason);
+        var approve = decision == "approve";
+        var error = decision switch
+        {
+            "approve" => await review.ApproveAsync(transactionId, StaffId, StaffRole, reason),
+            "reject" => await review.RejectAsync(transactionId, StaffId, StaffRole, reason),
+            _ => "Choose Approve or Reject.",
+        };
 
         TempData["Message"] = error ?? (approve ? "Transfer approved." : "Transfer rejected. The sender was refunded.");
         if (error is not null)
@@ -127,8 +126,8 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
     // Investigation, Assessment and Decision show the same transfer; MVC picks the view by the action's name
     private async Task<IActionResult> Case(long? id)
     {
-        if (await review.GetCaseAsync(id) is { } transfer) return View(transfer);
-        return id is null ? RedirectToAction("Flagged") : NotFound();   // no id and nothing flagged: show the empty list
+        if (id is null) return View("CaseList", await review.GetCaseListAsync(100));   // from the menu: choose a case first
+        return await review.GetCaseAsync(id.Value) is { } transfer ? View(transfer) : NotFound();
     }
 
     //means anyone can open this action, even without logging in. It cancels [Authorize].

@@ -67,48 +67,14 @@
 }
 else
 {
-<div class="table-scroll">
-<table class="wise-table">
-<thead>
-<tr>
-<th scope="col">Time (UTC)</th>
-<th scope="col">Sender</th>
-<th scope="col">Recipient</th>
-<th scope="col">Amount</th>
-<th scope="col">Risk</th>
-<th scope="col">Decision</th>
-</tr>
-</thead>
-<tbody>
-@foreach (var t in Model)
-{
-<tr>
-<td>@t.CreatedAt.ToString("d MMM HH:mm")</td>
-<td>@t.SenderName</td>
-<td>@t.Recipient</td>
-<td>@t.Amount.ToString("C")</td>
-<td><span class="status-badge danger">@t.Score.ToString("0.00") @t.Level</span><small>@t.Reasons</small>
-@foreach (var o in t.Opinions)
-{
-<small style="display:block">@o.ModelName: @o.Level (@o.Score.ToString("0.00")) @o.Reasoning</small>
-}
-</td>
-<td>
-<a class="btn-wise btn-dark" href="/admin/decision/@t.TransactionId">Decide</a>
-<a href="/admin/investigation/@t.TransactionId">Investigate ↗</a>
-</td>
-</tr>
-}
-</tbody>
-</table>
-</div>
+<partial name="_CaseTable" />
 }
 </section>
 </div>
+</main>
 <footer class="workspace-footer">
 <div class="page-wrap">
-<span>© 2026 · Independent static showcase. Static banking design preview.</span>
-<span>All balances, identities and actions are illustrative.</span>
+<span>© 2026 northBank · Operations workspace</span>
 </div>
 </footer>
 <div class="workspace-toast" id="toast" role="status" hidden>

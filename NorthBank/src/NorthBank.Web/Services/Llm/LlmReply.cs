@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using NorthBank.Web.Models;
 
 namespace NorthBank.Web.Services;
 
@@ -7,18 +8,41 @@ public static class LlmReply
 {
     private static readonly string[] Levels = ["Low", "Medium", "High", "Critical"];
 
+    // the {...} part of the reply, without the "thinking" some models write first
+    private static string? JsonIn(string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content)) return null;
+        var text = Regex.Replace(content, "<think>.*?</think>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        var start = text.IndexOf('{');
+        var end = text.LastIndexOf('}');
+        return start < 0 || end < start ? null : text[start..(end + 1)];
+    }
+
+    // null = no summary
+    public static string? ParseSummary(string? content)
+    {
+        if (JsonIn(content) is not string json) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("summary", out var s) || s.ValueKind != JsonValueKind.String) return null;
+            var summary = s.GetString()!.Trim();
+            if (summary.Length > AiSummary.MaxLength) summary = summary[..(AiSummary.MaxLength - 1)] + "…";
+            return summary.Length == 0 ? null : summary;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     // null = "no opinion": anything we cannot trust is dropped, it never becomes "safe"
     public static LlmOpinion? Parse(string? content)
     {
-        if (string.IsNullOrWhiteSpace(content)) return null;
+        if (JsonIn(content) is not string json) return null;
         try
         {
-            var text = Regex.Replace(content, "<think>.*?</think>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-            var start = text.IndexOf('{');
-            var end = text.LastIndexOf('}');
-            if (start < 0 || end < start) return null;
-
-            using var doc = JsonDocument.Parse(text[start..(end + 1)]);
+            using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object) return null;
             if (!root.TryGetProperty("score", out var s) || s.ValueKind != JsonValueKind.Number) return null;

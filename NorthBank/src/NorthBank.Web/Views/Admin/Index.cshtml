@@ -109,7 +109,7 @@ else
 <section class="dashboard-card assistant-card"><div class="card-heading"><h2>✧ Review next</h2></div>
 @if (Model.Next is { } next)
 {
-<div class="assistant-answer"><span>✧</span><p><strong>@next.Amount.ToString("C")</strong> from @next.SenderName to @next.Recipient. Rule score <strong>@next.Score.ToString("0.00")</strong>: @next.Reasons.</p></div>
+<div class="assistant-answer"><span>✧</span><p><strong>@next.Amount.ToString("C")</strong> from @next.SenderName to @next.Recipient. Rule score <strong>@next.Score.ToString("0.00")</strong>: @NorthBank.Web.Services.RiskFactor.Words(next.Reasons).</p></div>
 <a class="dashboard-primary" href="/admin/decision/@next.TransactionId">Decide ↗</a>
 }
 else

@@ -63,8 +63,9 @@ Code first with EF migrations. This replaces the earlier rule "SQL script is the
 | Security page: logins, own transfer limits | LoginSessions, TransferLimits | Customer/Security | [x] built 2026-12-22 (decision 013) |
 | Profile | Users, Customers, UserPhotos | Customer/Profile | [x] built 2026-12-22 (decision 012) |
 | Customer notifications: bell and list | `NotificationService`, Notifications | Customer/Notifications, bell on every customer page | [x] built 2026-12-23 (decision 016) |
+| Transfer PIN and favorite recipients | `PinService`, Customers, Beneficiaries | Customer/CreatePin, Transfer, Security | [x] built 2026-12-23 (decision 019) |
 | 2FA and verification codes | VerificationCodes | Account/Verification | [ ] parked, build when asked |
-| Fraud assessment by three LLMs (Piece 3) | FraudModels, FraudAssessments, `LlmAssessmentWorker` (decision 008) | opinions on `/admin/held`; Admin/Assessment page still static | [~] built 2026-12-15, migrations not yet applied to the real database |
+| Fraud assessment by three LLMs (Piece 3) | FraudModels, FraudAssessments, AiSummaries, `LlmAssessmentWorker` (decisions 008, 018) | Admin/Held, Assessment, Decision | [x] built 2026-12-15, summary of the opinions 2026-12-23 |
 | Fraud rules management | FraudRules, AuditLog | Admin/Rules | [x] built 2026-12-21, three limits a manager can change (decision 009) |
 | Flagged transfers, live stream, alerts | FraudAlerts, WatchlistChecks | Admin/Flagged, Admin/Stream | [~] sample data |
 | Customer confirmation of suspicious transfers | CustomerConfirmations | Customer/FraudConfirmation, Admin/Confirmations | [x] built 2026-12-21, one answer per held transfer, advice only |
@@ -77,7 +78,7 @@ Code first with EF migrations. This replaces the earlier rule "SQL script is the
 
 ## 5. Tables in the target schema and where each stands
 
-- In the database now (23): Users, Customers, Accounts, Beneficiaries, LoginSessions, Transactions, FraudModels, FraudAssessments, AssessmentFactors, FraudAlerts, CustomerConfirmations, AuditLog, FraudRules, SpendingCategories, SubscriptionPlans (not in the script), Subscriptions, UserPhotos (not in the script), TransferLimits, Cards, Atms, Notifications (simpler than in the script, decision 016), CaseNotes and CaseFiles (not in the script).
+- In the database now (24): Users, Customers, Accounts, Beneficiaries, LoginSessions, Transactions, FraudModels, FraudAssessments, AssessmentFactors, FraudAlerts, CustomerConfirmations, AuditLog, FraudRules, SpendingCategories, SubscriptionPlans (not in the script), Subscriptions, UserPhotos (not in the script), TransferLimits, Cards, Atms, Notifications (simpler than in the script, decision 016), CaseNotes, CaseFiles and AiSummaries (not in the script).
 - Still only in the SQL script (17): Branches, Staff, FreezeRequests (not needed, decision 014), Devices and SecuritySettings (not needed, decision 013), VerificationCodes, Budgets, OpeningHours (not needed, decision 015), FraudRuleChanges (not needed, decision 009), WatchlistChecks, FraudCases, CaseTimelineEvents, CaseEvidence and CaseDecisions (not needed, decision 017), ModelPerformance, Reports, ReportCases.
 
 ## 6. Suggested order of work

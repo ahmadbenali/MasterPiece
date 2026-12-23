@@ -59,6 +59,19 @@ public class GroqLlmClientTests
         Assert.DoesNotContain("GB29", handler.Body);
     }
 
+    [Fact]
+    public async Task Summary_sends_only_the_opinions_and_reads_the_text()
+    {
+        var handler = new FakeHandler(_ => Ok("""{"summary":" Two say High. "}"""));
+        var text = await Make(handler).SummarizeAsync("writer", [new("Model A", 0.9m, "High", "new recipient")], CancellationToken.None);
+
+        Assert.Equal("Two say High.", text);
+        using var body = JsonDocument.Parse(handler.Body!);
+        Assert.Equal("writer", body.RootElement.GetProperty("model").GetString());
+        Assert.Equal("""[{"model":"Model A","level":"High","score":0.9,"reasons":"new recipient"}]""",
+            body.RootElement.GetProperty("messages")[1].GetProperty("content").GetString());
+    }
+
     public static IEnumerable<object[]> Failures() =>
     [
         [new Func<HttpRequestMessage, HttpResponseMessage>(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests))],

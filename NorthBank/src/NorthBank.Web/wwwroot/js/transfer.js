@@ -8,9 +8,36 @@
     ['closeTransferReview','editTransferDetails'].forEach(id => {
       document.getElementById(id).addEventListener('click', () => review.close());
     });
-    document.getElementById('confirmTransferSend').addEventListener('click', event => {
-      event.currentTarget.disabled = true;   // one click only; the server also refuses a second send
+    const pinForm = document.getElementById('transferPinForm');
+    const pin = document.getElementById('transferPin');
+    const clearPin = () => {
+      pin.value = '';
+      pin.dispatchEvent(new Event('input'));   // pin-input.js empties the boxes
+    };
+    const showStep = step => {   // 'review' or 'pin', in the same popup
+      const onPin = step === 'pin';
+      document.getElementById('transferReviewStep').hidden = onPin;
+      pinForm.hidden = !onPin;
+      document.getElementById('transferReviewTitle').textContent = onPin ? 'Enter your PIN' : 'Review your transfer';
+      const reviewMark = document.getElementById('reviewStepMark');
+      const pinMark = document.getElementById('pinStepMark');
+      reviewMark.className = onPin ? 'complete' : 'current';
+      pinMark.className = onPin ? 'current' : '';
+      reviewMark.firstElementChild.textContent = onPin ? '✓' : '2';
+      (onPin ? reviewMark : pinMark).removeAttribute('aria-current');
+      (onPin ? pinMark : reviewMark).setAttribute('aria-current', 'step');
+      clearPin();
+      if (onPin) pin.focus();
+    };
+    document.getElementById('continueToPin').addEventListener('click', () => showStep('pin'));
+    document.getElementById('backToReview').addEventListener('click', () => showStep('review'));
+    review.addEventListener('close', clearPin);
+    pinForm.addEventListener('submit', event => {   // the browser already checked that the PIN is 4 numbers
+      event.preventDefault();
+      document.getElementById('confirmTransferSend').disabled = true;   // one click only; the server also refuses a second send
+      form.elements.pin.value = pin.value;
       form.submit();   // submit() skips the submit handler below, so the popup does not open again
+      form.elements.pin.value = pin.value = '';   // already sent; do not leave the PIN in the page
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -32,7 +59,8 @@
         const dd = document.createElement('dd'); dd.textContent = value;
         row.append(dt,dd); summary.append(row);
       });
-      document.getElementById('transferReviewError').textContent = '';
+      document.getElementById('transferPinSummary').textContent = `${money} to ${values.recipient}`;
+      showStep('review');
       review.showModal();
     });
     // a known recipient gets the category from last time, until the customer chooses one
@@ -43,6 +71,16 @@
     form.elements.destination.addEventListener('change', event => {
       if (!chosen) category.value = last[event.target.value.replace(/[ -]/g, '').toUpperCase()] ?? '';
     });
+    // a favorite fills everything except the amount
+    document.querySelectorAll('[data-quick-send]').forEach(button => button.addEventListener('click', () => {
+      ['recipient', 'bank', 'destination'].forEach(name => form.elements[name].setCustomValidity(''));
+      form.elements.recipient.value = button.dataset.name;
+      form.elements.bank.value = button.dataset.bank;
+      form.elements.destination.value = button.dataset.destination;
+      category.value = last[button.dataset.destination] ?? '';
+      chosen = false;
+      form.elements.amount.focus();
+    }));
     form.addEventListener('input', event => event.target.setCustomValidity?.(''));
     const successPopup = document.getElementById('transferSuccessPopup');   // only after a sent transfer (TempData)
     if (successPopup) {

@@ -154,5 +154,9 @@ namespace NorthBank.Web.Tests
             Assert.Equal("High", r.Level);
             Assert.Equal(6, r.Factors.Count);
         }
+
+        [Fact]
+        public void Reason_names_are_shown_as_words() =>
+            Assert.Equal("Large Amount, New Recipient", RiskFactor.Words("LargeAmount, NewRecipient"));
     }
 }

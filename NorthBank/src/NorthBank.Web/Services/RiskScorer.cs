@@ -1,4 +1,5 @@
-﻿using NorthBank.Web.Models;
+﻿using System.Text.RegularExpressions;
+using NorthBank.Web.Models;
 
 namespace NorthBank.Web.Services
 {
@@ -14,7 +15,11 @@ namespace NorthBank.Web.Services
         int FailedLoginsLast24h,
         int OtherCustomersSameNewRecipient24h);  // other customers who added this destination in the last 24 hours
     
-    public record RiskFactor(string Name, decimal Weight);
+    public record RiskFactor(string Name, decimal Weight)
+    {
+        // for people: "NewRecipient, LargeAmount" -> "New Recipient, Large Amount"
+        public static string Words(string names) => Regex.Replace(names, "(?<=[a-z])(?=[A-Z0-9])", " ");
+    }
     public record RiskResult(decimal Score, string Level, IReadOnlyList<RiskFactor> Factors);
     public class RiskScorer
     {

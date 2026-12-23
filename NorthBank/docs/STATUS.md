@@ -12,11 +12,41 @@ Updated 2026-12-23. Read this first in a new session, then `NorthBank-Project-Br
 
 - EF migrations, code first (2026-12-05, `decisions/005-code-first-migrations.md`): `InitialCreate` and `OneAccountPerCustomer` cover the 6 tables in the model. `Database/NorthBank.sql` is now only a checklist. Big picture and tracker: `HIGH_LEVEL_DESIGN.md`.
 
+## Favorites and transfer PIN (done 2026-12-23, not committed)
+
+The Transfer page has "Quick send" for favorites, and a 4-digit PIN is the last step of a transfer. A customer without a PIN must create one before any other customer page opens; it is changed on Security with the password. Code: `PinService`, `CustomerController` (`OnActionExecutionAsync`, `CreatePin`, `ChangePin`, `SetFavorite`), `TransferService.SetFavoriteAsync`, `Views/Customer/CreatePin.cshtml`, `transfer.js`. Migration `AddPinAndFavorites`: applied to the real database the next time the app starts in Development. Claude did it at the user's request. 316 tests pass; the pages were clicked through on a throwaway database. Design: `superpowers/specs/2026-12-23-favorites-and-pin-design.md`, decision 019.
+
+The PIN is 4 boxes, without React: `Views/Customer/_PinInput.cshtml`, with TypeScript and Tailwind sources in `NorthBank/ui`. The built files `wwwroot/js/pin-input.js` and `wwwroot/css/pin-input.css` are saved in the project, so running the app needs no Node. After a change in `ui` or in the Tailwind classes of `_PinInput.cshtml`: `npm install` once, then `npm run build`, in `NorthBank/ui`.
+
+## Staff page colors and hover (2026-12-23, not committed)
+
+Fixed from the user's screen recording, almost all in `admin-dashboard.css`: link hover color in light theme (`--link-hover`), sidebar hover lighter than the current page, score color by risk level, AI cards in one row, Cash desk form gap, file button, notice box. `RiskFactor.Words` shows `LargeAmount` as "Large Amount". 293 tests pass; 18 staff pages were checked in both themes. Customer pages were not checked.
+
+## Logo and login page for a logged-in user (2026-12-23, not committed)
+
+The logo, `/` and `/account/login` now send a logged-in user to their own home page (`HomeController.Index`, `AccountController.Login`). 292 tests pass, and every role was checked in the running app on a throwaway database.
+
+## Logout by POST (2026-12-23, not committed)
+
+Only a POST with a security token logs a user out. `BodyRoleTagHelper` adds the form to every logged-in page, so no view changed. 288 tests pass, and logout was clicked through on a throwaway database. Details: `auth-notes.md`.
+
+## Decision and case pages fixed after the user's test (2026-12-23, not committed)
+
+- The user wanted to reject a transfer, but the server received Approve. The Reject code was right; the form made the mistake easy (see decision 017). Now the choice is explicit and an unclear choice moves no money. That transfer (id 20018, $2,400, outside bank) stays approved.
+- Investigation, AI assessment and Decision desk open a list of cases from the menu (`CaseList.cshtml`, on hold first). One case shows its three steps (`_CaseQueue.cshtml`).
+- Held transfers uses the same short table (`_CaseTable.cshtml`); the full reasons of the models are on AI assessment.
+- 285 tests pass, and the pages were clicked through on a throwaway database.
+- The app's connection string comes from user-secrets and points to SQL Server in Docker (`127.0.0.1:14333`), not to the SQL Server on `localhost`, which has an old `NorthBank` database.
+
+Next: the user tests the cash desk, notifications, case notes and AI summary, and chooses the next feature (idea: budgets).
+
+## AI summary of the three opinions (done 2026-12-23, not committed)
+
+AI assessment and Decision desk start with a comparison line made by C# (`TransferCaseDto.OpinionComparison`) and 2-3 sentences written by one extra LLM call. Code: `LlmAssessmentService.SummarizePendingAsync`, `GroqLlmClient.SummarizeAsync`, `AiSummary`, `Views/Admin/_OpinionSummary.cshtml`. Config: `Llm:SummaryModel`. Migration `AddAiSummaries`: applied to the real database the next time the app starts in Development. 282 tests pass. The first real Groq summary (transfer 20018) was good: it gave no advice to approve or reject. Design: `superpowers/specs/2026-12-23-ai-summary-design.md`, decision 018.
+
 ## Case notes and evidence (done 2026-12-23, not committed)
 
 Staff write notes on the Investigation page, with an optional PNG, JPG or PDF, and must give a reason to approve or reject on the Decision desk. Held transfers has a Decide link instead of the one-click buttons. Code: `CaseNote`, `CaseFile`, `CaseService` (`GetNotesAsync`, `AddNoteAsync`, `GetFileAsync`), `FraudReviewService.DecideAsync`, `Views/Admin/_CaseNotes.cshtml`. Migration `AddCaseNotes`: applied to the real database the next time the app starts in Development. Claude did it at the user's request. 271 tests pass; the pages were checked on a throwaway database. The advisor found one bug, fixed before the code reached the project: a refused reason could appear in the form of the next case, so `Decision.cshtml` reads `TempData["Reason"]` on every visit. Design: `superpowers/specs/2026-12-23-case-notes-design.md`, decision 017.
-
-Next: the user tests the three new features and chooses the next one (ideas: an AI summary of the three opinions, budgets).
 
 ## Customer notifications (done 2026-12-23, not committed)
 

@@ -1,3 +1,7 @@
+// Decision desk: the button says what will happen, so a wrong choice is seen before it is sent
+document.getElementById('decisionForm')?.addEventListener('change', event => {
+  if (event.target.name === 'decision') event.currentTarget.querySelector('button[type=submit]').textContent = event.target.dataset.button;
+});
 (() => {
   document.getElementById('confirmationFilter')?.addEventListener('change', event => {
     const rows = [...document.querySelectorAll('[data-response]')];

@@ -1,0 +1,41 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create your PIN — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<link rel="stylesheet" href="/css/pin-input.css"><script src="/js/pin-input.js" type="module"></script>
+<script src="/js/workspace.js" defer></script>
+</head>
+<body>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand"><img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank"><span class="workspace-label">Personal</span></div>
+<div class="nav-actions"><a class="btn-wise btn-outline nav-logout pin-logout" href="/account/login" data-logout>Logout</a></div>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<div class="page-wrap content-area">
+<section class="card-wise form-card pin-card">
+<h1>Create your PIN</h1>
+<p>Choose 4 numbers. You will type them each time you send money. Do not share them with anyone.</p>
+@if (ViewBag.Error is string error)
+{
+<div class="notice danger" role="alert">@error</div>
+}
+<form method="post" asp-action="CreatePin">
+<partial name="_PinInput" model='("pin", "pin", "New PIN", true)' />
+<partial name="_PinInput" model='("confirmPin", "confirmPin", "Type it again", false)' />
+<button type="submit" class="btn-wise btn-dark">Save PIN →</button>
+</form>
+</section>
+</div>
+</main>
+</body>
+</html>

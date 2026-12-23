@@ -15,7 +15,11 @@ public record TransferCaseDto(
     string? CustomerResponse,               // Recognized / NotRecognized; null = no answer
     string? AssignedTo,                     // the staff member who took the case; null = nobody, or never held
     string? DecidedBy, DateTime? DecidedAt,
-    CaseQueueDto? Queue);                   // null when the transfer is not on hold
+    CaseQueueDto? Queue,                    // null when the transfer is not on hold
+    OpinionSummaryDto? Summary)             // null = not written (yet)
+{
+    public string? OpinionComparison => ModelOpinionDto.Compare(Opinions);
+}
 
 // where this transfer is among all held ones, highest rule score first; null = no transfer on that side
 public record CaseQueueDto(int Position, int Total, long? PreviousId, long? NextId);

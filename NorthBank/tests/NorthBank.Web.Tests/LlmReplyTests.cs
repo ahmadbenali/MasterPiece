@@ -73,4 +73,19 @@ public class LlmReplyTests
         Assert.Contains("\"score\"", LlmPrompt.System);
         Assert.Contains("JSON", LlmPrompt.System);
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("no json here")]
+    [InlineData("[]")]
+    [InlineData("{\"summary\":5}")]
+    [InlineData("{\"summary\":\"  \"}")]
+    [InlineData("{\"other\":\"x\"}")]
+    [InlineData("{broken}")]
+    public void A_bad_summary_is_dropped(string? content) => Assert.Null(LlmReply.ParseSummary(content));
+
+    [Fact]
+    public void A_long_summary_is_cut_to_what_the_table_holds() =>
+        Assert.Equal(NorthBank.Web.Models.AiSummary.MaxLength,
+            LlmReply.ParseSummary("<think>{x}</think>{\"summary\":\"" + new string('a', 5000) + "\"}")!.Length);
 }

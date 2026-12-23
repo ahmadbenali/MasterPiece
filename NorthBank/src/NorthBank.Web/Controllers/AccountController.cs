@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NorthBank.Web.DTOs;
 using NorthBank.Web.Services;
@@ -12,7 +13,7 @@ public class AccountController(IAuthService authService) : Controller
     public IActionResult CustomerLogin() => View();
 
     [HttpGet]
-    public IActionResult Login() => View();
+    public IActionResult Login() => User.Identity?.IsAuthenticated == true ? AccessDenied() : View();   // already logged in: go home
 
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -59,12 +60,22 @@ public class AccountController(IAuthService authService) : Controller
     public IActionResult AccessDenied() =>
         RedirectToAction("Index", User.FindFirstValue(ClaimTypes.Role) ?? "Home");
 
-    public async Task<IActionResult> Logout()
+    // a link on another site sends GET with the user's cookie, so GET must not log anyone out: it goes to the user's home page
+    [HttpGet]
+    public IActionResult Logout() => AccessDenied();
+
+    // [Authorize] runs before the token check: with an ended session the user sees the login page, not an error
+    [HttpPost, ActionName("Logout")]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> LogoutPost()
     {
         await EndCurrentSessionAsync();
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        return View();
+        return RedirectToAction("LoggedOut");   // a refresh repeats this page, not the POST
     }
+
+    public IActionResult LoggedOut() => User.Identity?.IsAuthenticated == true ? AccessDenied() : View("Logout");
 
     // the login of the cookie this browser sends now, if any: a new cookie replaces it, so nobody can use the old one
     private async Task EndCurrentSessionAsync()

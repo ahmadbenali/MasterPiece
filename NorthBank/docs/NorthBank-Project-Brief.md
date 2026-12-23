@@ -33,7 +33,7 @@ The role is stored in the database and in the login cookie. The server checks it
 | Admin (fraud agent) | Watch the live stream and flagged transfers, compare AI assessments, decide on cases, cash desk | `/admin/…` (not Fraud rules) |
 | Manager | Everything an agent does, plus fraud rules and agent management | `/admin/…`, `/admin/rules`, `/manager` |
 
-After login every role lands on its own home page. A user who opens a page for another role is sent back to their home page.
+After login every role lands on its own home page. A user who opens a page for another role is sent back to their home page. So is a logged-in user who opens the public home page (the logo) or the login page.
 
 ## 3. Features and status
 
@@ -88,7 +88,7 @@ pages       in, view out                             class per table
 | Users and roles | `Users` (role: Customer, Admin, Manager; status), `Customers`, `Staff` |
 | Money | `Accounts`: one per customer, Checking OR Savings, enforced by a unique index. `Transactions`: every balance change has a row. `Beneficiaries`: who a customer pays. |
 | Security | `LoginSessions` (every login try, used for the lock and for ending a login), `TransferLimits`, `VerificationCodes` (2FA, parked) |
-| Fraud detection | `FraudModels`, `FraudRules`, `FraudAssessments` (one row per model per transfer), `AssessmentFactors`, `FraudAlerts`, `CaseNotes`, `CaseFiles`, `CustomerConfirmations` |
+| Fraud detection | `FraudModels`, `FraudRules`, `FraudAssessments` (one row per model per transfer), `AssessmentFactors`, `AiSummaries`, `FraudAlerts`, `CaseNotes`, `CaseFiles`, `CustomerConfirmations` |
 | Reports and audit | `ModelPerformance`, `Reports`, `AuditLog` |
 
 Money is `DECIMAL(18,2)` in SQL and `decimal` in C#, never `double`. Account numbers look like `NB0000000101` (NB, customer id, 01 Checking or 02 Savings).
@@ -102,6 +102,8 @@ Money is `DECIMAL(18,2)` in SQL and `decimal` in C#, never `double`. Account num
 3. On success the controller writes the role and user id into the encrypted cookie and sends the user to their home page.
 
 ### Transfer (built in `TransferService.SendAsync`)
+
+Before `SendAsync`, the Transfer action checks the customer's 4-digit PIN (`PinService`, decision 019). Subscription payments have no PIN.
 
 All steps run in one database transaction; any refusal undoes everything.
 

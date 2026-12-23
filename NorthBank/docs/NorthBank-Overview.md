@@ -79,7 +79,7 @@ All money changes happen inside one database transaction, and every balance chan
 | **Flagged transactions** | Every Medium and High transfer, with a CSV download |
 | **Held transfers** | Transfers waiting for a person, with the rule score and each AI model's opinion. Decide opens the Decision desk |
 | **Cash desk** | Record cash a customer brings in or takes out, with a reason. A double click is recorded once, and the latest 20 entries are listed |
-| **Investigation, AI assessment, Decision desk** | One transfer in detail: the raw numbers, the rule reasons, the three AI opinions side by side, the customer's answer, and Approve or Reject with a required reason. Staff add notes and files on Investigation; nobody can change or delete them. "Previous" and "Next" move through the held queue |
+| **Investigation, AI assessment, Decision desk** | First a list of cases, then the chosen transfer in three steps: the raw numbers, the rule reasons, the three AI opinions side by side with a short AI-written summary, the customer's answer, and Approve or Reject with a required reason. Staff add notes and files on Investigation; nobody can change or delete them. "Previous" and "Next" move through the held queue |
 | **Case management** | Every held transfer is a case. An agent takes a case so others see who is working on it, or releases it. It closes by itself after the decision |
 | **Customer confirmations** | Every "Was this you?" answer |
 | **Reports** | Fraud found, false alarms, the last 4 weeks, how often the rules and each AI model agreed with staff, and the latest staff actions |
@@ -107,8 +107,8 @@ Every staff action (approve, reject, suspend, rule change and so on) is written 
 - **DTOs:** forms and pages use DTOs, never the database entities.
 - **EF Core code first:** each change to the database is a migration.
 - **Background workers:** one asks the AI models, and one pays subscriptions.
-- **Tests:** an xUnit project with about 271 tests, run against a real throwaway SQL Server database.
-- **Design decisions:** recorded in `docs/decisions`, from cookie authentication (002) to the case notes and evidence (017).
+- **Tests:** an xUnit project with about 293 tests, run against a real throwaway SQL Server database.
+- **Design decisions:** recorded in `docs/decisions`, from cookie authentication (002) to the AI summary (018).
 
 ## 8. Not built yet
 

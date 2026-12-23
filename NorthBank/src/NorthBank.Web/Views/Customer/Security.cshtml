@@ -13,6 +13,7 @@
 <link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/bootstrap.min.css">
 <link rel="stylesheet" href="/css/workspace.css">
+<link rel="stylesheet" href="/css/pin-input.css"><script src="/js/pin-input.js" type="module"></script>
 <script src="/js/workspace.js" defer>
 </script>
 <link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script>
@@ -107,6 +108,16 @@ else
 </tbody>
 </table>
 </div>
+</section>
+<section class="card-wise">
+<h2>Transfer PIN</h2>
+<p class="small-copy">You type this PIN each time you send money. If you forgot it, choose a new one here.</p>
+<form class="security-pref-form" method="post" asp-action="ChangePin">
+<partial name="_PinInput" model='("newPin", "pin", "New PIN", false)' />
+<partial name="_PinInput" model='("confirmPin", "confirmPin", "Type the new PIN again", false)' />
+<label class="security-pref-field">Current password<input type="password" name="currentPassword" required autocomplete="current-password"></label>
+<button type="submit" class="btn-wise btn-dark">Change PIN</button>
+</form>
 </section>
 <section class="card-wise">
 <h2>Transfer limits</h2>

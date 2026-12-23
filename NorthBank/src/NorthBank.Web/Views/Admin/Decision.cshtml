@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="/css/workspace.css">
 <script src="/js/workspace.js" defer>
 </script>
-<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-shell.js" defer></script></head>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-shell.js" defer></script><script src="/js/admin-features.js" defer></script></head>
 <body class="admin-dashboard admin-workspace-page">
 <a class="skip-link" href="#main">Skip to content</a>
 <aside class="admin-sidebar">
@@ -62,6 +62,7 @@
 <div class="notice" role="status">@message</div>
 }
 <partial name="_CaseQueue" />
+<partial name="_OpinionSummary" />
 <section class="card-wise form-card">
 <h2>Transfer decision · @Model.Reference</h2>
 <dl class="summary-list">
@@ -71,7 +72,7 @@
 <div><dt>Rule score</dt><dd>@(Model.Score is decimal score ? $"{score:0.00} {Model.Level}" : "Not scored")</dd></div>
 <div><dt>Case taken by</dt><dd>@(Model.AssignedTo ?? "Nobody yet")</dd></div>
 <div><dt>Customer says</dt><dd>@(Model.CustomerResponse switch { "Recognized" => "Yes, this was me", "NotRecognized" => "No, this wasn't me", _ => "No answer yet" })</dd></div>
-<div><dt>Reasons</dt><dd>@string.Join(", ", Model.Factors.Select(f => f.Name))</dd></div>
+<div><dt>Reasons</dt><dd>@NorthBank.Web.Services.RiskFactor.Words(string.Join(", ", Model.Factors.Select(f => f.Name)))</dd></div>
 @foreach (var o in Model.Opinions)
 {
 <div><dt>@o.ModelName</dt><dd>@o.Score.ToString("0.00") @o.Level</dd></div>
@@ -79,14 +80,18 @@
 </dl>
 @if (Model.Status == "OnHold")
 {
-<div class="notice">This moves the money and cannot be undone. Approve pays the recipient. Reject refunds the sender.</div>
-<form method="post" asp-antiforgery="true">
+<div class="notice">This moves the money and cannot be undone.</div>
+<form method="post" asp-action="Decide" asp-route-id="" id="decisionForm">
 <input type="hidden" name="transactionId" value="@Model.TransactionId">
 <input type="hidden" name="nextId" value="@(Model.Queue?.NextId ?? Model.Queue?.PreviousId)">
+<fieldset class="decision-choices">
+<legend>Your decision</legend>
+<label class="option-card"><input type="radio" name="decision" value="approve" required data-button="Approve and pay @Model.Amount.ToString("C") to @Model.Recipient"><span><strong>Approve</strong> The transfer is safe. @Model.Recipient gets the money.</span></label>
+<label class="option-card"><input type="radio" name="decision" value="reject" required data-button="Reject and refund @Model.SenderName"><span><strong>Reject</strong> This is fraud. @Model.SenderName gets the money back.</span></label>
+</fieldset>
 <div class="field"><label>Reason<textarea name="reason" rows="3" required maxlength="1000" aria-describedby="reasonHelp">@typedReason</textarea></label><p class="small-copy" id="reasonHelp">Saved in the case notes. The customer never sees it.</p></div>
 <div class="button-row">
-<button type="submit" asp-action="Approve" asp-route-id="" class="btn-wise btn-dark">Approve transfer</button>
-<button type="submit" asp-action="Reject" asp-route-id="" class="btn-wise btn-outline">Reject transfer</button>
+<button type="submit" class="btn-wise btn-dark">Save decision</button>
 </div>
 </form>
 <p class="small-copy">Not sure yet? Leave this page and the transfer stays on hold.</p>

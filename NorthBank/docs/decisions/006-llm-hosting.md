@@ -30,6 +30,6 @@ Rules for the build:
 		- Models that debate or hand work to each other need many more calls per transfer. With about 30 requests/min and 8K tokens/min per model, this would hit the limits fast. Parallel calls use one request per model.
 		- More agents means more latency, more cost, and more places for prompt injection (حقن الأوامر) and bad JSON.
 		- You don't need a framework (AutoGen, Semantic Kernel and so on). `HttpClient` with a base URL, model name and key is enough, and the same code can call Ollama later.
-	- **One optional addition, for later.** A fourth call, a "summarizer", that reads the three opinions and writes two lines for the admin: "two models say high because of a new recipient, one says low". It is one extra call, only for medium and high transfers. It must not decide anything, because a person always makes the final decision.
+	- **One optional addition, for later (built 2026-12-23, see decision 018).** A fourth call, a "summarizer", that reads the three opinions and writes two lines for the admin: "two models say high because of a new recipient, one says low". It is one extra call, only for medium and high transfers. It must not decide anything, because a person always makes the final decision.
 ## Result
 The brief's "Falcon, Llama, Mistral" becomes ALLaM, gpt-oss, Qwen (Llama was planned, then removed from Groq). 

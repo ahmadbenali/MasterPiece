@@ -1,0 +1,52 @@
+@model List<NorthBank.Web.DTOs.HeldTransferDto>
+@{
+    // used by Held and by the case lists; each row opens the same page for that case
+    var page = (string)ViewContext.RouteData.Values["action"]!;
+    var held = page.Equals("Held", StringComparison.OrdinalIgnoreCase);
+    var target = held ? "decision" : page.ToLowerInvariant();
+}
+<div class="table-scroll">
+<table class="wise-table case-table">
+<thead>
+<tr>
+<th scope="col">Transfer</th>
+<th scope="col">Amount</th>
+<th scope="col">Risk</th>
+<th scope="col">AI opinions</th>
+@if (!held)
+{
+<th scope="col">Status</th>
+}
+<th scope="col">Action</th>
+</tr>
+</thead>
+<tbody>
+@foreach (var t in Model)
+{
+var action = target switch
+{
+    "investigation" => "Investigate",
+    "assessment" => "See opinions",
+    _ => t.Status == "OnHold" ? "Decide" : "View",
+};
+<tr>
+<td>@t.SenderName → @t.Recipient<small>@t.CreatedAt.ToString("d MMM HH:mm") UTC</small></td>
+<td>@t.Amount.ToString("C")</td>
+<td><span class="status-badge @(t.Level == "High" ? "danger" : "warn")">@t.Score.ToString("0.00") @t.Level</span><small>@NorthBank.Web.Services.RiskFactor.Words(t.Reasons)</small></td>
+<td><small>@(NorthBank.Web.DTOs.ModelOpinionDto.Compare(t.Opinions) ?? "No answer yet")</small></td>
+@if (!held)
+{
+<td>@(t.Status switch { "OnHold" => "On hold", "Completed" => "Paid", "Blocked" => "Rejected", _ => t.Status })</td>
+}
+<td class="case-actions">
+<a class="btn-wise @(action == "View" ? "btn-outline" : "btn-dark") case-open" href="/admin/@target/@t.TransactionId" aria-label="@action: @t.Amount.ToString("C") from @t.SenderName to @t.Recipient">@action</a>
+@if (held)
+{
+<a href="/admin/investigation/@t.TransactionId">Investigate</a>
+}
+</td>
+</tr>
+}
+</tbody>
+</table>
+</div>

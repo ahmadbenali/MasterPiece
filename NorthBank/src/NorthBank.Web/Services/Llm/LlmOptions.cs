@@ -11,6 +11,7 @@ public class LlmOptions
     public int MaxTries { get; set; } = 3;
     public int RetryGapSeconds { get; set; } = 60;   // wait between tries of one transfer and model: a 429 needs the rate-limit window to pass
     public List<LlmModelOption> Models { get; set; } = [];
+    public string SummaryModel { get; set; } = "";   // writes the summary of the opinions; empty = no summary
 }
 
 // one model: ModelId is its row in FraudModels, Name is the id the provider knows

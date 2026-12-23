@@ -1,0 +1,13 @@
+@model NorthBank.Web.DTOs.TransferCaseDto
+@if (Model.OpinionComparison is string comparison)
+{
+<section class="card-wise">
+<h2>Summary of the AI opinions</h2>
+<p><strong>@comparison</strong></p>
+@if (Model.Summary is not null)
+{
+<p>@Model.Summary.Text</p>
+<p class="small-copy">Written by AI (@Model.Summary.Model). It can be wrong. <a href="/admin/assessment/@Model.TransactionId#opinions">Read the full opinions →</a></p>
+}
+</section>
+}

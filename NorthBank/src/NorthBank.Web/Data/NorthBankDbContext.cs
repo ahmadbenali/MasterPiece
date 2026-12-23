@@ -29,6 +29,7 @@ public class NorthBankDbContext(DbContextOptions<NorthBankDbContext> options) : 
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<CaseNote> CaseNotes => Set<CaseNote>();
     public DbSet<CaseFile> CaseFiles => Set<CaseFile>();
+    public DbSet<AiSummary> AiSummaries => Set<AiSummary>();
 
 
 

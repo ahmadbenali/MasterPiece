@@ -1,20 +1,26 @@
 @model NorthBank.Web.DTOs.TransferCaseDto
 @{
-    // Investigation, Assessment or Decision: Previous and Next stay on the same page
-    var action = ViewContext.RouteData.Values["action"];
+    // Investigation, Assessment or Decision: the steps, Previous and Next all keep the case or the page
+    var action = ((string)ViewContext.RouteData.Values["action"]!).ToLowerInvariant();
+    string? Current(string name) => name == action ? "step" : null;
 }
-@if (Model.Queue is { } queue)
+<nav class="case-steps" aria-label="Steps for this case">
+<a href="/admin/@action">← All cases</a>
+<a href="/admin/investigation/@Model.TransactionId" aria-current="@Current("investigation")">1. Investigation</a>
+<a href="/admin/assessment/@Model.TransactionId" aria-current="@Current("assessment")">2. AI assessment</a>
+<a href="/admin/decision/@Model.TransactionId" aria-current="@Current("decision")">3. Decision</a>
+</nav>
+@if (Model.Queue is { Total: > 1 } queue)
 {
 <nav class="button-row" aria-label="Transfers on hold" style="align-items:center;margin:0 0 20px">
 @if (queue.PreviousId is long previous)
 {
-<a class="btn-wise btn-outline" href="/admin/@action/@previous">← Previous</a>
+<a class="btn-wise btn-outline" href="/admin/@action/@previous">← Previous case</a>
 }
 <span>@queue.Position of @queue.Total on hold</span>
 @if (queue.NextId is long next)
 {
-<a class="btn-wise btn-outline" href="/admin/@action/@next">Next →</a>
+<a class="btn-wise btn-outline" href="/admin/@action/@next">Next case →</a>
 }
-<a href="/admin/held">View all ↗</a>
 </nav>
 }

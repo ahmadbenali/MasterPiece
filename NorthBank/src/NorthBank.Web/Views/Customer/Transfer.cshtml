@@ -13,6 +13,7 @@
 <link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/bootstrap.min.css">
 <link rel="stylesheet" href="/css/workspace.css">
+<link rel="stylesheet" href="/css/pin-input.css"><script src="/js/pin-input.js" type="module"></script>
 <script src="/js/workspace.js" defer>
 </script>
 <link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><script src="/js/transfer.js" defer></script>
@@ -58,11 +59,46 @@
 </section>
 <div class="page-wrap content-area">
 <partial name="_ConfirmNotice" />
+<section class="card-wise quick-send" aria-labelledby="quickSendHeading">
+<h2 id="quickSendHeading">Quick send</h2>
+@if (Model.Recipients.Count == 0)
+{
+<p class="small-copy">After your first transfer, the person appears here. Add them as a favorite to send again without typing.</p>
+}
+else
+{
+var favorites = Model.Recipients.Where(r => r.IsFavorite).ToList();
+@if (favorites.Count > 0)
+{
+<div class="quick-send-row">
+@foreach (var r in favorites)
+{
+<button type="button" class="btn-wise btn-soft" data-quick-send data-name="@r.Name" data-bank="@r.Bank" data-destination="@r.Destination" aria-label="Send money to @r.Name, account @r.Destination">★ @r.Name</button>
+}
+</div>
+}
+<details open="@(favorites.Count == 0)">
+<summary>People you sent money to</summary>
+@foreach (var r in Model.Recipients)
+{
+<div class="device-row">
+<div><strong>@r.Name</strong><small>@r.Bank · @r.Destination</small></div>
+<form method="post" asp-action="SetFavorite">
+<input type="hidden" name="destination" value="@r.Destination">
+<input type="hidden" name="favorite" value="@(r.IsFavorite ? "false" : "true")">
+<button type="submit" class="favorite-star" aria-label="@(r.IsFavorite ? $"Remove {r.Name} from favorites" : $"Add {r.Name} to favorites")">@(r.IsFavorite ? "★" : "☆")</button>
+</form>
+</div>
+}
+</details>
+}
+</section>
 <div class="transfer-layout">
 <section class="card-wise form-card">
 <h2>Transfer details</h2>
 <form id="transferForm" method="post" asp-action="Transfer">
 <input type="hidden" name="reference" value="@Model.Form.Reference">
+<input type="hidden" name="pin">
 <div class="transfer-fields">
 <div class="field"><label for="sourceAccount">From account</label><input id="sourceAccount" name="source" readonly value="@account?.AccountType @account?.AccountNumber · @account?.Balance.ToString("C")"></div>
 <div class="field"><label for="recipientName">Recipient full name</label><input id="recipientName" name="recipient" autocomplete="off" required maxlength="100" value="@Model.Form.Recipient"></div>
@@ -143,12 +179,19 @@
 <div class="tracking-header"><h2 id="transferReviewTitle">Review your transfer</h2><button type="button" class="close-dialog" id="closeTransferReview" aria-label="Close transfer review">×</button></div>
 <ol class="transfer-horizontal-timeline" aria-label="Transfer progress">
 <li class="complete"><span>✓</span><strong>Details</strong></li>
-<li class="current" aria-current="step"><span>2</span><strong>Review</strong></li>
+<li id="reviewStepMark"><span>2</span><strong>Review</strong></li>
+<li id="pinStepMark"><span>3</span><strong>PIN</strong></li>
 </ol>
+<div id="transferReviewStep">
 <dl class="summary-list" id="popupTransferSummary"></dl>
-<div class="notice">Check the details. The money leaves your account when you confirm.</div>
-<div class="button-row"><button type="button" class="btn-wise btn-dark" id="confirmTransferSend">Confirm &amp; send →</button><button type="button" class="btn-wise btn-outline" id="editTransferDetails">Edit details</button></div>
-<p id="transferReviewError" role="alert"></p>
+<div class="notice">Check the details. The last step is your PIN.</div>
+<div class="button-row"><button type="button" class="btn-wise btn-dark" id="continueToPin">Continue →</button><button type="button" class="btn-wise btn-outline" id="editTransferDetails">Edit details</button></div>
+</div>
+<form id="transferPinForm" hidden>
+<p id="transferPinSummary"></p>
+<partial name="_PinInput" model='("transferPin", (string?)null, "Your 4-digit PIN", false)' />
+<div class="button-row"><button type="submit" class="btn-wise btn-dark" id="confirmTransferSend">Send money →</button><button type="button" class="btn-wise btn-outline" id="backToReview">Back</button></div>
+</form>
 </div>
 </dialog>
 @if (TempData["Message"] is string sentMessage)

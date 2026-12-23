@@ -1,0 +1,12 @@
+@* 4 boxes for a PIN. The page also needs css/pin-input.css and js/pin-input.js, both built from the ui folder. *@
+@model (string Id, string? Name, string Label, bool Focus)
+<div class="tw:my-5">
+<label for="@Model.Id" class="tw:mb-3 tw:block tw:text-sm tw:font-medium tw:text-forest">@Model.Label</label>
+<div data-pin class="tw:relative tw:inline-flex tw:gap-2">
+@for (var i = 0; i < 4; i++)
+{
+<span data-pin-box aria-hidden="true" class="tw:group tw:flex tw:size-13 tw:items-center tw:justify-center tw:rounded-xl tw:border tw:border-line tw:bg-white tw:transition-all tw:data-filled:border-leaf tw:data-active:border-leaf tw:data-active:ring-3 tw:data-active:ring-lime/60 tw:motion-reduce:transition-none"><span class="tw:size-3 tw:scale-0 tw:rounded-full tw:bg-forest tw:transition-transform tw:group-data-filled:scale-100 tw:motion-reduce:transition-none"></span></span>
+}
+<input id="@Model.Id" name="@Model.Name" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" title="4 numbers" required autofocus="@Model.Focus" class="tw:absolute tw:inset-0 tw:size-full tw:cursor-pointer tw:opacity-0">
+</div>
+</div>

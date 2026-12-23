@@ -21,7 +21,7 @@ public class AdminCaseTests(DbFixture fixture) : IClassFixture<DbFixture>
         return await db.Transactions.Where(t => t.TransactionRef == reference).Select(t => t.TransactionId).SingleAsync();
     }
 
-    private async Task<TransferCaseDto?> Case(long? id)
+    private async Task<TransferCaseDto?> Case(long id)
     {
         await using var db = fixture.NewContext();
         return await new FraudReviewService(db).GetCaseAsync(id);
@@ -96,9 +96,7 @@ public class AdminCaseTests(DbFixture fixture) : IClassFixture<DbFixture>
         await using (var db = fixture.NewContext())   // the last one sent is the riskiest
             await db.FraudAssessments.Where(a => a.TransactionId == ids[2]).ExecuteUpdateAsync(s => s.SetProperty(a => a.RiskScore, 1m));
 
-        var first = (await Case(null))!;   // no id: the riskiest one opens
-        Assert.Equal(ids[2], first.TransactionId);
-        Assert.Equal(new CaseQueueDto(1, 3, null, ids[0]), first.Queue);
+        Assert.Equal(new CaseQueueDto(1, 3, null, ids[0]), (await Case(ids[2]))!.Queue);
         Assert.Equal(new CaseQueueDto(2, 3, ids[2], ids[1]), (await Case(ids[0]))!.Queue);
         Assert.Equal(new CaseQueueDto(3, 3, ids[0], null), (await Case(ids[1]))!.Queue);
 
@@ -106,5 +104,12 @@ public class AdminCaseTests(DbFixture fixture) : IClassFixture<DbFixture>
             Assert.Null(await new FraudReviewService(db).RejectAsync(ids[0], 1, "Manager", "Checked"));
         Assert.Null((await Case(ids[0]))!.Queue);   // decided: no longer in the queue
         Assert.Equal(new CaseQueueDto(2, 2, ids[2], null), (await Case(ids[1]))!.Queue);
+
+        await using (var db = fixture.NewContext())   // the list to choose from: on hold first (newest first), then the decided one
+        {
+            await db.Transactions.Where(t => t.TransactionId == ids[0]).ExecuteUpdateAsync(s => s.SetProperty(t => t.CreatedAt, DateTime.UtcNow.AddMinutes(1)));
+            var list = (await new FraudReviewService(db).GetCaseListAsync(100)).Select(c => c.TransactionId).Where(ids.Contains);
+            Assert.Equal([ids[2], ids[1], ids[0]], list);
+        }
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using NorthBank.Web.DTOs;
 using NorthBank.Web.Services;
 using System.Security.Claims;
@@ -11,10 +12,36 @@ namespace NorthBank.Web.Controllers;
 [Authorize(Roles ="Customer")]
 public class CustomerController(ITransferService transfers, IConfirmationService confirmations, ISpendingService spending,
     ISubscriptionService subscriptions, IAuthService auth, ISecurityService security, ICardService cards, IAtmService atms,
-    INotificationService notifications) : Controller
+    INotificationService notifications, IPinService pins) : Controller
 {
     // who is logged in: from the cookie, never from the form
     private int CustomerId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    // runs before every action here: a customer without a PIN can only create one
+    public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        var creating = context.ActionDescriptor.RouteValues["action"] == nameof(CreatePin);
+        var hasPin = await pins.HasPinAsync(CustomerId);
+        if (hasPin == creating)   // no PIN yet, or a PIN exists and there is nothing to create
+            context.Result = RedirectToAction(hasPin ? nameof(Index) : nameof(CreatePin));
+        else
+            await next();
+    }
+
+    public IActionResult CreatePin() => View();
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreatePin(CreatePinDto dto)
+    {
+        if (!ModelState.IsValid)
+        {
+            ViewBag.Error = FirstError();
+            return View();
+        }
+        await pins.CreateAsync(CustomerId, dto.Pin);
+        return RedirectToAction("Index");
+    }
 
     public async Task<IActionResult> Index()
     {
@@ -147,6 +174,11 @@ public class CustomerController(ITransferService transfers, IConfirmationService
     public async Task<IActionResult> SetLimits(TransferLimitsFormDto dto) =>
         SecurityMessage((ModelState.IsValid ? await security.SetLimitsAsync(CustomerId, dto) : FirstError()) ?? "Your limits were saved.");
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePin(ChangePinDto dto) =>
+        SecurityMessage((ModelState.IsValid ? await pins.ChangeAsync(CustomerId, dto) : FirstError()) ?? "Your PIN was changed.");
+
     private RedirectToActionResult SecurityMessage(string message)
     {
         TempData["Security"] = message;
@@ -185,11 +217,13 @@ public class CustomerController(ITransferService transfers, IConfirmationService
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Transfer(TransferDto dto)
+    public async Task<IActionResult> Transfer(TransferDto dto, string? pin)
     {
-        var result = ModelState.IsValid
+        // the PIN is not in TransferDto: that form is shown again after a refusal, and subscriptions use it without a PIN
+        var error = ModelState.IsValid ? await pins.CheckAsync(CustomerId, pin) : FirstError();
+        var result = error is null
             ? await transfers.SendAsync(CustomerId, dto)
-            : new SendResult(SendOutcome.Refused, ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage);
+            : new SendResult(SendOutcome.Refused, error);
 
         if (result.Outcome != SendOutcome.Refused)
         {
@@ -203,6 +237,14 @@ public class CustomerController(ITransferService transfers, IConfirmationService
 
         ViewBag.Error = result.Error;
         return View(await transfers.GetTransferPageAsync(CustomerId, dto));   // keep what they typed
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetFavorite(string? destination, bool favorite)
+    {
+        await transfers.SetFavoriteAsync(CustomerId, destination, favorite);
+        return RedirectToAction("Transfer");
     }
 
     public IActionResult TransferReview() => View();

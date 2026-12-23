@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using NorthBank.Web.Models;
 
@@ -6,7 +7,9 @@ namespace NorthBank.Web.Controllers;
 
 public class HomeController : Controller
 {
-    public IActionResult Index() => View();
+    // the public page is for visitors; a logged-in user goes to their own home page (role name = controller name)
+    public IActionResult Index() =>
+        User.FindFirstValue(ClaimTypes.Role) is { } role ? RedirectToAction("Index", role) : View();
 
     public IActionResult PoweredBy() => View();
 

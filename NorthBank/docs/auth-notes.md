@@ -17,7 +17,7 @@ Written 2026-11-24 from the "Auth and JWT in Northbank" conversation and its sid
 | 2 | Hashes passwords with `PasswordHasher`, seeds 3 test users in Development | `Program.cs` |
 | 3 | Turns on cookie authentication (30 min sliding, HttpOnly, HTTPS only, `NorthBank.Auth`) | `Program.cs` |
 | 4 | Login: checks the form, calls `AuthService.LoginAsync`, creates the cookie, allows only local return URLs | `AccountController.Login`, `Services/AuthService.cs`, `Views/Account/Login.cshtml`, `wwwroot/js/signin.js` |
-| 5 | Role protection, access denied, logout | `[Authorize(Roles = ...)]`, `AccountController.AccessDenied`, `AccountController.Logout`, `wwwroot/js/workspace.js` |
+| 5 | Role protection, access denied, logout | `[Authorize(Roles = ...)]`, `AccountController.AccessDenied`, `AccountController.LogoutPost`, `BodyRoleTagHelper` (adds the logout form to every logged-in page), `wwwroot/js/workspace.js` |
 | 6 | Wrong-password limit: 5 failed tries per account in 15 minutes. The try is saved as failed first and then counted, so simultaneous tries cannot skip it | `AuthService.LoginAsync`, `Models/LoginSession.cs` |
 | 7 | Patterns: DTOs, service layer behind an interface, dependency injection. No repository pattern, because EF Core already is one | `DTOs/`, `Services/` |
 | 8 | Sign-up: a `Users` row and a `Customers` row in one transaction, role fixed to Customer, duplicate email refused by the SQL UNIQUE rule | `AuthService.RegisterAsync`, `AccountController.Register`, `Models/Customer.cs` |
@@ -25,13 +25,15 @@ Written 2026-11-24 from the "Auth and JWT in Northbank" conversation and its sid
 
 Roles: `CustomerController` = Customer, `AdminController` = Admin or Manager (its `Login` is `[AllowAnonymous]`, its `Rules` is Manager only), `ManagerController` = Manager. After login each role goes to its own home: the role name is the controller name.
 
-Flow: login form -> check hash -> `SignInAsync` creates the cookie. Every page -> `UseAuthentication` (who are you?) -> `UseAuthorization` (are you allowed?). Logout -> `SignOutAsync` deletes the cookie.
+Flow: login form -> check hash -> `SignInAsync` creates the cookie. Every page -> `UseAuthentication` (who are you?) -> `UseAuthorization` (are you allowed?). Logout -> POST with a security token -> the `LoginSessions` row ends -> `SignOutAsync` deletes the cookie -> `/account/loggedout`.
 
 ## Problems we fixed
 
 - **App crashed at startup:** the `NorthBank` database did not exist. Fix: run `database/NorthBank.sql`.
 - **"The service collection cannot be modified because it is read-only":** `AddAuthentication` was after `builder.Build()`. Rule: `builder.Services.Add...` before `Build()`, `app.Use...` after it.
 - **Cookie stayed after logout:** the Log out button had two click handlers, so the jump to `/account/login` cancelled `/account/logout`. Fix: keep one handler in `workspace.js`.
+- **Another site could log a user out (CSRF, fixed 2026-12-23):** logout was a GET link, and the browser sends the cookie when a user follows a link from another site. Fix: logout is a POST with an anti-forgery token; GET `/account/logout` only goes to the home page. `[Authorize]` runs before the token check, so an ended session goes to the login page, not to a 400 error. Known limit: after a change of user in another tab, an old tab gets a 400 until it is refreshed.
+- **The logo seemed to log the user out (fixed 2026-12-23):** the public home page and the login page never checked the login, so they always showed "Log in". Fix: `HomeController.Index` and GET `Login` send a logged-in user to their own home page (the user chose this). To change user, log out first.
 - **Manager page was blank:** it reloaded forever. `manager-access.js` sent `/manager` to `/admin`, and the server sent the manager back. Fix: delete `manager-access.js`; the server checks the role.
 - **Preview pages put the password in the URL:** `signin.js` is shared with two preview pages. Fix: only forms with `method="post"` are sent.
 
@@ -46,7 +48,6 @@ Flow: login form -> check hash -> `SignInAsync` creates the cookie. Every page -
 - 2FA (parked), forgot password, email verification, a limit per IP address.
 - `/account/customerlogin` and `/admin/login` are still preview pages.
 - Page content is still sample data.
-- Logout is a GET link, so another site could log a user out.
 - Next: accounts and transfers, then fraud detection. See `docs/superpowers/specs/2026-11-24-transfers-design.md`.
 
 ## Concepts learned

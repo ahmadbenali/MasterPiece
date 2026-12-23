@@ -83,8 +83,25 @@ public class TransferService(NorthBankDbContext db) : ITransferService
             })
             .Where(x => x.CategoryId != null).ToListAsync();
         return new TransferPageDto(account, form, await GetHistoryAsync(customerId), await CategoriesAsync(),
-            lastUsed.DistinctBy(x => x.AccountOrIban).ToDictionary(x => x.AccountOrIban, x => x.CategoryId!.Value));
+            lastUsed.DistinctBy(x => x.AccountOrIban).ToDictionary(x => x.AccountOrIban, x => x.CategoryId!.Value),
+            await GetRecipientsAsync(customerId));
     }
+
+    private async Task<List<RecipientDto>> GetRecipientsAsync(int customerId)
+    {
+        // a subscription payment also saves its company here, but nobody sends money to it by hand
+        var rows = await db.Beneficiaries
+            .Where(b => b.CustomerId == customerId && !db.Accounts.Any(a => a.AccountNumber == b.AccountOrIban
+                && db.SubscriptionPlans.Any(p => p.AccountId == a.AccountId)))
+            .OrderByDescending(b => b.BeneficiaryId)
+            .Select(b => new RecipientDto(b.FullName, b.BankName ?? "", b.AccountOrIban, b.IsFavorite)).ToListAsync();
+        return rows.DistinctBy(r => r.Destination).ToList();
+    }
+
+    // This never adds a recipient: the risk score treats a saved one as known, so a stranger must not get in this way.
+    public Task SetFavoriteAsync(int customerId, string? destination, bool favorite) =>
+        db.Beneficiaries.Where(b => b.CustomerId == customerId && b.AccountOrIban == destination)
+            .ExecuteUpdateAsync(s => s.SetProperty(b => b.IsFavorite, favorite));
 
     public async Task<SendResult> SendAsync(int customerId, TransferDto dto)
     {

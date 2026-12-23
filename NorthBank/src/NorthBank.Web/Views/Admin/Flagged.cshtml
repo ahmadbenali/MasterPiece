@@ -75,7 +75,7 @@
 @foreach (var t in Model)
 {
 <tr>
-<td>@t.SenderName → @t.Recipient<small>@t.CreatedAt.ToString("d MMM HH:mm") UTC · @t.Reasons</small>
+<td>@t.SenderName → @t.Recipient<small>@t.CreatedAt.ToString("d MMM HH:mm") UTC · @NorthBank.Web.Services.RiskFactor.Words(t.Reasons)</small>
 </td>
 <td>@t.Amount.ToString("C")</td>
 <td>

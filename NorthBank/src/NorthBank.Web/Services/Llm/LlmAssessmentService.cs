@@ -3,6 +3,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NorthBank.Web.Data;
+using NorthBank.Web.DTOs;
 using NorthBank.Web.Models;
 
 namespace NorthBank.Web.Services;
@@ -10,6 +11,7 @@ namespace NorthBank.Web.Services;
 public class LlmAssessmentService(NorthBankDbContext db, IFraudLlmClient client, IOptions<LlmOptions> options,
     LlmTryCounter tries) : ILlmAssessmentService
 {
+    private const int SummaryTries = 0;   // no model has id 0, so the summary has its own tries
     private const int RulesModelId = 1;   // the seeded "Rules" row in FraudModels
 
     public async Task<int> AssessPendingAsync(CancellationToken ct)
@@ -68,6 +70,48 @@ public class LlmAssessmentService(NorthBankDbContext db, IFraudLlmClient client,
                 {
                     db.ChangeTracker.Clear();   // another pass saved this model first; its row stays
                 }
+            }
+        }
+        return saved;
+    }
+
+    public async Task<int> SummarizePendingAsync(CancellationToken ct)
+    {
+        var o = options.Value;
+        if (string.IsNullOrWhiteSpace(o.SummaryModel) || o.Models.Count == 0) return 0;
+        var modelIds = o.Models.Select(m => m.ModelId).ToList();
+        var cutoff = DateTime.UtcNow.AddMinutes(-30);
+
+        // the same transfers as above, now with their saved opinions
+        var rows = await (from a in db.FraudAssessments
+                          where modelIds.Contains(a.ModelId)
+                          join t in db.Transactions on a.TransactionId equals t.TransactionId
+                          where t.Direction == "Debit" && (t.Status == "OnHold" || t.CreatedAt >= cutoff)
+                              && !db.AiSummaries.Any(s => s.TransactionId == t.TransactionId)
+                          join m in db.FraudModels on a.ModelId equals m.ModelId
+                          orderby a.TransactionId, a.ModelId
+                          select new { a.TransactionId, Opinion = new ModelOpinionDto(m.Name, a.RiskScore, a.RiskLevel, a.Reasoning ?? "") })
+            .ToListAsync(ct);
+
+        var saved = 0;
+        foreach (var group in rows.GroupBy(r => r.TransactionId))
+        {
+            if (group.Count() < o.Models.Count) continue;   // a model has not answered yet
+            if (!tries.CanTry(group.Key, SummaryTries, o.MaxTries, TimeSpan.FromSeconds(o.RetryGapSeconds))) continue;
+
+            tries.Record(group.Key, SummaryTries);
+            var text = await client.SummarizeAsync(o.SummaryModel, group.Select(r => r.Opinion).ToList(), ct);
+            if (text is null) continue;   // the page still shows the comparison line; ask again on a later pass
+
+            db.AiSummaries.Add(new AiSummary { TransactionId = group.Key, Text = text, Model = o.SummaryModel, CreatedAt = DateTime.UtcNow });
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                saved++;
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+            {
+                db.ChangeTracker.Clear();   // another pass saved it first; its row stays
             }
         }
         return saved;

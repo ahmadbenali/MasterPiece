@@ -11,6 +11,8 @@ public class LlmWorkerTests
     {
         public int Calls;
         public Task<int> AssessPendingAsync(CancellationToken ct) => pass(Interlocked.Increment(ref Calls));
+        public int SummaryCalls;
+        public Task<int> SummarizePendingAsync(CancellationToken ct) => Task.FromResult(Interlocked.Increment(ref SummaryCalls));
     }
 
     private static LlmAssessmentWorker Make(FakeService service, string key) => new(
@@ -42,5 +44,6 @@ public class LlmWorkerTests
         await worker.StopAsync(CancellationToken.None);
 
         Assert.True(service.Calls >= 3, $"worker stopped after {service.Calls} calls");
+        Assert.True(service.SummaryCalls >= 1);   // every pass that worked also writes summaries
     }
 }

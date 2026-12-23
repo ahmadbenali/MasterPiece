@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using NorthBank.Web.DTOs;
 using NorthBank.Web.Models;
 using NorthBank.Web.Services;
 
@@ -23,13 +24,21 @@ public class LlmAssessmentServiceTests : IAsyncLifetime
             LastFacts = facts;
             return Task.FromResult(reply(model));
         }
+
+        public string? SummaryText { get; set; } = "Two agree.";
+        public List<IReadOnlyList<ModelOpinionDto>> SummaryCalls { get; } = [];
+        public Task<string?> SummarizeAsync(string model, IReadOnlyList<ModelOpinionDto> opinions, CancellationToken ct)
+        {
+            SummaryCalls.Add(opinions);
+            return Task.FromResult(SummaryText);
+        }
     }
 
     private static LlmOpinion Opinion(string level = "High") => new(0.8m, level, "because");
 
     private static LlmOptions Options3(int maxTries = 3, int gap = 0) => new()
     {
-        MaxTries = maxTries, RetryGapSeconds = gap,
+        MaxTries = maxTries, RetryGapSeconds = gap, SummaryModel = "writer",
         Models = [new() { ModelId = 2, Name = "m2" }, new() { ModelId = 3, Name = "m3" }, new() { ModelId = 4, Name = "m4" }],
     };
 
@@ -204,6 +213,53 @@ public class LlmAssessmentServiceTests : IAsyncLifetime
 
         Assert.Empty(llm.Calls);
         Assert.Empty(await LlmRowsAsync(id));
+    }
+
+    [Fact]
+    public async Task The_summary_is_written_once_and_only_after_every_model_answered()
+    {
+        var account = await fixture.SeedCustomerAsync();
+        var id = await AddTransferAsync(account, 500m, "High");
+        var ready = false;
+        var llm = new FakeLlm(m => m == "m4" && !ready ? null : Opinion(m == "m2" ? "Medium" : "High"));
+        await using var db = fixture.NewContext();
+        var service = Service(llm, db);
+
+        await service.AssessPendingAsync(CancellationToken.None);
+        Assert.Equal(0, await service.SummarizePendingAsync(CancellationToken.None));
+        Assert.Empty(llm.SummaryCalls);
+        var early = (await new FraudReviewService(db).GetCaseAsync(id))!;
+        Assert.Null(early.Summary);
+        Assert.Equal("The 2 models that answered disagree: 1 High, 1 Medium. Scores from 0.80 to 0.80.", early.OpinionComparison);
+
+        ready = true;
+        await service.AssessPendingAsync(CancellationToken.None);
+        Assert.Equal(1, await service.SummarizePendingAsync(CancellationToken.None));
+        Assert.Equal(0, await service.SummarizePendingAsync(CancellationToken.None));
+
+        Assert.Equal(3, Assert.Single(llm.SummaryCalls).Count);
+        var page = (await new FraudReviewService(db).GetCaseAsync(id))!;
+        Assert.Equal(new OpinionSummaryDto("Two agree.", "writer"), page.Summary);
+        Assert.Equal("The 3 models that answered disagree: 2 High, 1 Medium. Scores from 0.80 to 0.80.", page.OpinionComparison);
+        Assert.Equal(3, page.Opinions.Count);   // the summary is not a fourth opinion
+    }
+
+    [Fact]
+    public async Task A_failed_summary_saves_nothing_and_stops_after_MaxTries()
+    {
+        var account = await fixture.SeedCustomerAsync();
+        var id = await AddTransferAsync(account, 500m, "High");
+        var llm = new FakeLlm(_ => Opinion()) { SummaryText = null };
+        await using var db = fixture.NewContext();
+        var service = Service(llm, db);
+        await service.AssessPendingAsync(CancellationToken.None);
+
+        for (var i = 0; i < 5; i++) await service.SummarizePendingAsync(CancellationToken.None);
+
+        Assert.Equal(3, llm.SummaryCalls.Count);
+        var page = (await new FraudReviewService(db).GetCaseAsync(id))!;
+        Assert.Null(page.Summary);
+        Assert.Equal("The 3 models that answered agree: 3 High. Scores from 0.80 to 0.80.", page.OpinionComparison);
     }
 
     [Fact]

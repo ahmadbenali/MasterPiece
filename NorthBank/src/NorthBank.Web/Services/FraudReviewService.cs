@@ -29,7 +29,7 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
     public async Task<MenuCountsDto> GetMenuCountsAsync() =>
         new(await Movements().CountAsync(), await Flagged().CountAsync());
 
-    public async Task<TransferCaseDto?> GetCaseAsync(long? id)
+    public async Task<TransferCaseDto?> GetCaseAsync(long id)
     {
         // every held transfer, highest rule score first; the oldest one first when scores are equal
         var queue = await (from t in Held()
@@ -37,8 +37,7 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
                            from r in rulesRows.DefaultIfEmpty()
                            orderby r.RiskScore descending, t.CreatedAt, t.TransactionId
                            select t.TransactionId).ToListAsync();
-        id ??= queue.Count > 0 ? queue[0] : (await GetFlaggedAsync(1)).FirstOrDefault()?.TransactionId;
-        var place = id is long current ? queue.IndexOf(current) : -1;   // -1 = not on hold
+        var place = queue.IndexOf(id);   // -1 = not on hold
 
         var row = await (from t in db.Transactions.AsNoTracking()
                          where t.TransactionId == id && t.Direction == "Debit" && t.TransactionType == "Transfer"
@@ -58,6 +57,9 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
                               where a.TransactionId == id && a.ModelId != RulesModelId
                               orderby a.ModelId
                               select new ModelOpinionDto(m.Name, a.RiskScore, a.RiskLevel, a.Reasoning ?? "")).ToListAsync();
+
+        var summary = await db.AiSummaries.Where(s => s.TransactionId == id)
+            .Select(s => new OpinionSummaryDto(s.Text, s.Model)).SingleOrDefaultAsync();
 
         var dayBefore = transfer.CreatedAt.AddHours(-24);
         var logins = await db.LoginSessions
@@ -88,7 +90,7 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
             rules?.Features is string json ? JsonSerializer.Deserialize<RiskFacts>(json) : null,
             opinions, logins, answer, assignedTo, decision?.FullName, decision?.CreatedAt,
             place < 0 ? null : new CaseQueueDto(place + 1, queue.Count,
-                place > 0 ? queue[place - 1] : null, place < queue.Count - 1 ? queue[place + 1] : null));
+                place > 0 ? queue[place - 1] : null, place < queue.Count - 1 ? queue[place + 1] : null), summary);
     }
 
     public async Task<OverviewDto> GetOverviewAsync()
@@ -167,6 +169,9 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
 
     public Task<List<HeldTransferDto>> GetFlaggedAsync(int take) => ReviewRowsAsync(
         Flagged().OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.TransactionId).Take(take));
+
+    public Task<List<HeldTransferDto>> GetCaseListAsync(int take) => ReviewRowsAsync(
+        Flagged().OrderBy(t => t.Status == "OnHold" ? 0 : 1).ThenByDescending(t => t.CreatedAt).ThenByDescending(t => t.TransactionId).Take(take));
 
     // the rows for Held and Flagged: sender, rule score and reasons, and what each LLM said
     private async Task<List<HeldTransferDto>> ReviewRowsAsync(IQueryable<Transaction> query)

@@ -1,0 +1,11 @@
+/* "tw:" before every class, and no Tailwind reset: the pages already use Bootstrap and workspace.css, which have classes with the same names */
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" prefix(tw) source(none);
+@source "../src/NorthBank.Web/Views/Customer/_PinInput.cshtml";
+
+@theme {
+  --color-forest: #163300;
+  --color-leaf: #43792a;
+  --color-lime: #9fe870;
+  --color-line: #c3c9ba;
+}

@@ -1,0 +1,12 @@
+{
+  "name": "northbank-ui",
+  "private": true,
+  "scripts": {
+    "build": "tsc && tailwindcss -i pin-input.css -o ../src/NorthBank.Web/wwwroot/css/pin-input.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2"
+  }
+}

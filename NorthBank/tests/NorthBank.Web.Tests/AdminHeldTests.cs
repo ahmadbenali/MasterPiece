@@ -17,7 +17,8 @@ public class AdminHeldTests
         public List<string> Calls { get; } = [];
         public Task<List<HeldTransferDto>> GetHeldAsync() => Task.FromResult(new List<HeldTransferDto>());
         public Task<List<HeldTransferDto>> GetFlaggedAsync(int take) => Task.FromResult(new List<HeldTransferDto>());
-        public Task<TransferCaseDto?> GetCaseAsync(long? id) => Task.FromResult<TransferCaseDto?>(null);
+        public Task<List<HeldTransferDto>> GetCaseListAsync(int take) => Task.FromResult(new List<HeldTransferDto>());
+        public Task<TransferCaseDto?> GetCaseAsync(long id) => Task.FromResult<TransferCaseDto?>(null);
         public Task<ReportDto> GetReportAsync() => Task.FromResult(new ReportDto(0, 0, 0, 0, 0, [], [], []));
         public Task<OverviewDto> GetOverviewAsync() => Task.FromResult(new OverviewDto(new int[7], 0, 0, 0, 0, 0, 0, 0, null, null, []));
         public Task<MenuCountsDto> GetMenuCountsAsync() => Task.FromResult(new MenuCountsDto(0, 0));
@@ -50,7 +51,7 @@ public class AdminHeldTests
         var review = new FakeReview();
         var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!), "7", "Manager");
 
-        var result = await controller.Approve(55, "Checked");
+        var result = await controller.Decide(55, "approve", "Checked");
 
         Assert.Equal(["approve 55 7 Manager Checked"], review.Calls);
         Assert.Equal("Held", Assert.IsType<RedirectToActionResult>(result).ActionName);
@@ -64,7 +65,7 @@ public class AdminHeldTests
     {
         var controller = WithUser(new AdminController(new FakeReview(error), null!, null!, null!, null!, null!, null!), "7", "Manager");
 
-        var result = Assert.IsType<RedirectToActionResult>(await controller.Approve(55, "Checked", nextId: 56));
+        var result = Assert.IsType<RedirectToActionResult>(await controller.Decide(55, "approve", "Checked", nextId: 56));
 
         Assert.Equal("Decision", result.ActionName);
         Assert.Equal(opens, result.RouteValues!["id"]);
@@ -76,18 +77,43 @@ public class AdminHeldTests
         var review = new FakeReview("This transfer was already decided, or it was not found.");
         var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!), "3", "Admin");
 
-        await controller.Reject(9, "Checked");
+        await controller.Decide(9, "reject", "Checked");
 
         Assert.Equal(["reject 9 3 Admin Checked"], review.Calls);
         Assert.Equal("This transfer was already decided, or it was not found.", controller.TempData["Message"]);
     }
 
     [Theory]
-    [InlineData(nameof(AdminController.Approve))]
-    [InlineData(nameof(AdminController.Reject))]
-    public void Decisions_are_POST_only_and_need_the_antiforgery_token(string action)
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Approve transfer")]
+    public async Task Without_a_clear_choice_nothing_is_decided(string? decision)
     {
-        var method = typeof(AdminController).GetMethod(action)!;
+        var review = new FakeReview();
+        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!), "7", "Manager");
+
+        var result = Assert.IsType<RedirectToActionResult>(await controller.Decide(55, decision, "unknown person", nextId: 56));
+
+        Assert.Empty(review.Calls);
+        Assert.Equal(55L, result.RouteValues!["id"]);                       // the same case stays open
+        Assert.Equal("unknown person", controller.TempData["Reason"]);      // with the typed reason
+    }
+
+    [Fact]
+    public async Task The_case_pages_ask_for_a_case_first_and_know_when_it_does_not_exist()
+    {
+        var controller = WithUser(new AdminController(new FakeReview(), null!, null!, null!, null!, null!, null!), "7", "Manager");
+        foreach (var page in new[] { controller.Investigation, controller.Assessment, (Func<long?, Task<IActionResult>>)controller.Decision })
+        {
+            Assert.Equal("CaseList", Assert.IsType<ViewResult>(await page(null)).ViewName);
+            Assert.IsType<NotFoundResult>(await page(99));
+        }
+    }
+
+    [Fact]
+    public void Decisions_are_POST_only_and_need_the_antiforgery_token()
+    {
+        var method = typeof(AdminController).GetMethod(nameof(AdminController.Decide))!;
         Assert.NotNull(method.GetCustomAttribute<HttpPostAttribute>());
         Assert.NotNull(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
     }
@@ -96,7 +122,7 @@ public class AdminHeldTests
     public void Held_pages_need_Admin_or_Manager_and_allow_nobody_anonymous()
     {
         Assert.Equal("Admin,Manager", typeof(AdminController).GetCustomAttribute<AuthorizeAttribute>()!.Roles);
-        foreach (var name in new[] { "Held", "Approve", "Reject" })
+        foreach (var name in new[] { "Held", "Decide" })
             Assert.Null(typeof(AdminController).GetMethod(name)!.GetCustomAttribute<AllowAnonymousAttribute>());
     }
 }

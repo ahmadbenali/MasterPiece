@@ -82,6 +82,31 @@ namespace NorthBank.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.AiSummary", b =>
+                {
+                    b.Property<long>("TransactionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
+                    b.HasKey("TransactionId");
+
+                    b.ToTable("AiSummaries", (string)null);
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.AssessmentFactor", b =>
                 {
                     b.Property<long>("FactorId")
@@ -337,6 +362,9 @@ namespace NorthBank.Web.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<bool>("IsFavorite")
+                        .HasColumnType("bit");
+
                     b.HasKey("BeneficiaryId");
 
                     b.HasIndex("CustomerId");
@@ -469,6 +497,16 @@ namespace NorthBank.Web.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("PinFailedTries")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PinHash")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime?>("PinLastTryAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("CustomerId");
 
@@ -1190,6 +1228,15 @@ namespace NorthBank.Web.Migrations
                     b.HasOne("NorthBank.Web.Models.Customer", null)
                         .WithMany()
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.AiSummary", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.Transaction", null)
+                        .WithOne()
+                        .HasForeignKey("NorthBank.Web.Models.AiSummary", "TransactionId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
