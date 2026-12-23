@@ -28,6 +28,7 @@
 <a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>@menu.Stream</small></a>
 <a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
 <a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
+<a href="/admin/cashdesk"><span aria-hidden="true">$</span> Cash desk</a>
 <a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
 <a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
 <p class="nav-section-label">INTELLIGENCE</p>
@@ -55,6 +56,10 @@
 </div>
 </section>
 <div class="page-wrap content-area">
+@if (TempData["Message"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
 <partial name="_CaseQueue" />
 <div class="grid-equal">
 <section class="card-wise ">
@@ -119,6 +124,7 @@
 </dl>
 </section>
 }
+<partial name="_CaseNotes" />
 </div>
 </main>
 <footer class="workspace-footer">

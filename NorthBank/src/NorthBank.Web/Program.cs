@@ -46,6 +46,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ISecurityService, SecurityService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<ICardService, CardService>();
 builder.Services.AddScoped<IAtmService, AtmService>();
 builder.Services.AddScoped<ITransferService, TransferService>();
@@ -56,6 +57,7 @@ builder.Services.AddScoped<IFraudReviewService, FraudReviewService>();
 builder.Services.AddScoped<ICustomerAdminService, CustomerAdminService>();
 builder.Services.AddScoped<IConfirmationService, ConfirmationService>();
 builder.Services.AddScoped<ICaseService, CaseService>();
+builder.Services.AddScoped<ICashDeskService, CashDeskService>();
 builder.Services.AddScoped<IAgentService, AgentService>();
 builder.Services.AddScoped<IFraudRuleService, FraudRuleService>();
 // the three LLM opinions (Llm:ApiKey comes from dotnet user-secrets; without it the worker stays off)

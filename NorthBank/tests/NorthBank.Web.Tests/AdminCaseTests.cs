@@ -64,7 +64,7 @@ public class AdminCaseTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.Null(open.DecidedBy);
 
         await using (var db = fixture.NewContext())
-            Assert.Null(await new FraudReviewService(db).RejectAsync(id, receiver.CustomerId, "Admin"));
+            Assert.Null(await new FraudReviewService(db).RejectAsync(id, receiver.CustomerId, "Admin", "Checked"));
 
         var closed = (await Case(id))!;
         Assert.Equal("Blocked", closed.Status);
@@ -84,7 +84,7 @@ public class AdminCaseTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.NotNull(await Case(id));
         Assert.Null(await Case(credit));   // the receiver's row of the same transfer
         Assert.Null(await Case(-1));
-        Assert.IsType<NotFoundResult>(await new AdminController(new FraudReviewService(db), null!, null!, null!, null!, null!).Investigation(-1));
+        Assert.IsType<NotFoundResult>(await new AdminController(new FraudReviewService(db), null!, null!, null!, null!, null!, null!).Investigation(-1));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class AdminCaseTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.Equal(new CaseQueueDto(3, 3, ids[0], null), (await Case(ids[1]))!.Queue);
 
         await using (var db = fixture.NewContext())
-            Assert.Null(await new FraudReviewService(db).RejectAsync(ids[0], 1, "Manager"));
+            Assert.Null(await new FraudReviewService(db).RejectAsync(ids[0], 1, "Manager", "Checked"));
         Assert.Null((await Case(ids[0]))!.Queue);   // decided: no longer in the queue
         Assert.Equal(new CaseQueueDto(2, 2, ids[2], null), (await Case(ids[1]))!.Queue);
     }

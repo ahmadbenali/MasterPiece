@@ -3,6 +3,7 @@
 @{
     Layout = null;
     var menu = await Review.GetMenuCountsAsync();
+    var typedReason = TempData["Reason"] as string;   // read it on every visit, so it never shows up on the next case
 }
 <!doctype html>
 <html lang="en">
@@ -28,6 +29,7 @@
 <a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>@menu.Stream</small></a>
 <a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
 <a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
+<a href="/admin/cashdesk"><span aria-hidden="true">$</span> Cash desk</a>
 <a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
 <a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
 <p class="nav-section-label">INTELLIGENCE</p>
@@ -78,18 +80,15 @@
 @if (Model.Status == "OnHold")
 {
 <div class="notice">This moves the money and cannot be undone. Approve pays the recipient. Reject refunds the sender.</div>
+<form method="post" asp-antiforgery="true">
+<input type="hidden" name="transactionId" value="@Model.TransactionId">
+<input type="hidden" name="nextId" value="@(Model.Queue?.NextId ?? Model.Queue?.PreviousId)">
+<div class="field"><label>Reason<textarea name="reason" rows="3" required maxlength="1000" aria-describedby="reasonHelp">@typedReason</textarea></label><p class="small-copy" id="reasonHelp">Saved in the case notes. The customer never sees it.</p></div>
 <div class="button-row">
-<form method="post" asp-action="Approve" asp-route-id="">
-<input type="hidden" name="transactionId" value="@Model.TransactionId">
-<input type="hidden" name="nextId" value="@(Model.Queue?.NextId ?? Model.Queue?.PreviousId)">
-<button type="submit" class="btn-wise btn-dark">Approve transfer</button>
-</form>
-<form method="post" asp-action="Reject" asp-route-id="">
-<input type="hidden" name="transactionId" value="@Model.TransactionId">
-<input type="hidden" name="nextId" value="@(Model.Queue?.NextId ?? Model.Queue?.PreviousId)">
-<button type="submit" class="btn-wise btn-outline">Reject transfer</button>
-</form>
+<button type="submit" asp-action="Approve" asp-route-id="" class="btn-wise btn-dark">Approve transfer</button>
+<button type="submit" asp-action="Reject" asp-route-id="" class="btn-wise btn-outline">Reject transfer</button>
 </div>
+</form>
 <p class="small-copy">Not sure yet? Leave this page and the transfer stays on hold.</p>
 }
 else if (Model.DecidedBy is not null)
@@ -102,6 +101,7 @@ else
 }
 <a href="/admin/investigation/@Model.TransactionId">Open dossier ↗</a>
 </section>
+<partial name="_CaseNotes" />
 </div>
 </main>
 <footer class="workspace-footer">

@@ -64,7 +64,7 @@ public class CaseServiceTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.Null(await Take(open.CaseId, sara));
 
         await using (var db = fixture.NewContext())
-            Assert.Null(await new FraudReviewService(db).RejectAsync(id, ali, "Admin"));
+            Assert.Null(await new FraudReviewService(db).RejectAsync(id, ali, "Admin", "Checked"));
         var after = await Page();
         Assert.Empty(after.Open);
         Assert.Equal(1, after.ClosedToday);

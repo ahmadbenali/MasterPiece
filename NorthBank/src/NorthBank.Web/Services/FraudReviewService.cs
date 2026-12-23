@@ -214,14 +214,16 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
                    t.TransactionType, t.Rail ?? "", t.Amount, t.Status, r == null ? null : r.RiskScore, r == null ? null : r.RiskLevel))
             .Take(take).ToListAsync();
 
-    public Task<string?> ApproveAsync(long transactionId, int reviewerUserId, string reviewerRole) =>
-        DecideAsync(transactionId, reviewerUserId, reviewerRole, approve: true);
+    public Task<string?> ApproveAsync(long transactionId, int reviewerUserId, string reviewerRole, string? reason) =>
+        DecideAsync(transactionId, reviewerUserId, reviewerRole, reason, approve: true);
 
-    public Task<string?> RejectAsync(long transactionId, int reviewerUserId, string reviewerRole) =>
-        DecideAsync(transactionId, reviewerUserId, reviewerRole, approve: false);
+    public Task<string?> RejectAsync(long transactionId, int reviewerUserId, string reviewerRole, string? reason) =>
+        DecideAsync(transactionId, reviewerUserId, reviewerRole, reason, approve: false);
 
-    private async Task<string?> DecideAsync(long id, int reviewerUserId, string reviewerRole, bool approve)
+    private async Task<string?> DecideAsync(long id, int reviewerUserId, string reviewerRole, string? reason, bool approve)
     {
+        if (CaseNote.Clean(reason) is not string why) return "Write a reason of up to 1,000 characters.";
+
         var now = DateTime.UtcNow;
         await using var transaction = await db.Database.BeginTransactionAsync();
         try
@@ -234,6 +236,7 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
             if (claimed == 0) return "This transfer was already decided, or it was not found.";
 
             var row = await db.Transactions.AsNoTracking().SingleAsync(t => t.TransactionId == id);
+            var senderId = await db.Accounts.Where(a => a.AccountId == row.AccountId).Select(a => a.CustomerId).SingleAsync();
 
             if (approve)
             {
@@ -263,6 +266,8 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
                         CreatedAt = now,
                         CompletedAt = now,
                     });
+                    var receiverCustomerId = await db.Accounts.Where(a => a.AccountId == receiverId).Select(a => a.CustomerId).SingleAsync();
+                    db.Notifications.Add(Notification.For(receiverCustomerId, $"You received {row.Amount:C} from {senderName}."));
                 }
             }
             else
@@ -290,9 +295,19 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
                 });
             }
 
-            // 3. close the alert and write who decided
+            // the customer never sees why: that would teach a fraudster the rules
+            db.Notifications.Add(Notification.For(senderId, approve
+                ? $"Your transfer of {row.Amount:C} to {row.CounterpartyName} was approved."
+                : $"Your transfer of {row.Amount:C} to {row.CounterpartyName} was not approved, and the money is back in your account."));
+
+            // 3. close the alert and write who decided, and why
             await db.FraudAlerts.Where(a => a.TransactionId == id)
                 .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, approve ? "Cleared" : "Confirmed"));
+            db.CaseNotes.Add(new CaseNote
+            {
+                AlertId = await db.FraudAlerts.Where(a => a.TransactionId == id).Select(a => a.AlertId).SingleAsync(),
+                UserId = reviewerUserId, Text = why, IsDecision = true, CreatedAt = now,
+            });
             db.AuditLogs.Add(new AuditLog
             {
                 UserId = reviewerUserId,

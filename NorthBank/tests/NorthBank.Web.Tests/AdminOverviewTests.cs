@@ -38,8 +38,8 @@ public class AdminOverviewTests(DbFixture fixture) : IClassFixture<DbFixture>
         await using (var db = fixture.NewContext())
         {
             var review = new FraudReviewService(db);
-            Assert.Null(await review.ApproveAsync(ids[0], receiver.CustomerId, "Admin"));
-            Assert.Null(await review.RejectAsync(ids[1], receiver.CustomerId, "Admin"));
+            Assert.Null(await review.ApproveAsync(ids[0], receiver.CustomerId, "Admin", "Checked"));
+            Assert.Null(await review.RejectAsync(ids[1], receiver.CustomerId, "Admin", "Checked"));
             // the small transfer happened yesterday
             await db.Transactions.Where(t => t.TransactionId == small)
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.CreatedAt, t => t.CreatedAt.AddDays(-1)));

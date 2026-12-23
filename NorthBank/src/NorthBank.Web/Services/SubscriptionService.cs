@@ -104,7 +104,8 @@ public class SubscriptionService(NorthBankDbContext db, ITransferService transfe
         if (error == TransferService.Busy) return;   // still due, so the next round tries again
 
         var day = due.NextPaymentDate.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
-        var result = await StatusOfPayment() switch
+        var status = await StatusOfPayment();
+        var result = status switch
         {
             null => $"{day}: payment failed. {error}",
             "OnHold" => $"{day}: payment under review",
@@ -112,7 +113,17 @@ public class SubscriptionService(NorthBankDbContext db, ITransferService transfe
         };
         // one payment, even if the app was off for months. Only these two columns, so a pause made meanwhile stays.
         var next = Subscription.NextDate(due.StartDate, today.AddDays(1));
-        await db.Subscriptions.Where(s => s.SubscriptionId == subscriptionId && s.NextPaymentDate == due.NextPaymentDate)
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var changed = await db.Subscriptions.Where(s => s.SubscriptionId == subscriptionId && s.NextPaymentDate == due.NextPaymentDate)
             .ExecuteUpdateAsync(u => u.SetProperty(s => s.NextPaymentDate, next).SetProperty(s => s.LastResult, result));
+
+        // a held payment already has its own message from SendAsync, and a paid one needs none
+        if (changed == 1 && status is null)
+        {
+            db.ChangeTracker.Clear();   // a refused transfer can leave unsaved rows here; saving them would record money that never moved
+            db.Notifications.Add(Notification.For(due.CustomerId, $"Your {due.Name} payment of {due.Amount:C} failed. {error}", "/customer/subscriptions"));
+            await db.SaveChangesAsync();
+        }
+        await transaction.CommitAsync();
     }
 }

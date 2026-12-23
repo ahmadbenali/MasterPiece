@@ -1,0 +1,47 @@
+@model NorthBank.Web.DTOs.TransferCaseDto
+@inject NorthBank.Web.Services.ICaseService CaseNotes
+@{
+    var notes = await CaseNotes.GetNotesAsync(Model.TransactionId);
+    var canAdd = ViewContext.RouteData.Values["action"] as string == "Investigation";
+    var typedNote = canAdd ? TempData["NoteText"] as string : null;   // read it even when there is no form, so it never shows up on another case
+}
+@if (notes is not null)
+{
+<section class="card-wise" id="notes">
+<h2>Case notes</h2>
+@if (canAdd)
+{
+<p>Staff only. A note cannot be changed or deleted.</p>
+<form method="post" asp-action="AddNote" asp-route-id="" enctype="multipart/form-data" onsubmit="this.querySelector('button').disabled = true">
+<input type="hidden" name="transactionId" value="@Model.TransactionId">
+<div class="field"><label>Note<textarea name="text" rows="3" required maxlength="1000">@typedNote</textarea></label></div>
+<div class="field"><label>File (optional)<input type="file" name="file" accept=".png,.jpg,.jpeg,.pdf" aria-describedby="fileHelp"></label><p class="small-copy" id="fileHelp">PNG, JPG or PDF, up to 5 MB.</p></div>
+<button type="submit" class="btn-wise btn-dark">Add note</button>
+</form>
+}
+@if (notes.Count == 0)
+{
+<p>No notes yet.</p>
+}
+else
+{
+<ul class="case-notes">
+@foreach (var n in notes)
+{
+<li>
+<small>@n.At.ToString("d MMM yyyy HH:mm") UTC · @n.Staff@(n.IsDecision ? (Model.Status == "Completed" ? " · Decision: approved" : " · Decision: rejected") : "")</small>
+<p>@n.Text</p>
+@if (n.FileName is not null)
+{
+<a href="/admin/casefile/@n.Id" download>Download @n.FileName</a>
+}
+</li>
+}
+</ul>
+}
+@if (!canAdd)
+{
+<a href="/admin/investigation/@Model.TransactionId#notes">Add a note in the dossier →</a>
+}
+</section>
+}

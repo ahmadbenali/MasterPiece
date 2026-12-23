@@ -52,8 +52,8 @@ Code first with EF migrations. This replaces the earlier rule "SQL script is the
 | Transfers (internal and outgoing) with daily limit, history | TransferService, Transactions, Beneficiaries | Transfer, review popup, history on the page | [x] |
 | EF migrations (code first) | Migrations, Configurations | none | [x] baseline |
 | Risk score on every transfer (Piece 2) | `RiskScorer`, `TransferService`, FraudAssessments, AssessmentFactors | popup "under review" | [x] done 2026-12-15 |
-| Hold, approve and reject High transfers (Piece 2) | `FraudReviewService`, FraudAlerts | Admin/Held (`/admin/held`) | [x] done 2026-12-15 |
-| Cash desk (staff deposit and withdraw, AuditLog) | needs its own short design | none yet | [ ] |
+| Hold, approve and reject High transfers (Piece 2) | `FraudReviewService`, FraudAlerts | Admin/Held, decided on Admin/Decision with a reason | [x] done 2026-12-15, reason 2026-12-23 |
+| Cash desk (staff deposit and withdraw, AuditLog) | `CashDeskService`, Transactions, AuditLog | Admin/CashDesk | [x] built 2026-12-23 (decision 004) |
 | Transaction history page | read from Transactions | Customer/History | [x] built 2026-12-21, search, filter and pages |
 | Cards: freeze and settings (no card payments yet) | Cards | Customer/Index | [x] built 2026-12-22 (decision 014) |
 | Subscriptions | SubscriptionPlans, Subscriptions, Transactions | Customer/Subscriptions | [x] built 2026-12-21, paid automatically (decision 011) |
@@ -62,29 +62,30 @@ Code first with EF migrations. This replaces the earlier rule "SQL script is the
 | ATM locator | Atms | Customer/Atm | [x] built 2026-12-22 (decision 015) |
 | Security page: logins, own transfer limits | LoginSessions, TransferLimits | Customer/Security | [x] built 2026-12-22 (decision 013) |
 | Profile | Users, Customers, UserPhotos | Customer/Profile | [x] built 2026-12-22 (decision 012) |
-| 2FA and verification codes | VerificationCodes, Notifications | Account/Verification | [ ] parked, build when asked |
+| Customer notifications: bell and list | `NotificationService`, Notifications | Customer/Notifications, bell on every customer page | [x] built 2026-12-23 (decision 016) |
+| 2FA and verification codes | VerificationCodes | Account/Verification | [ ] parked, build when asked |
 | Fraud assessment by three LLMs (Piece 3) | FraudModels, FraudAssessments, `LlmAssessmentWorker` (decision 008) | opinions on `/admin/held`; Admin/Assessment page still static | [~] built 2026-12-15, migrations not yet applied to the real database |
 | Fraud rules management | FraudRules, AuditLog | Admin/Rules | [x] built 2026-12-21, three limits a manager can change (decision 009) |
 | Flagged transfers, live stream, alerts | FraudAlerts, WatchlistChecks | Admin/Flagged, Admin/Stream | [~] sample data |
 | Customer confirmation of suspicious transfers | CustomerConfirmations | Customer/FraudConfirmation, Admin/Confirmations | [x] built 2026-12-21, one answer per held transfer, advice only |
-| Fraud cases: investigation, evidence, decision | FraudAlerts (`AssignedTo`), AuditLog; CaseEvidence later | Admin/Cases, Investigation, Decision | [~] cases, investigation and decision built 2026-12-21; evidence and notes not built |
+| Fraud cases: investigation, evidence, decision | FraudAlerts (`AssignedTo`), AuditLog, CaseNotes, CaseFiles | Admin/Cases, Investigation, Decision | [x] built 2026-12-21, notes and evidence 2026-12-23 (decision 017) |
 | Reports and model performance | Reports, ReportCases, ModelPerformance | Admin/Reports, Manager | [~] sample data |
 | Staff and branch management | Staff, Branches | Admin/Management | [~] sample data |
-| Audit log | AuditLog | none | [~] written by approve and reject only; cash desk later |
+| Audit log | AuditLog | none | [~] written by every staff action, the cash desk included; read on Reports |
 
 "Sample data" means the screen exists as static HTML in `Views` with made-up numbers and no database behind it.
 
 ## 5. Tables in the target schema and where each stands
 
-- In the database now (20): Users, Customers, Accounts, Beneficiaries, LoginSessions, Transactions, FraudModels, FraudAssessments, AssessmentFactors, FraudAlerts, CustomerConfirmations, AuditLog, FraudRules, SpendingCategories, SubscriptionPlans (not in the script), Subscriptions, UserPhotos (not in the script), TransferLimits, Cards, Atms.
-- Still only in the SQL script (18): Branches, Staff, FreezeRequests (not needed, decision 014), Devices and SecuritySettings (not needed, decision 013), VerificationCodes, Notifications, Budgets, OpeningHours (not needed, decision 015), FraudRuleChanges (not needed, decision 009), WatchlistChecks, FraudCases, CaseTimelineEvents, CaseEvidence, CaseDecisions, ModelPerformance, Reports, ReportCases.
+- In the database now (23): Users, Customers, Accounts, Beneficiaries, LoginSessions, Transactions, FraudModels, FraudAssessments, AssessmentFactors, FraudAlerts, CustomerConfirmations, AuditLog, FraudRules, SpendingCategories, SubscriptionPlans (not in the script), Subscriptions, UserPhotos (not in the script), TransferLimits, Cards, Atms, Notifications (simpler than in the script, decision 016), CaseNotes and CaseFiles (not in the script).
+- Still only in the SQL script (17): Branches, Staff, FreezeRequests (not needed, decision 014), Devices and SecuritySettings (not needed, decision 013), VerificationCodes, Budgets, OpeningHours (not needed, decision 015), FraudRuleChanges (not needed, decision 009), WatchlistChecks, FraudCases, CaseTimelineEvents, CaseEvidence and CaseDecisions (not needed, decision 017), ModelPerformance, Reports, ReportCases.
 
 ## 6. Suggested order of work
 
 1. ~~Piece 2, risk score and hold~~ done (design `superpowers/specs/2026-12-06-risk-score-and-hold-design.md`, plan `superpowers/plans/2026-12-06-risk-score-and-hold.md`). Next: piece 3, the three Groq LLMs (decision 006), with its own plan.
 2. Admin flagged list and case workflow on real data (FraudCases and the case tables).
 3. ~~Customer confirmation of held transfers~~ done 2026-12-21.
-4. Cash desk with AuditLog.
+4. ~~Cash desk with AuditLog~~ done 2026-12-23.
 5. Piece 3, LLM assessment, after the hosting decision.
 6. Done: every customer page shows real data (2026-12-22).
 7. Reports and manager pages last, because they read from everything above.
@@ -104,7 +105,6 @@ Code first with EF migrations. This replaces the earlier rule "SQL script is the
 
 - Where the three LLMs run: decided 2026-12-05, Groq with Llama, gpt-oss and Qwen (`decisions/006-llm-hosting.md`).
 - 2FA: designed but parked.
-- Cash desk: needs a short design before any code (`decisions/004-cash-desk-staff-only.md`).
 
 ## 9. How to keep this file useful
 

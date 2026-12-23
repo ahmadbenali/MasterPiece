@@ -30,13 +30,13 @@ public class FraudReviewTests(DbFixture fixture) : IClassFixture<DbFixture>
     private async Task<string?> Approve(long id, int reviewer)
     {
         await using var db = fixture.NewContext();
-        return await new FraudReviewService(db).ApproveAsync(id, reviewer, "Admin");
+        return await new FraudReviewService(db).ApproveAsync(id, reviewer, "Admin", "Checked");
     }
 
     private async Task<string?> Reject(long id, int reviewer)
     {
         await using var db = fixture.NewContext();
-        return await new FraudReviewService(db).RejectAsync(id, reviewer, "Manager");
+        return await new FraudReviewService(db).RejectAsync(id, reviewer, "Manager", "Checked");
     }
 
     // balance = opening + credits - debits, ignoring Failed and Cancelled rows

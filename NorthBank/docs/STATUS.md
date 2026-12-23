@@ -1,6 +1,6 @@
 # NorthBank: where we stopped
 
-Updated 2026-12-02. Read this first in a new session, then `NorthBank-Project-Brief.md`.
+Updated 2026-12-23. Read this first in a new session, then `NorthBank-Project-Brief.md`.
 
 ## Done (all tested by the user, committed in `e28b6d2 Feature Transfare`)
 
@@ -11,6 +11,22 @@ Updated 2026-12-02. Read this first in a new session, then `NorthBank-Project-Br
   - Transfer page with review popup and history; overview shows real balances and recent activity.
 
 - EF migrations, code first (2026-12-05, `decisions/005-code-first-migrations.md`): `InitialCreate` and `OneAccountPerCustomer` cover the 6 tables in the model. `Database/NorthBank.sql` is now only a checklist. Big picture and tracker: `HIGH_LEVEL_DESIGN.md`.
+
+## Case notes and evidence (done 2026-12-23, not committed)
+
+Staff write notes on the Investigation page, with an optional PNG, JPG or PDF, and must give a reason to approve or reject on the Decision desk. Held transfers has a Decide link instead of the one-click buttons. Code: `CaseNote`, `CaseFile`, `CaseService` (`GetNotesAsync`, `AddNoteAsync`, `GetFileAsync`), `FraudReviewService.DecideAsync`, `Views/Admin/_CaseNotes.cshtml`. Migration `AddCaseNotes`: applied to the real database the next time the app starts in Development. Claude did it at the user's request. 271 tests pass; the pages were checked on a throwaway database. The advisor found one bug, fixed before the code reached the project: a refused reason could appear in the form of the next case, so `Decision.cshtml` reads `TempData["Reason"]` on every visit. Design: `superpowers/specs/2026-12-23-case-notes-design.md`, decision 017.
+
+Next: the user tests the three new features and chooses the next one (ideas: an AI summary of the three opinions, budgets).
+
+## Customer notifications (done 2026-12-23, not committed)
+
+A bell with the unread count on every customer page and the list on `/customer/notifications`. Code: `Notification.For(...)` is called in `TransferService`, `FraudReviewService`, `SubscriptionService` and `CashDeskService`; `NotificationService` reads; `Views/Customer/_Bell.cshtml` is the bell. Migration `AddNotifications`: it is applied to the real database the next time the app starts in Development. Claude did it at the user's request. 256 tests pass; the pages were checked on a throwaway database. Design: `superpowers/specs/2026-12-23-notifications-design.md`, decision 016. In `SubscriptionService.PayAsync`, keep `ChangeTracker.Clear()`: without it, rows of a refused transfer could be saved.
+
+## Cash desk (done 2026-12-23, not committed)
+
+`/admin/cashdesk` for Admin and Manager: record a cash deposit or withdrawal with a reason, and see the latest 20. Code: `CashDeskService`, `CashFormDto`, two `CashDesk` actions in `AdminController`, `Views/Admin/CashDesk.cshtml`. No migration. Claude did it at the user's request. 248 tests pass; the pages were checked on a throwaway database. The advisor found one bug, fixed before the code reached the project: a double click on a withdrawal could say "Not enough money" after the money was taken. Design: `superpowers/specs/2026-12-23-cash-desk-design.md`, plan: `superpowers/plans/2026-12-23-cash-desk.md`, decision 004.
+
+Known: admin pages are squeezed on a phone.
 
 ## Now: pieces 2 and 3 (design approved 2026-12-06)
 
@@ -41,7 +57,6 @@ Plan: `superpowers/plans/2026-12-06-risk-score-and-hold.md`. Mode: the user type
 ## Other options (not chosen now)
 
 - **Piece 2, risk score:** every transfer gets a score from rules; low is Completed, medium is Completed and reviewed later, high is OnHold. The status is chosen in `TransferService.SendAsync` (comment "piece 2 decides the status here").
-- **Cash desk:** staff deposit and withdraw cash for a customer, with a reason in `AuditLog` (`decisions/004-cash-desk-staff-only.md`). Needs its own short design first.
 
 ## Open decisions
 

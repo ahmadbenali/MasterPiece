@@ -44,7 +44,7 @@ public class AdminStreamTests(DbFixture fixture) : IClassFixture<DbFixture>
         await using (var db = fixture.NewContext())
         {
             var id = await db.Transactions.Where(t => t.AccountId == sender.AccountId).Select(t => t.TransactionId).SingleAsync();
-            Assert.Null(await new FraudReviewService(db).ApproveAsync(id, sender.CustomerId, "Admin"));
+            Assert.Null(await new FraudReviewService(db).ApproveAsync(id, sender.CustomerId, "Admin", "Checked"));
         }
 
         await using var read = fixture.NewContext();

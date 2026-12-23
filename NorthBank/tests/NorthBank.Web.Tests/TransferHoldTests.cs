@@ -175,7 +175,7 @@ public class TransferHoldTests(DbFixture fixture) : IClassFixture<DbFixture>
         await using (var db = fixture.NewContext())
         {
             var id = await db.Transactions.Where(t => t.AccountId == sender.AccountId).Select(t => t.TransactionId).SingleAsync();
-            Assert.Null(await new FraudReviewService(db).RejectAsync(id, sender.CustomerId, "Admin"));
+            Assert.Null(await new FraudReviewService(db).RejectAsync(id, sender.CustomerId, "Admin", "Checked"));
         }
 
         // the same $2,000 to the same destination must not slip through as "not a new recipient"

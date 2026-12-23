@@ -394,6 +394,72 @@ namespace NorthBank.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.CaseFile", b =>
+                {
+                    b.Property<long>("CaseNoteId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("CaseNoteId");
+
+                    b.ToTable("CaseFiles", (string)null);
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.CaseNote", b =>
+                {
+                    b.Property<long>("CaseNoteId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("CaseNoteId"));
+
+                    b.Property<long>("AlertId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<bool>("IsDecision")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("CaseNoteId");
+
+                    b.HasIndex("AlertId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CaseNotes_OneDecision")
+                        .HasFilter("[IsDecision] = 1");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AlertId", "CaseNoteId")
+                        .HasDatabaseName("IX_CaseNotes_Alert");
+
+                    b.ToTable("CaseNotes", (string)null);
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.Customer", b =>
                 {
                     b.Property<int>("CustomerId")
@@ -717,6 +783,43 @@ namespace NorthBank.Web.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("LoginSessions");
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.Notification", b =>
+                {
+                    b.Property<long>("NotificationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("NotificationId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Link")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("NotificationId");
+
+                    b.HasIndex("UserId", "ReadAt")
+                        .HasDatabaseName("IX_Notifications_User_Read");
+
+                    b.ToTable("Notifications", (string)null);
                 });
 
             modelBuilder.Entity("NorthBank.Web.Models.SpendingCategory", b =>
@@ -1126,6 +1229,30 @@ namespace NorthBank.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.CaseFile", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.CaseNote", null)
+                        .WithOne("File")
+                        .HasForeignKey("NorthBank.Web.Models.CaseFile", "CaseNoteId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.CaseNote", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.FraudAlert", null)
+                        .WithMany()
+                        .HasForeignKey("AlertId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NorthBank.Web.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.Customer", b =>
                 {
                     b.HasOne("NorthBank.Web.Models.User", null)
@@ -1174,6 +1301,15 @@ namespace NorthBank.Web.Migrations
                 });
 
             modelBuilder.Entity("NorthBank.Web.Models.LoginSession", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.Notification", b =>
                 {
                     b.HasOne("NorthBank.Web.Models.User", null)
                         .WithMany()
@@ -1246,6 +1382,11 @@ namespace NorthBank.Web.Migrations
                         .HasForeignKey("NorthBank.Web.Models.UserPhoto", "UserId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.CaseNote", b =>
+                {
+                    b.Navigation("File");
                 });
 
             modelBuilder.Entity("NorthBank.Web.Models.FraudAssessment", b =>

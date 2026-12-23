@@ -33,7 +33,7 @@ public class CustomerTransferMessageTests
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "1")], "test")),
         };
-        return new CustomerController(new FakeTransfers(result), null!, null!, null!, null!, null!, null!, null!)
+        return new CustomerController(new FakeTransfers(result), null!, null!, null!, null!, null!, null!, null!, null!)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, new NoTempData()),

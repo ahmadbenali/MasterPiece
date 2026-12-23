@@ -26,6 +26,9 @@ public class NorthBankDbContext(DbContextOptions<NorthBankDbContext> options) : 
     public DbSet<UserPhoto> UserPhotos => Set<UserPhoto>();
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<CaseNote> CaseNotes => Set<CaseNote>();
+    public DbSet<CaseFile> CaseFiles => Set<CaseFile>();
 
 
 

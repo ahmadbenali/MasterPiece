@@ -10,7 +10,8 @@ namespace NorthBank.Web.Controllers;
 //"only logged-in users can open these pages".
 [Authorize(Roles ="Customer")]
 public class CustomerController(ITransferService transfers, IConfirmationService confirmations, ISpendingService spending,
-    ISubscriptionService subscriptions, IAuthService auth, ISecurityService security, ICardService cards, IAtmService atms) : Controller
+    ISubscriptionService subscriptions, IAuthService auth, ISecurityService security, ICardService cards, IAtmService atms,
+    INotificationService notifications) : Controller
 {
     // who is logged in: from the cookie, never from the form
     private int CustomerId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -70,6 +71,9 @@ public class CustomerController(ITransferService transfers, IConfirmationService
             ?? "Category saved.";
         return RedirectToAction("History", new { filter.Direction, filter.Search, filter.PageNumber });
     }
+
+    // opening the page marks everything as read
+    public async Task<IActionResult> Notifications() => View(await notifications.OpenAsync(CustomerId));
 
     public async Task<IActionResult> Insights() => View(await spending.GetInsightsAsync(CustomerId));
 

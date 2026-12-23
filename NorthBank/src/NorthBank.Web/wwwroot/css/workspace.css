@@ -1271,3 +1271,16 @@ color:var(--ink)}
 @keyframes transfer-icon-pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
 @keyframes transfer-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
 @media(prefers-reduced-motion:reduce){.transfer-error-icon,.transfer-error-popup[open]{animation:none}.transfer-error-icon .anim-circle,.transfer-error-icon .anim-mark{animation:none;stroke-dashoffset:0}}
+
+
+/* Customer notifications: the bell in the header and the list page. */
+.nav-bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:var(--forest);flex-shrink:0}
+.nav-bell:hover{background:var(--surface)}
+.nav-bell-count{position:absolute;top:2px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#b3261e;color:white;font-size:11px;font-weight:600;line-height:18px;text-align:center}
+.notification-list{list-style:none;margin:0;padding:0}
+.notification-list li{display:flex;justify-content:space-between;align-items:baseline;gap:6px 20px;flex-wrap:wrap;padding:16px 0 16px 20px;border-bottom:1px solid var(--line);position:relative}
+.notification-list li:last-child{border-bottom:0}
+.notification-list a{color:var(--ink);overflow-wrap:anywhere;min-width:0}
+.notification-list time{color:var(--muted);font-size:14px}
+.notification-list .is-new a{font-weight:600}
+.notification-list .is-new::before{content:'';position:absolute;left:0;top:25px;width:8px;height:8px;border-radius:50%;background:#b3261e}

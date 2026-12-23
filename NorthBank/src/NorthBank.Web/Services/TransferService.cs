@@ -212,7 +212,11 @@ public class TransferService(NorthBankDbContext db) : ITransferService
                     CreatedAt = now,
                     CompletedAt = now,
                 });
+                db.Notifications.Add(Notification.For(to.CustomerId, $"You received {dto.Amount:C} from {senderName}."));
             }
+            if (hold)
+                db.Notifications.Add(Notification.For(customerId,
+                    $"Your transfer of {dto.Amount:C} to {recipient} is on hold. Was this you?", "/customer/fraudconfirmation"));
 
             await db.SaveChangesAsync();   // the UNIQUE TransactionRef refuses a second click; SQL fills TransactionId
 

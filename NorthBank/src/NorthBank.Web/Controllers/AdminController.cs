@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NorthBank.Web.DTOs;
+using NorthBank.Web.Models;
 using NorthBank.Web.Services;
 using System.Security.Claims;
 using System.Text;
@@ -10,7 +11,7 @@ namespace NorthBank.Web.Controllers;
 
 [Authorize(Roles ="Admin,Manager")]
 public class AdminController(IFraudReviewService review, ICustomerAdminService customers, IConfirmationService confirmations,
-    ICaseService cases, IAuthService auth, IFraudRuleService rules) : Controller
+    ICaseService cases, IAuthService auth, IFraudRuleService rules, ICashDeskService cash) : Controller
 {
     // who decides comes from the cookie, never from the form
     private int StaffId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -38,6 +39,17 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
         return RedirectToAction("Cases");
     }
 
+    public async Task<IActionResult> CashDesk() => View(await cash.GetAsync());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CashDesk(CashFormDto dto)
+    {
+        var error = ModelState.IsValid ? await cash.RecordAsync(dto, StaffId) : FirstError();
+        TempData["Message"] = error ?? $"{dto.Type} of {dto.Amount:C} recorded.";
+        return error is null ? RedirectToAction("CashDesk") : View(await cash.GetAsync(dto));   // refused: keep what was typed
+    }
+
     public async Task<IActionResult> Confirmations() => View(await confirmations.GetAllAsync(100));
 
     // the logged-in staff member's own badge and latest login tries
@@ -55,24 +67,59 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Approve(long transactionId, long? nextId = null) => Decide(transactionId, nextId, approve: true);
+    public Task<IActionResult> Approve(long transactionId, string? reason, long? nextId = null) => Decide(transactionId, reason, nextId, approve: true);
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Reject(long transactionId, long? nextId = null) => Decide(transactionId, nextId, approve: false);
+    public Task<IActionResult> Reject(long transactionId, string? reason, long? nextId = null) => Decide(transactionId, reason, nextId, approve: false);
 
-    private async Task<IActionResult> Decide(long transactionId, long? nextId, bool approve)
+    private async Task<IActionResult> Decide(long transactionId, string? reason, long? nextId, bool approve)
     {
         var error = approve
-            ? await review.ApproveAsync(transactionId, StaffId, StaffRole)
-            : await review.RejectAsync(transactionId, StaffId, StaffRole);
+            ? await review.ApproveAsync(transactionId, StaffId, StaffRole, reason)
+            : await review.RejectAsync(transactionId, StaffId, StaffRole, reason);
 
         TempData["Message"] = error ?? (approve ? "Transfer approved." : "Transfer rejected. The sender was refunded.");
+        if (error is not null)
+        {
+            KeepText("Reason", reason);
+            return RedirectToAction("Decision", new { id = transactionId });   // nothing happened: stay here
+        }
         if (nextId is null) return RedirectToAction("Held");
 
-        // sent from the Decision page while more are waiting: open the next one, or stay here if nothing happened
-        if (error is null) TempData["Message"] += " This is the next one on hold.";
-        return RedirectToAction("Decision", new { id = error is null ? nextId : transactionId });
+        TempData["Message"] += " This is the next one on hold.";
+        return RedirectToAction("Decision", new { id = nextId });
+    }
+
+    // refused: show what they typed again. A text that is too long does not fit in the cookie behind TempData.
+    private void KeepText(string key, string? text)
+    {
+        if (CaseNote.Clean(text) is string kept) TempData[key] = kept;
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddNote(long transactionId, string? text, IFormFile? file)
+    {
+        string? error;
+        if (file?.Length > CaseService.MaxFileBytes) error = CaseService.BadFile;   // before reading it into memory
+        else
+        {
+            using var memory = new MemoryStream();
+            if (file is not null) await file.CopyToAsync(memory);
+            error = await cases.AddNoteAsync(transactionId, StaffId, text, file?.FileName, file is null ? null : memory.ToArray());
+        }
+        if (error is not null) KeepText("NoteText", text);
+        TempData["Message"] = error ?? "Note added.";
+        return RedirectToAction("Investigation", new { id = transactionId });
+    }
+
+    // with a file name it always downloads, so it can never run as a page of this site
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> CaseFile(long id)
+    {
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return await cases.GetFileAsync(id) is { } f ? File(f.Content, f.ContentType, f.FileName) : NotFound();
     }
 
     public Task<IActionResult> Investigation(long? id) => Case(id);

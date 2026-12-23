@@ -1,4 +1,4 @@
-Status: accepted (2026-11-30), not built yet
+Status: accepted (2026-11-30), built 2026-12-23
 
 ## Problem
 Customers need a way to put cash in and take it out. A "Deposit" button for customers would create money from nothing.
@@ -11,4 +11,4 @@ Deposits and withdrawals are done by staff only (agent or manager) on a cash des
 - Copying the old BankManagement code: it had no owner check and a race condition on the balance.
 
 ## Result
-Built after piece 1, with its own plan.
+Built on `/admin/cashdesk` (`CashDeskService`). The `AuditLog` row points to the account, and its details start with the transaction reference. Cash has no fraud score and no transfer limit, because staff are present.

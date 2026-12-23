@@ -67,7 +67,7 @@ public class ConfirmationTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.Null(await StaffRow(small));
 
         await using (var db = fixture.NewContext())
-            Assert.Null(await new FraudReviewService(db).RejectAsync(id, stranger, "Admin"));
+            Assert.Null(await new FraudReviewService(db).RejectAsync(id, stranger, "Admin", "Checked"));
         Assert.NotNull(await Answer(owner, id, recognized: true));   // staff already decided
         Assert.Null((await StaffRow(id))!.Response);
     }

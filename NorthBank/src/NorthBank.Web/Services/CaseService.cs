@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NorthBank.Web.Data;
 using NorthBank.Web.DTOs;
+using NorthBank.Web.Models;
 
 namespace NorthBank.Web.Services;
 
@@ -53,5 +54,57 @@ public class CaseService(NorthBankDbContext db) : ICaseService
             .Where(a => a.AlertId == caseId && a.Status == "Pending" && a.AssignedTo != null && (isManager || a.AssignedTo == staffUserId))
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.AssignedTo, (int?)null));
         return released == 1 ? null : "This case is closed, or it is not yours to release.";
+    }
+
+    public const int MaxFileBytes = 5 * 1024 * 1024;
+    public const string BadFile = "Choose a PNG, JPG or PDF file of up to 5 MB.";
+
+    private Task<long?> CaseOfAsync(long transactionId) =>
+        db.FraudAlerts.Where(a => a.TransactionId == transactionId).Select(a => (long?)a.AlertId).SingleOrDefaultAsync();
+
+    public async Task<List<CaseNoteDto>?> GetNotesAsync(long transactionId)
+    {
+        if (await CaseOfAsync(transactionId) is not long caseId) return null;
+        return await (from n in db.CaseNotes
+                      where n.AlertId == caseId
+                      join u in db.Users on n.UserId equals u.UserId
+                      orderby n.CaseNoteId descending
+                      select new CaseNoteDto(n.CaseNoteId, n.CreatedAt, u.FullName, n.Text, n.IsDecision,
+                          n.File == null ? null : n.File.FileName)).ToListAsync();
+    }
+
+    public async Task<string?> AddNoteAsync(long transactionId, int staffUserId, string? text, string? fileName = null, byte[]? file = null)
+    {
+        if (CaseNote.Clean(text) is not string note) return "Write a note of up to 1,000 characters.";
+        CaseFile? saved = null;
+        if (file is not null)
+        {
+            if (file.Length > MaxFileBytes || TypeOf(file) is not var (contentType, extension)) return BadFile;
+            saved = new CaseFile { FileName = SafeName(fileName, extension), ContentType = contentType, Content = file };
+        }
+        if (await CaseOfAsync(transactionId) is not long caseId) return "This transfer was never on hold, so it has no case.";
+
+        db.CaseNotes.Add(new CaseNote { AlertId = caseId, UserId = staffUserId, Text = note, CreatedAt = DateTime.UtcNow, File = saved });
+        await db.SaveChangesAsync();   // the note and its file together
+        return null;
+    }
+
+    public Task<CaseFileDto?> GetFileAsync(long noteId) =>
+        db.CaseFiles.Where(f => f.CaseNoteId == noteId)
+            .Select(f => new CaseFileDto(f.FileName, f.ContentType, f.Content)).SingleOrDefaultAsync();
+
+    // look at the first bytes: the file name and type come from the browser and can lie
+    private static (string ContentType, string Extension)? TypeOf(ReadOnlySpan<byte> file) =>
+        file.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) ? ("image/png", ".png")
+        : file.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? ("image/jpeg", ".jpg")
+        : file.StartsWith("%PDF-"u8) ? ("application/pdf", ".pdf")
+        : null;
+
+    // only the last part of the path, with the ending that matches the real type: "C:\x\evil.html" becomes "evil.png"
+    private static string SafeName(string? fileName, string extension)
+    {
+        var name = Path.GetFileNameWithoutExtension((fileName ?? "").Split('/', '\\')[^1]);
+        name = new string(name.Where(c => !char.IsControl(c)).Take(100).ToArray()).Trim();
+        return (name.Length == 0 ? "file" : name) + extension;
     }
 }

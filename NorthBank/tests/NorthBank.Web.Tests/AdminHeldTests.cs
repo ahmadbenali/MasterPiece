@@ -22,8 +22,8 @@ public class AdminHeldTests
         public Task<OverviewDto> GetOverviewAsync() => Task.FromResult(new OverviewDto(new int[7], 0, 0, 0, 0, 0, 0, 0, null, null, []));
         public Task<MenuCountsDto> GetMenuCountsAsync() => Task.FromResult(new MenuCountsDto(0, 0));
         public Task<List<StreamRowDto>> GetStreamAsync(int take) => Task.FromResult(new List<StreamRowDto>());
-        public Task<string?> ApproveAsync(long id, int user, string role) { Calls.Add($"approve {id} {user} {role}"); return Task.FromResult(error); }
-        public Task<string?> RejectAsync(long id, int user, string role) { Calls.Add($"reject {id} {user} {role}"); return Task.FromResult(error); }
+        public Task<string?> ApproveAsync(long id, int user, string role, string? reason) { Calls.Add($"approve {id} {user} {role} {reason}"); return Task.FromResult(error); }
+        public Task<string?> RejectAsync(long id, int user, string role, string? reason) { Calls.Add($"reject {id} {user} {role} {reason}"); return Task.FromResult(error); }
     }
 
     private class NoTempData : ITempDataProvider
@@ -48,11 +48,11 @@ public class AdminHeldTests
     public async Task Approve_uses_the_cookie_user_and_role_and_redirects_to_Held()
     {
         var review = new FakeReview();
-        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!), "7", "Manager");
+        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!), "7", "Manager");
 
-        var result = await controller.Approve(55);
+        var result = await controller.Approve(55, "Checked");
 
-        Assert.Equal(["approve 55 7 Manager"], review.Calls);
+        Assert.Equal(["approve 55 7 Manager Checked"], review.Calls);
         Assert.Equal("Held", Assert.IsType<RedirectToActionResult>(result).ActionName);
         Assert.Contains("approved", (string)controller.TempData["Message"]!);
     }
@@ -62,9 +62,9 @@ public class AdminHeldTests
     [InlineData("Already decided.", 55L)]  // nothing happened: the same one stays open
     public async Task Decision_page_opens_the_next_held_transfer(string? error, long opens)
     {
-        var controller = WithUser(new AdminController(new FakeReview(error), null!, null!, null!, null!, null!), "7", "Manager");
+        var controller = WithUser(new AdminController(new FakeReview(error), null!, null!, null!, null!, null!, null!), "7", "Manager");
 
-        var result = Assert.IsType<RedirectToActionResult>(await controller.Approve(55, nextId: 56));
+        var result = Assert.IsType<RedirectToActionResult>(await controller.Approve(55, "Checked", nextId: 56));
 
         Assert.Equal("Decision", result.ActionName);
         Assert.Equal(opens, result.RouteValues!["id"]);
@@ -74,11 +74,11 @@ public class AdminHeldTests
     public async Task Reject_shows_the_service_error_when_nothing_happened()
     {
         var review = new FakeReview("This transfer was already decided, or it was not found.");
-        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!), "3", "Admin");
+        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!), "3", "Admin");
 
-        await controller.Reject(9);
+        await controller.Reject(9, "Checked");
 
-        Assert.Equal(["reject 9 3 Admin"], review.Calls);
+        Assert.Equal(["reject 9 3 Admin Checked"], review.Calls);
         Assert.Equal("This transfer was already decided, or it was not found.", controller.TempData["Message"]);
     }
 

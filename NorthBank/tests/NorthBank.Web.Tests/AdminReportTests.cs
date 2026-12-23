@@ -45,8 +45,8 @@ public class AdminReportTests(DbFixture fixture) : IClassFixture<DbFixture>
                 db.FraudAssessments.Add(new FraudAssessment { TransactionId = id, ModelId = 3, RiskScore = 0.4m, RiskLevel = level, AssessedAt = DateTime.UtcNow });
             await db.SaveChangesAsync();
             var review = new FraudReviewService(db);
-            Assert.Null(await review.RejectAsync(fraud, staff.CustomerId, "Admin"));
-            Assert.Null(await review.ApproveAsync(falseAlarm, staff.CustomerId, "Admin"));
+            Assert.Null(await review.RejectAsync(fraud, staff.CustomerId, "Admin", "Checked"));
+            Assert.Null(await review.ApproveAsync(falseAlarm, staff.CustomerId, "Admin", "Checked"));
             // this one was sent ten days ago
             await db.Transactions.Where(t => t.TransactionId == fraud)
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.CreatedAt, t => t.CreatedAt.AddDays(-10)));

@@ -43,14 +43,15 @@ After login every role lands on its own home page. A user who opens a page for a
 | Sign-up | Built | Creates the user, the customer and one account (Checking or Savings, chosen on the form) |
 | Customer account and balances | Built | Accounts and overview pages show real data |
 | Transfers and history | Built | Piece 1 done: transfer page with review popup, history, overview recent activity |
-| Cash desk (deposit and withdraw) | Decided | Staff only, with a reason in `AuditLog`; own plan after piece 1 |
+| Cash desk (deposit and withdraw) | Built | Staff only, with a reason in `AuditLog` (23 December 2026) |
 | Multi-LLM fraud detection | Planned | Core idea; pieces 2 to 4 |
-| Live fraud monitoring, cases, decision desk | Built | A case is the alert of a held transfer |
+| Live fraud monitoring, cases, decision desk | Built | A case is the alert of a held transfer, with staff notes, files and a reason for each decision |
 | Customer fraud confirmation | Built | Piece 5: the customer answers once, staff still decide |
 | Two-factor login (email code) | Parked | Designed and tested in a copy; build only when asked |
 | Spending insights, subscriptions | Done | Real data (decisions 010 and 011) |
 | Security center | Done | Logins and own limits (decision 013) |
 | Debit card | Done | Freeze and settings are saved (decision 014); no card payments yet |
+| Customer notifications | Done | A bell on every customer page and a list (decision 016) |
 | ATM finder | Done | Demo locations from the database, real map (decision 015) |
 
 ## 4. High-level architecture
@@ -87,7 +88,7 @@ pages       in, view out                             class per table
 | Users and roles | `Users` (role: Customer, Admin, Manager; status), `Customers`, `Staff` |
 | Money | `Accounts`: one per customer, Checking OR Savings, enforced by a unique index. `Transactions`: every balance change has a row. `Beneficiaries`: who a customer pays. |
 | Security | `LoginSessions` (every login try, used for the lock and for ending a login), `TransferLimits`, `VerificationCodes` (2FA, parked) |
-| Fraud detection | `FraudModels`, `FraudRules`, `FraudAssessments` (one row per model per transfer), `AssessmentFactors`, `FraudAlerts`, `FraudCases`, `CaseDecisions`, `CustomerConfirmations` |
+| Fraud detection | `FraudModels`, `FraudRules`, `FraudAssessments` (one row per model per transfer), `AssessmentFactors`, `FraudAlerts`, `CaseNotes`, `CaseFiles`, `CustomerConfirmations` |
 | Reports and audit | `ModelPerformance`, `Reports`, `AuditLog` |
 
 Money is `DECIMAL(18,2)` in SQL and `decimal` in C#, never `double`. Account numbers look like `NB0000000101` (NB, customer id, 01 Checking or 02 Savings).
@@ -152,7 +153,7 @@ The score adds points for behaviour, not only the amount: large amount, unusual 
 | Piece | Build | Done when |
 |---|---|---|
 | 1 | Accounts and transfers | Done (30 November 2026) |
-| — | Cash desk | Staff deposit and withdraw for a customer, with a reason in `AuditLog` |
+| — | Cash desk | Done (23 December 2026) |
 | 2 | Risk score and hold | Every transfer has a score and a level; high transfers are on hold with an alert |
 | 3 | Three LLMs | Each model writes a score, a level and its reasons for medium and high transfers |
 | 4 | Agent pages with real data | Flagged ledger, AI assessment and decision desk work end to end |
