@@ -1,0 +1,45 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Static banking interface preview with the northBank homepage design style">
+<title>Session closed — northBank showcase</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="auth-nav">
+<div class="page-wrap">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+</div>
+</header>
+<main id="main" class="session-page">
+<section class="session-box">
+<div class="success-icon">◇</div>
+<div class="eyebrow">Personal account</div>
+<h1 class="display-title">Session securely closed.</h1>
+<p class="muted">You are logged out on this device.</p>
+<a class="btn-wise btn-dark" href="/account/login">Return to sign in →</a>
+</section>
+</main>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

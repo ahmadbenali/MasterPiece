@@ -1,0 +1,156 @@
+erDiagram
+    Accounts {
+        int AccountId PK
+        int CustomerId FK
+        nvarchar(34) AccountNumber UK
+        nvarchar(34) Iban UK "NULL"
+        nvarchar(20) AccountType
+        nvarchar(60) Nickname "NULL"
+        char(3) Currency
+        decimal Balance "(18,2)"
+        decimal InterestRateApy "(5,2) NULL"
+        decimal InterestAccrued "(18,2)"
+        decimal DailyWireLimit "(18,2) NULL"
+        nvarchar(20) Status
+        datetime2 OpenedAt
+        datetime2 ClosedAt "NULL"
+    }
+    Cards {
+        int CardId PK
+        int AccountId FK
+        nvarchar(100) CardToken UK
+        char(4) Last4
+        nvarchar(20) CardType
+        nvarchar(30) CardTier "NULL"
+        nvarchar(150) HolderName
+        tinyint ExpiryMonth
+        smallint ExpiryYear
+        nvarchar(20) Status
+        bit OnlinePaymentsEnabled
+        bit ContactlessEnabled
+        decimal DailySpendingLimit "(18,2) NULL"
+        datetime2 IssuedAt
+    }
+    TransferLimits {
+        int CustomerId PK,FK
+        decimal DailyLimit "(18,2)"
+        decimal PerTransferLimit "(18,2)"
+        datetime2 UpdatedAt
+    }
+    FreezeRequests {
+        int FreezeRequestId PK
+        int CustomerId FK
+        nvarchar(10) TargetType
+        int AccountId FK "NULL"
+        int CardId FK "NULL"
+        nvarchar(500) Reason "NULL"
+        nvarchar(20) Status
+        datetime2 RequestedAt
+        int ReviewedBy FK "NULL"
+        datetime2 ReviewedAt "NULL"
+        nvarchar(500) ReviewNote "NULL"
+    }
+    Beneficiaries {
+        int BeneficiaryId PK
+        int CustomerId FK
+        nvarchar(150) FullName
+        nvarchar(150) BankName "NULL"
+        nvarchar(34) AccountOrIban
+        nvarchar(11) SwiftCode "NULL"
+        char(2) Country "NULL"
+        bit IsVerified
+        datetime2 CreatedAt
+    }
+    Transactions {
+        bigint TransactionId PK
+        nvarchar(20) TransactionRef UK
+        int AccountId FK
+        int CardId FK "NULL"
+        int BeneficiaryId FK "NULL"
+        int CounterAccountId FK "NULL"
+        bigint SessionId FK "NULL"
+        int CategoryId FK "NULL"
+        nvarchar(6) Direction
+        nvarchar(20) TransactionType
+        nvarchar(20) Rail "NULL"
+        decimal Amount "(18,2)"
+        char(3) Currency
+        decimal Fee "(18,2)"
+        nvarchar(255) Description "NULL"
+        nvarchar(150) CounterpartyName "NULL"
+        nvarchar(20) Status
+        datetime2 CreatedAt
+        datetime2 CompletedAt "NULL"
+    }
+    SpendingCategories {
+        int CategoryId PK
+        nvarchar(50) Name UK
+    }
+    Budgets {
+        int BudgetId PK
+        int CustomerId FK
+        int CategoryId FK "NULL"
+        date BudgetMonth
+        decimal Amount "(18,2)"
+        tinyint AlertAtPercent
+    }
+    Subscriptions {
+        int SubscriptionId PK
+        int CustomerId FK
+        int AccountId FK
+        int CategoryId FK "NULL"
+        nvarchar(100) ServiceName
+        decimal Amount "(18,2)"
+        nvarchar(10) BillingCycle
+        date NextPaymentDate
+        tinyint ReminderDaysBefore "NULL"
+        bit AutoPay
+        bit IsAutoDetected
+        nvarchar(20) Status
+        datetime2 CreatedAt
+    }
+    CustomerConfirmations {
+        bigint ConfirmationId PK "other module"
+    }
+    Customers {
+        int CustomerId PK "other module"
+    }
+    FraudAlerts {
+        bigint AlertId PK "other module"
+    }
+    FraudAssessments {
+        bigint AssessmentId PK "other module"
+    }
+    LoginSessions {
+        bigint SessionId PK "other module"
+    }
+    Staff {
+        int StaffId PK "other module"
+    }
+    WatchlistChecks {
+        bigint WatchlistCheckId PK "other module"
+    }
+    Customers ||--o{ Accounts : "owns"
+    Customers ||--o{ Beneficiaries : "saves"
+    Customers ||--o{ Budgets : "sets"
+    SpendingCategories |o--o{ Budgets : "limits"
+    Accounts ||--o{ Cards : "issues"
+    Transactions ||--o{ CustomerConfirmations : "needs confirmation"
+    FreezeRequests |o--o{ CustomerConfirmations : "triggers"
+    Transactions ||--o| FraudAlerts : "flagged as"
+    Transactions ||--o{ FraudAssessments : "assessed by"
+    Customers ||--o{ FreezeRequests : "requests"
+    Accounts |o--o{ FreezeRequests : "freeze target"
+    Cards |o--o{ FreezeRequests : "freeze target"
+    Staff |o--o{ FreezeRequests : "approves"
+    Customers ||--o{ Subscriptions : "subscribes"
+    Accounts ||--o{ Subscriptions : "pays"
+    SpendingCategories |o--o{ Subscriptions : "categorizes"
+    Accounts ||--o{ Transactions : "records"
+    Cards |o--o{ Transactions : "pays with"
+    Beneficiaries |o--o{ Transactions : "receives"
+    Accounts |o--o{ Transactions : "counterparty"
+    LoginSessions |o--o{ Transactions : "initiated in"
+    SpendingCategories |o--o{ Transactions : "categorizes"
+    Customers ||--o| TransferLimits : "sets"
+    Beneficiaries ||--o{ WatchlistChecks : "screened by"

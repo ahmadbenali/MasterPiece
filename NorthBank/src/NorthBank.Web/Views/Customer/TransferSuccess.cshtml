@@ -1,0 +1,94 @@
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Static banking interface preview with the northBank homepage design style">
+<title>All done. — northBank showcase</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><script src="/js/transfer.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts">Accounts</a>
+<a href="/customer/transfer" aria-current="page">Transfer</a>
+<a href="/customer/insights">Spending insights</a>
+<a href="/customer/subscriptions">Subscriptions</a>
+<a href="/customer/security">Security center</a>
+<a href="/customer/atm">ATM locator</a>
+<a href="/customer/profile">Profile</a>
+</div>
+<div class="nav-actions">
+<partial name="_Bell" />
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">All done.</h1>
+<p>Your sample transfer is complete.</p>
+<img class="user-hero-illustration" src="/assets/user-heroes/success.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+<section class="card-wise success-card">
+<div class="success-icon">✓</div>
+<h2>Transfer submitted · preview</h2>
+<p id="transferReceipt"></p>
+<div class="notice">This is a sample tracking flow. No funds have been sent.</div>
+<button type="button" class="btn-wise btn-dark" id="openTracking">Track transfer →</button>
+<a class="btn-wise btn-outline" href="/customer">Back to overview</a>
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 · Independent static showcase. Static banking design preview.</span>
+<span>All balances, identities and actions are illustrative.</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+<dialog id="transferTracking" class="preview-dialog transfer-tracking" aria-labelledby="trackingTitle">
+<div class="tracking-header"><div><small>TRANSFER TRACKING · PREVIEW</small><h2 id="trackingTitle">Transfer #NB-940294</h2></div><button type="button" class="close-dialog" id="closeTracking" aria-label="Close tracking">×</button></div>
+<p id="trackingDescription"></p>
+<ol class="transfer-timeline">
+<li class="complete"><span class="timeline-time">Step 1</span><span class="timeline-dot">✓</span><div><strong>Transfer created</strong><small>Your sample transfer details were submitted.</small></div></li>
+<li class="complete"><span class="timeline-time">Step 2</span><span class="timeline-dot">✓</span><div><strong>Details confirmed</strong><small>You reviewed the recipient and amount.</small></div></li>
+<li class="current"><span class="timeline-time">Step 3</span><span class="timeline-dot"></span><div><strong>Processing</strong><small>Illustrative stage, no bank is processing funds.</small></div></li>
+<li><span class="timeline-time">Step 4</span><span class="timeline-dot"></span><div><strong>Received by recipient</strong><small>Pending · not connected to a payment service.</small></div></li>
+</ol>
+<button type="button" class="btn-wise btn-outline" id="doneTracking">Done</button>
+</dialog>
+</body>
+</html>

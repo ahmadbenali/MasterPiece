@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Static banking interface preview with the northBank homepage design style">
+<title>Safe at every step — northBank showcase</title>
+<link rel="icon" href="../../assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/bootstrap.min.css">
+<link rel="stylesheet" href="../../css/workspace.css">
+<script src="../../js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="../../css/arrows.css"><script src="../../js/arrows.js" defer></script><script src="../../js/security-response.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="../home/home.html" aria-label="northBank home">
+<img class="workspace-logo" src="../../assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="../user/user.html">Overview</a>
+<a href="../accounts/accounts.html">Accounts</a>
+<a href="../transfer/transfer.html">Transfer</a>
+<a href="../insights/insights.html">Spending insights</a>
+<a href="../subscriptions/subscriptions.html">Subscriptions</a>
+<a href="security.html" aria-current="page">Security center</a>
+<a href="../atm/atm.html">ATM locator</a>
+<a href="../profile/profile.html">Profile</a>
+</div>
+<div class="nav-actions">
+<a class="btn-wise btn-outline nav-logout" href="../login/login.html" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Safe at every step</h1>
+<p>A clearer view of your protection and recognized devices.</p>
+<img class="user-hero-illustration" src="../../assets/user-heroes/security.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+<section class="card-wise ">
+<h2>Activity needing your attention</h2>
+<div class="risk-alert">
+<strong>Confirm an unusual transfer</strong>
+<p>A wire transfer to a new beneficiary was flagged from an unrecognized session.</p>
+<dl class="summary-list">
+<div><dt>Occurred</dt><dd><time datetime="2026-10-12T14:32:00+03:00">12 Oct 2026 · 2:32 PM (Amman, UTC+3)</time></dd></div>
+<div><dt>Transfer reference</dt><dd>TX-9024</dd></div>
+<div><dt>Amount</dt><dd>$18,450.00 USD</dd></div>
+<div><dt>Beneficiary</dt><dd>Helvetia Offshore</dd></div>
+<div><dt>Source account</dt><dd>Checking •••• 1234</dd></div>
+<div><dt>Status</dt><dd>On hold pending your review</dd></div>
+</dl>
+<p class="small-copy">Illustrative transaction details for this preview.</p>
+<div class="button-row"><button type="button" class="btn-wise btn-dark" data-security-response="yes">Yes, this was me</button><button type="button" class="btn-wise btn-danger" data-security-response="no">No! Secure my account</button></div>
+</div>
+</section>
+<section class="card-wise ">
+<h2>Recognized devices</h2>
+<div class="device-row">
+<div>
+<strong>MacBook Pro</strong>
+<small>New York · Current device</small>
+</div>
+<span class="status-badge ">Trusted</span>
+</div>
+<div class="device-row">
+<div>
+<strong>iPhone 15</strong>
+<small>Last active yesterday</small>
+</div>
+<button class="btn-wise btn-outline" data-toast="Sample device review complete. No real device settings changed.">Review</button>
+</div>
+</section>
+<section class="card-wise ">
+<h2>Primary device</h2>
+<p class="small-copy">Choose your primary device. Whenever someone logs in to your account, we will send an SMS to the phone number on file (+962 7•• ••• 412) with the device used.</p>
+<form class="security-pref-form" data-security-pref="primary-device">
+<label class="device-row"><span><strong>MacBook Pro</strong><small>New York · Current device</small></span><input type="radio" name="primaryDevice" value="MacBook Pro" checked></label>
+<label class="device-row"><span><strong>iPhone 15</strong><small>Last active yesterday</small></span><input type="radio" name="primaryDevice" value="iPhone 15"></label>
+<label class="security-pref-toggle"><input type="checkbox" name="smsAlerts" checked> Send me an SMS when a login happens from any device</label>
+<button type="submit" class="btn-wise btn-dark">Save primary device</button>
+</form>
+</section>
+<section class="card-wise ">
+<h2>Transfer limit</h2>
+<p class="small-copy">Set the maximum amount you can send in a single day. Transfers above this limit will be blocked.</p>
+<form class="security-pref-form" data-security-pref="transfer-limit">
+<label class="security-pref-field">Daily transfer limit (USD)<input type="number" name="dailyLimit" min="100" max="50000" step="100" value="5000" required></label>
+<label class="security-pref-field">Per-transfer limit (USD)<input type="number" name="perTransfer" min="50" max="50000" step="50" value="2000" required></label>
+<button type="submit" class="btn-wise btn-dark">Save limits</button>
+</form>
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 · Independent static showcase. Static banking design preview.</span>
+<span>All balances, identities and actions are illustrative.</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

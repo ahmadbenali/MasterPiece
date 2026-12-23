@@ -1,0 +1,30 @@
+<!doctype html>
+<body style="font:13px system-ui;margin:16px">
+<b>northBank prototype import</b>
+<p>Select all PNGs from the <code>Mockups</code> folder.</p>
+<input id="f" type="file" accept="image/png" multiple>
+<p id="s">Waiting for files…</p>
+<script>
+const MAXH = 4000;
+let pending = null;
+window.onmessage = (e) => { const m = e.data.pluginMessage; if (m?.type === 'ack' && pending) pending(); if (m?.type === 'progress') document.getElementById('s').textContent = 'Wiring links… ' + m.wired + '/566'; };
+const load = (file) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = URL.createObjectURL(file); });
+const toBytes = (c) => new Promise((res) => c.toBlob((b) => b.arrayBuffer().then((a) => res([...new Uint8Array(a)])), 'image/png'));
+document.getElementById('f').onchange = async (e) => {
+  const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name));
+  for (let n = 0; n < files.length; n++) {
+    document.getElementById('s').textContent = `Importing ${n + 1}/${files.length}: ${files[n].name}`;
+    const img = await load(files[n]);
+    const slices = [];
+    for (let y = 0; y < img.height; y += MAXH) {
+      const h = Math.min(MAXH, img.height - y);
+      const c = document.createElement('canvas'); c.width = img.width; c.height = h;
+      c.getContext('2d').drawImage(img, 0, y, img.width, h, 0, 0, img.width, h);
+      slices.push({ y, h, bytes: await toBytes(c) });
+    }
+    await new Promise((r) => { pending = r; parent.postMessage({ pluginMessage: { type: 'frame', name: files[n].name.replace(/\.png$/, ''), w: img.width, h: img.height, slices } }, '*'); });
+  }
+  document.getElementById('s').textContent = 'Wiring links…';
+  parent.postMessage({ pluginMessage: { type: 'done' } }, '*');
+};
+</script>

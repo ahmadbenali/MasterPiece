@@ -1,0 +1,158 @@
+@model NorthBank.Web.DTOs.SubscriptionsPageDto
+@{
+    Layout = null;
+    // the picture on a plan's card; a new plan gets the "repeat" arrows
+    string Icon(string name) => name switch
+    {
+        "Cloud Storage" => "M7 18.5a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18 11a3.8 3.8 0 0 1-.5 7.5z",
+        "Fitness Studio" => "M8 12h8M8 7v10M16 7v10M5 9v6M19 9v6M3 11v2M21 11v2",
+        "Streaming Plus" => "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM10 9v6l5-3z",
+        _ => "M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4",
+    };
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="northBank subscriptions">
+<title>Subscriptions — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<script src="/js/subscriptions.js" defer></script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts">Accounts</a>
+<a href="/customer/transfer">Transfer</a>
+<a href="/customer/insights">Spending insights</a>
+<a href="/customer/subscriptions" aria-current="page">Subscriptions</a>
+<a href="/customer/security">Security center</a>
+<a href="/customer/atm">ATM locator</a>
+<a href="/customer/profile">Profile</a>
+</div>
+<div class="nav-actions">
+<partial name="_Bell" />
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Subscriptions</h1>
+<p>Keep recurring payments in sight.</p>
+<img class="user-hero-illustration" src="/assets/user-heroes/subscriptions.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+@if (TempData["Subscriptions"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
+<section class="card-wise">
+<h2>Your subscriptions</h2>
+@if (Model.Mine.Count == 0)
+{
+<p>You have no subscriptions yet.</p>
+}
+else
+{
+<div class="table-scroll">
+<table class="wise-table">
+<thead>
+<tr><th scope="col">Service</th><th scope="col">Next payment</th><th scope="col">Amount</th><th scope="col">Last payment</th><th scope="col">Status</th><th scope="col">Payments</th><th scope="col">Action</th></tr>
+</thead>
+<tbody>
+@foreach (var s in Model.Mine)
+{
+var active = s.Status == "Active";
+<tr>
+<td>@s.Name</td>
+<td>@(active ? s.NextPaymentDate.ToString("d MMM yyyy") : "—")</td>
+<td>@s.Amount.ToString("C") / month</td>
+<td class="subscription-result">@(s.LastResult ?? "None yet")</td>
+<td><span class="status-badge @(active ? "" : "warn")">@s.Status</span></td>
+<td>
+<form method="post" asp-action="SetSubscriptionActive" data-title="@(active ? "Pause" : "Turn on") @s.Name?" data-confirm="@(active ? "Pause" : "Turn on")" data-text="@(active ? "Nothing is paid while it is paused." : "Dates that passed while it was paused are not charged.")">
+<input type="hidden" name="subscriptionId" value="@s.SubscriptionId">
+<input type="hidden" name="active" value="@(active ? "false" : "true")">
+<button type="submit" class="subscription-switch" role="switch" aria-checked="@(active ? "true" : "false")" aria-label="@s.Name automatic payments"><span aria-hidden="true"></span></button>
+</form>
+</td>
+<td>
+<form method="post" asp-action="CancelSubscription" data-title="Cancel @s.Name?" data-confirm="Cancel subscription" data-text="No more payments are made. You can subscribe again later.">
+<input type="hidden" name="subscriptionId" value="@s.SubscriptionId">
+<button type="submit" class="btn-wise btn-outline">Cancel</button>
+</form>
+</td>
+</tr>
+}
+</tbody>
+</table>
+</div>
+}
+</section>
+@if (Model.Available.Count > 0)
+{
+<section class="card-wise">
+<h2>Add a subscription</h2>
+<p>The amount is sent from your account every month, starting on the date you choose. Dates are UTC.</p>
+<div class="plan-grid">
+@foreach (var p in Model.Available)
+{
+<form method="post" asp-action="Subscribe" class="plan-card" data-title="Subscribe to @p.Name?" data-confirm="Subscribe" data-text="@p.Amount.ToString("C") is taken from your account every month until you pause or cancel.">
+<input type="hidden" name="planId" value="@p.PlanId">
+<span class="plan-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="@Icon(p.Name)"/></svg></span>
+<h3>@p.Name</h3>
+<p class="plan-price"><strong>@p.Amount.ToString("C")</strong> / month</p>
+<label class="field">First payment<input type="date" name="firstPayment" required value="@Model.Today.ToString("yyyy-MM-dd")" min="@Model.Today.ToString("yyyy-MM-dd")" max="@Model.Today.AddYears(1).ToString("yyyy-MM-dd")"></label>
+<button type="submit" class="btn-wise btn-dark">Subscribe</button>
+</form>
+}
+</div>
+</section>
+}
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank · Demo companies, no real money</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+<dialog id="subscriptionDialog" class="preview-dialog subscription-dialog" aria-labelledby="subscriptionTitle" aria-describedby="subscriptionDescription">
+<h2 id="subscriptionTitle">Change subscription?</h2>
+<p id="subscriptionDescription"></p>
+<form method="dialog" class="subscription-dialog-actions">
+<button type="submit" value="cancel" class="btn-wise btn-outline" autofocus>Go back</button>
+<button type="submit" value="confirm" class="btn-wise btn-dark" id="confirmSubscription">Confirm</button>
+</form>
+</dialog>
+</body>
+</html>

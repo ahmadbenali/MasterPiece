@@ -1,0 +1,45 @@
+#the list of containers
+services:
+#the name of our container. You can choose it
+  db:
+  #which package to download. 2022-latest is the version
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    #settings we give to SQL Server when it starts
+    environment:
+      #"I accept Microsoft's license"
+      ACCEPT_EULA: "Y"
+      #the free edition for development
+      MSSQL_PID: "Developer"
+      #password of sa, the main admin user
+      #take the value from .env. If it is missing, stop and show the message
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?set SA_PASSWORD in .env}
+    #opens a door into the container
+    ports:
+      - "127.0.0.1:14333:1433"
+    #where data is saved
+    volumes:
+      - sqldata:/var/opt/mssql
+    #a test to know if the database is ready
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      retries: 12
+  #start the app and database together
+  web:
+    #build the image from the Dockerfile here
+    build: .
+    environment:
+      #Development mode, so the test users are created
+      ASPNETCORE_ENVIRONMENT: Development
+      #overrides appsettings.json. __ means "inside"
+      #containers find each other by service name. Inside one, localhost means itself
+      ConnectionStrings__NorthBank: "Server=db,1433;Database=NorthBank;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true"
+    ports:
+      - "127.0.0.1:8080:8080"
+    #start the app only when the database is healthy
+    depends_on:
+      db:
+        condition: service_healthy
+#create the sqldata storage
+volumes:
+  sqldata:

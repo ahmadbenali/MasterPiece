@@ -1,0 +1,175 @@
+@model NorthBank.Web.DTOs.TransferPageDto
+@{
+    Layout = null;
+    var account = Model.Account;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Static banking interface preview with the northBank homepage design style">
+<title>Move money — northBank showcase</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><script src="/js/transfer.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts">Accounts</a>
+<a href="/customer/transfer" aria-current="page">Transfer</a>
+<a href="/customer/insights">Spending insights</a>
+<a href="/customer/subscriptions">Subscriptions</a>
+<a href="/customer/security">Security center</a>
+<a href="/customer/atm">ATM locator</a>
+<a href="/customer/profile">Profile</a>
+</div>
+<div class="nav-actions">
+<partial name="_Bell" />
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Move money</h1>
+<p>Send money and review your transaction history, all in one place.</p>
+<a class="text-link" href="#history">View history ↓</a>
+<img class="user-hero-illustration" src="/assets/user-heroes/transfer.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+<partial name="_ConfirmNotice" />
+<div class="transfer-layout">
+<section class="card-wise form-card">
+<h2>Transfer details</h2>
+<form id="transferForm" method="post" asp-action="Transfer">
+<input type="hidden" name="reference" value="@Model.Form.Reference">
+<div class="transfer-fields">
+<div class="field"><label for="sourceAccount">From account</label><input id="sourceAccount" name="source" readonly value="@account?.AccountType @account?.AccountNumber · @account?.Balance.ToString("C")"></div>
+<div class="field"><label for="recipientName">Recipient full name</label><input id="recipientName" name="recipient" autocomplete="off" required maxlength="100" value="@Model.Form.Recipient"></div>
+<div class="field"><label for="recipientBank">Recipient bank</label><input id="recipientBank" name="bank" required maxlength="100" placeholder="Bank name" value="@Model.Form.Bank"></div>
+<div class="field"><label for="destinationAccount">Recipient account / IBAN</label><input id="destinationAccount" name="destination" required minlength="6" maxlength="34" placeholder="Account number or IBAN" aria-describedby="destinationHint" value="@Model.Form.Destination"><small id="destinationHint">For a NorthBank account, write NorthBank as the bank.</small></div>
+<div class="field"><label for="transferAmount">Amount (USD)</label><input id="transferAmount" name="amount" type="number" min="0.01" max="@account?.Balance" step="0.01" required value="@(Model.Form.Amount > 0 ? Model.Form.Amount.ToString("0.00") : "")"></div>
+<div class="field"><label for="transferCategory">What is this for?</label><select id="transferCategory" name="categoryId" required data-last="@System.Text.Json.JsonSerializer.Serialize(Model.LastCategories)">
+<option value="">Choose a category</option>
+@foreach (var c in Model.Categories)
+{
+<option value="@c.CategoryId" selected="@(c.CategoryId == Model.Form.CategoryId)">@c.Name</option>
+}
+</select></div>
+</div>
+<div class="notice">$0.00 fee · USD only · daily limit @account?.DailyWireLimit?.ToString("C")@(account?.PerTransferLimit is decimal one ? $" · {one:C} for one transfer" : "")</div>
+<button class="btn-wise btn-dark" type="submit">Review transfer →</button>
+</form>
+</section>
+
+</div>
+<section class="card-wise transfer-history" id="history" aria-labelledby="historyHeading">
+<h2 id="historyHeading">History</h2>
+<div class="table-toolbar">
+<input class="search-input" data-search placeholder="Search history" aria-label="Search history">
+</div>
+<div class="table-scroll">
+<table class="wise-table">
+<thead>
+<tr>
+<th scope="col">Date</th>
+<th scope="col">Description</th>
+<th scope="col">Account</th>
+<th scope="col">Amount</th>
+<th scope="col">Status</th>
+</tr>
+</thead>
+<tbody>
+@foreach (var item in Model.History)
+{
+<tr>
+<td>@item.CreatedAt.ToString("d MMM yyyy")</td>
+<td>@item.Description</td>
+<td>@account?.AccountNumber</td>
+<td>@(item.Direction == "Debit" ? "−" : "+")@item.Amount.ToString("C")</td>
+<td>
+<span class="status-badge ">@item.Status</span>
+</td>
+</tr>
+}
+@if (Model.History.Count == 0)
+{
+<tr><td colspan="5">No transactions yet.</td></tr>
+}
+</tbody>
+</table>
+</div>
+<a class="text-link" href="/customer/history">View full history →</a>
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 · Independent static showcase. Static banking design preview.</span>
+<span>All balances, identities and actions are illustrative.</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+<dialog id="transferReviewPopup" class="preview-dialog transfer-review-popup" aria-labelledby="transferReviewTitle">
+<div id="transferReviewContent">
+<div class="tracking-header"><h2 id="transferReviewTitle">Review your transfer</h2><button type="button" class="close-dialog" id="closeTransferReview" aria-label="Close transfer review">×</button></div>
+<ol class="transfer-horizontal-timeline" aria-label="Transfer progress">
+<li class="complete"><span>✓</span><strong>Details</strong></li>
+<li class="current" aria-current="step"><span>2</span><strong>Review</strong></li>
+</ol>
+<dl class="summary-list" id="popupTransferSummary"></dl>
+<div class="notice">Check the details. The money leaves your account when you confirm.</div>
+<div class="button-row"><button type="button" class="btn-wise btn-dark" id="confirmTransferSend">Confirm &amp; send →</button><button type="button" class="btn-wise btn-outline" id="editTransferDetails">Edit details</button></div>
+<p id="transferReviewError" role="alert"></p>
+</div>
+</dialog>
+@if (TempData["Message"] is string sentMessage)
+{
+<dialog id="transferSuccessPopup" class="preview-dialog transfer-error-popup transfer-success-popup" aria-labelledby="transferSuccessTitle" aria-describedby="transferSuccessText">
+<div class="transfer-error-icon" aria-hidden="true"><svg viewBox="0 0 52 52" width="44" height="44" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle class="anim-circle" cx="26" cy="26" r="22" pathLength="1"/><path class="anim-mark" d="M15 27l8 8 14-16" pathLength="1"/></svg></div>
+<h2 id="transferSuccessTitle">@(TempData["Title"] as string ?? "Transfer sent")</h2>
+<p id="transferSuccessText">@sentMessage</p>
+<small>It will appear in your recent activity.</small>
+<button type="button" class="btn-wise btn-dark" id="closeTransferSuccess" autofocus>Done</button>
+</dialog>
+}
+@if (ViewBag.Error is string transferError)
+{
+<dialog id="transferErrorPopup" class="preview-dialog transfer-error-popup" aria-labelledby="transferErrorTitle" aria-describedby="transferErrorText">
+<div class="transfer-error-icon" aria-hidden="true"><svg viewBox="0 0 52 52" width="44" height="44" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><circle class="anim-circle" cx="26" cy="26" r="22" pathLength="1"/><path class="anim-mark" d="M18 18l16 16M34 18L18 34" pathLength="1"/></svg></div>
+<h2 id="transferErrorTitle">Transfer not sent</h2>
+<p id="transferErrorText">@transferError</p>
+<small>Your money is safe. Nothing was taken from your account.</small>
+<button type="button" class="btn-wise btn-dark" id="closeTransferError" autofocus>Try again</button>
+</dialog>
+}
+</body>
+</html>

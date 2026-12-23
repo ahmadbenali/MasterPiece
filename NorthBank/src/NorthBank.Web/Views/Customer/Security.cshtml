@@ -1,0 +1,145 @@
+@model NorthBank.Web.DTOs.SecurityPageDto
+@{
+    Layout = null;
+    static string When(DateTime time) => time.ToString("d MMM yyyy, HH:mm");
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="northBank security">
+<title>Safe at every step — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts">Accounts</a>
+<a href="/customer/transfer">Transfer</a>
+<a href="/customer/insights">Spending insights</a>
+<a href="/customer/subscriptions">Subscriptions</a>
+<a href="/customer/security" aria-current="page">Security center</a>
+<a href="/customer/atm">ATM locator</a>
+<a href="/customer/profile">Profile</a>
+</div>
+<div class="nav-actions">
+<partial name="_Bell" />
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Safe at every step</h1>
+<p>See where you are logged in and limit what can leave your account.</p>
+<img class="user-hero-illustration" src="/assets/user-heroes/security.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+@if (TempData["Security"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
+<section class="card-wise ">
+<h2>Activity needing your attention</h2>
+<partial name="_ConfirmNotice" />
+<p>When we pause a transfer, you can tell us here if you made it.</p>
+<a class="text-link" href="/customer/fraudconfirmation">View transfers to confirm →</a>
+</section>
+<section class="card-wise">
+<h2>Where you are logged in</h2>
+@foreach (var d in Model.Active)
+{
+<div class="device-row">
+<div>
+<strong>@(d.DeviceName ?? "Unknown device")</strong>
+<small>Logged in @When(d.StartedAt) · last active @When(d.LastSeenAt)</small>
+</div>
+@if (d.IsCurrent)
+{
+<span class="status-badge">This device</span>
+}
+else
+{
+<form method="post" asp-action="EndLogin">
+<input type="hidden" name="sessionId" value="@d.SessionId">
+<button type="submit" class="btn-wise btn-outline" aria-label="Log out @(d.DeviceName ?? "unknown device"), logged in @When(d.StartedAt)">Log out</button>
+</form>
+}
+</div>
+}
+@if (Model.Active.Count > 1)
+{
+<form method="post" asp-action="EndLogin"><button type="submit" class="btn-wise btn-dark">Log out all other devices</button></form>
+}
+<p class="small-copy">If you do not know a device, log it out and <a href="/customer/profile">change your password</a>. Times are UTC.</p>
+</section>
+<section class="card-wise">
+<h2>Recent logins</h2>
+<div class="table-scroll">
+<table class="wise-table">
+<thead><tr><th scope="col">Time (UTC)</th><th scope="col">Device</th><th scope="col">Result</th></tr></thead>
+<tbody>
+@foreach (var l in Model.Recent)
+{
+<tr><td>@When(l.At)</td><td>@(l.DeviceName ?? "Unknown device")</td><td><span class="status-badge @(l.IsSuccessful ? "" : "warn")">@(l.IsSuccessful ? "Logged in" : "Wrong password")</span></td></tr>
+}
+</tbody>
+</table>
+</div>
+</section>
+<section class="card-wise">
+<h2>Transfer limits</h2>
+@if (Model.BankLimit < 1)
+{
+<p>The bank did not set a daily limit for your account yet.</p>
+}
+else
+{
+<p class="small-copy">The bank lets you send up to @Model.BankLimit.ToString("C") a day. You can choose lower limits. They also apply to subscriptions.</p>
+<form class="security-pref-form" method="post" asp-action="SetLimits">
+<label class="security-pref-field">Daily limit (USD)<input type="number" name="dailyLimit" min="1" max="@Model.BankLimit.ToString("0.00")" step="0.01" value="@Model.DailyLimit.ToString("0.00")" required></label>
+<label class="security-pref-field">Limit for one transfer (USD)<input type="number" name="perTransferLimit" min="1" max="@Model.BankLimit.ToString("0.00")" step="0.01" value="@Model.PerTransferLimit.ToString("0.00")" required></label>
+<label class="security-pref-field">Current password<input type="password" name="currentPassword" required autocomplete="current-password"></label>
+<button type="submit" class="btn-wise btn-dark">Save limits</button>
+</form>
+}
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

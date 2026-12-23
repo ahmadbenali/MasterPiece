@@ -1,0 +1,138 @@
+@model NorthBank.Web.DTOs.ReportDto
+@inject NorthBank.Web.Services.IFraudReviewService Review
+@{
+    Layout = null;
+    var menu = await Review.GetMenuCountsAsync();
+
+    string Share(int part, int whole) => whole == 0 ? "0%" : (100.0 * part / whole).ToString("0.#") + "%";
+    var decided = Model.Fraud + Model.FalseAlarms;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="northBank fraud reports">
+<title>Reports & audit — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-shell.js" defer></script></head>
+<body class="admin-dashboard admin-workspace-page">
+<a class="skip-link" href="#main">Skip to content</a>
+<aside class="admin-sidebar">
+<a class="admin-brand" href="/"><img src="/assets/northbank-favicon.svg" alt=""><span>northBank<span class="brand-caption">OPERATIONS</span></span></a>
+<button class="admin-mobile-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+<nav class="admin-navigation" id="workspaceLinks" aria-label="Admin navigation">
+<p class="nav-section-label">WORKSPACE</p>
+<a href="/admin"><span aria-hidden="true">▦</span> Overview</a>
+<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>@menu.Stream</small></a>
+<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
+<a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
+<a href="/admin/cashdesk"><span aria-hidden="true">$</span> Cash desk</a>
+<a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
+<a href="/admin/reports" aria-current="page"><span aria-hidden="true">▥</span> Reports</a>
+<p class="nav-section-label">INTELLIGENCE</p>
+<a href="/admin/investigation"><span aria-hidden="true">◎</span> Investigation</a>
+<a href="/admin/assessment"><span aria-hidden="true">✧</span> AI assessment</a>
+<a href="/admin/decision"><span aria-hidden="true">⑂</span> Decision desk</a>
+<a href="/admin/confirmations"><span aria-hidden="true">◎</span> Customer confirmations</a>
+<a href="/admin/rules"><span aria-hidden="true">◎</span> Fraud rules</a>
+<p class="nav-section-label">SETTINGS</p>
+<a href="/admin/credentials"><span aria-hidden="true">⚙</span> Staff credentials</a>
+<a href="/admin/management"><span aria-hidden="true">⚙</span> Customers &amp; accounts</a>
+<a href="/admin/settings"><span aria-hidden="true">⚙</span> Agent settings</a>
+<a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
+</nav>
+</aside>
+<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Reports & audit</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="@menu.Flagged flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">@User.Initials()</a></div></header>
+<section class="page-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Fraud operations · Agent workspace</div>
+</div>
+<h1 class="display-title">Reports & audit</h1>
+<p>Counted from every scored transfer and staff decision. Times are UTC.</p>
+</div>
+</section>
+<div class="page-wrap content-area">
+<section class="card-wise">
+<h2>Fraud results</h2>
+<p>Staff decide what a held transfer was: Reject means fraud, Approve means a false alarm.</p>
+<div class="grid-three">
+<article class="stat-card"><span>Flagged transfers</span><strong>@Model.Flagged</strong><small>@Share(Model.Flagged, Model.Scored) of @Model.Scored scored transfers</small></article>
+<article class="stat-card"><span>Rejected as fraud</span><strong>@Model.Fraud</strong><small>@Share(Model.Fraud, decided) of @decided decided transfers</small></article>
+<article class="stat-card"><span>False alarms</span><strong>@Model.FalseAlarms</strong><small>@Model.Waiting still waiting for a decision</small></article>
+</div>
+<h3>Last 4 weeks</h3>
+<div class="table-scroll"><table class="wise-table">
+<thead><tr><th scope="col">Transfers sent</th><th scope="col">Flagged</th><th scope="col">Rejected as fraud</th><th scope="col">False alarms</th></tr></thead>
+<tbody>
+@foreach (var w in Model.Weeks)
+{
+<tr><td>@w.From.ToString("d MMM") – @w.To.ToString("d MMM")</td><td>@w.Flagged</td><td>@w.Fraud</td><td>@w.FalseAlarms</td></tr>
+}
+</tbody></table></div>
+<h3>Rules and AI models</h3>
+<p>Agreed with staff: said Medium or higher and staff rejected, or said Low and staff approved.</p>
+<div class="table-scroll"><table class="wise-table">
+<thead><tr><th scope="col">Model</th><th scope="col">Transfers scored</th><th scope="col">Medium or higher</th><th scope="col">Agreed with staff</th></tr></thead>
+<tbody>
+@foreach (var m in Model.Models)
+{
+<tr><td>@m.Name</td><td>@m.Scored</td><td>@m.Flagged</td><td>@(m.Decided == 0 ? "No decisions yet" : $"{m.Agreed} of {m.Decided} ({Share(m.Agreed, m.Decided)})")</td></tr>
+}
+</tbody></table></div>
+</section>
+<section class="card-wise">
+<h2>Download</h2>
+<p>All @Model.Flagged flagged transfers with their score, reasons and status, for Excel.</p>
+<a class="btn-wise btn-outline" href="/admin/flaggedcsv" download>Flagged transfers CSV ↓</a>
+</section>
+<section class="card-wise">
+<h2>Latest staff actions</h2>
+@if (Model.Actions.Count == 0)
+{
+<p>No staff actions yet.</p>
+}
+else
+{
+<div class="table-scroll"><table class="wise-table">
+<thead><tr><th scope="col">Time (UTC)</th><th scope="col">Staff</th><th scope="col">Action</th><th scope="col">On</th></tr></thead>
+<tbody>
+@foreach (var l in Model.Actions)
+{
+<tr><td>@l.At.ToString("d MMM HH:mm")</td><td>@l.Staff</td><td>@l.Action</td><td>
+@if (l.EntityType == "Transaction")
+{
+<a href="/admin/investigation/@l.EntityId">Transfer @l.EntityId</a>
+}
+else
+{
+<span>@(l.EntityType == "User" ? "Customer" : l.EntityType) @l.EntityId</span>
+}
+</td></tr>
+}
+</tbody></table></div>
+}
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank · Operations workspace</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

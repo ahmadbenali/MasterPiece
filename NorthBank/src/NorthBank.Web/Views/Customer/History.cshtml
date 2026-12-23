@@ -1,0 +1,154 @@
+@model NorthBank.Web.DTOs.HistoryPageDto
+@{
+    Layout = null;
+    var filter = Model.Filter;
+    var filtered = filter.Direction is "in" or "out" || !string.IsNullOrWhiteSpace(filter.Search);
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="northBank transaction history">
+<title>History — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts">Accounts</a>
+<a href="/customer/transfer">Transfer</a>
+<a href="/customer/insights">Spending insights</a>
+<a href="/customer/subscriptions">Subscriptions</a>
+<a href="/customer/security">Security center</a>
+<a href="/customer/atm">ATM locator</a>
+<a href="/customer/profile">Profile</a>
+</div>
+<div class="nav-actions">
+<partial name="_Bell" />
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Your activity</h1>
+<p>Every transaction on @Model.Account?.AccountType account @Model.Account?.AccountNumber, newest first. Times are UTC.</p>
+</div>
+</section>
+<div class="page-wrap content-area">
+@if (TempData["History"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
+<section class="card-wise">
+<h2>Transactions</h2>
+<form method="get" action="/customer/history">
+<div class="grid-equal">
+<div class="field"><label for="historySearch">Search</label><input id="historySearch" name="search" type="search" maxlength="100" placeholder="Name or reference (TX-…)" value="@filter.Search"></div>
+<div class="field"><label for="historyDirection">Show</label><select id="historyDirection" name="direction">
+<option value="">All</option>
+<option value="in" selected="@(filter.Direction == "in")">Money in</option>
+<option value="out" selected="@(filter.Direction == "out")">Money out</option>
+</select></div>
+</div>
+<div class="button-row" style="margin-top:0">
+<button type="submit" class="btn-wise btn-dark">Search</button>
+@if (filtered)
+{
+<a class="btn-wise btn-outline" href="/customer/history">Clear</a>
+}
+</div>
+</form>
+<p class="small-copy mt-3" role="status">@Model.Total @(Model.Total == 1 ? "transaction" : "transactions")@(filtered ? " found" : "")</p>
+<div class="table-scroll">
+<table class="wise-table">
+<thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Category</th></tr></thead>
+<tbody>
+@foreach (var item in Model.Items)
+{
+<tr>
+<td>@item.CreatedAt.ToString("d MMM yyyy HH:mm")</td>
+<td>@item.Description</td>
+<td>@(item.Direction == "Debit" ? "−" : "+")@item.Amount.ToString("C")</td>
+<td><span class="status-badge">@item.Status</span></td>
+<td>
+@if (item.Direction == "Debit")
+{
+<form method="post" asp-action="SetCategory" class="category-form">
+<input type="hidden" name="transactionId" value="@item.TransactionId">
+<input type="hidden" name="direction" value="@filter.Direction">
+<input type="hidden" name="search" value="@filter.Search">
+<input type="hidden" name="pageNumber" value="@Model.PageNumber">
+<select name="categoryId" aria-label="Category of @item.Description, @item.Amount.ToString("C")">
+<option value="">Not sorted</option>
+@foreach (var c in Model.Categories)
+{
+<option value="@c.CategoryId" selected="@(c.CategoryId == item.CategoryId)">@c.Name</option>
+}
+</select>
+<button type="submit" class="btn-wise btn-outline">Save</button>
+</form>
+}
+</td>
+</tr>
+}
+@if (Model.Items.Count == 0)
+{
+<tr><td colspan="5">@(filtered ? "No transactions match your search." : "No transactions yet.")</td></tr>
+}
+</tbody>
+</table>
+</div>
+@if (Model.PageCount > 1)
+{
+<nav class="button-row" aria-label="History pages">
+@if (Model.PageNumber > 1)
+{
+<a class="btn-wise btn-outline" href="@Url.Action("History", new { filter.Direction, filter.Search, PageNumber = Model.PageNumber - 1 })">Newer</a>
+}
+<span class="small-copy" style="align-self:center">Page @Model.PageNumber of @Model.PageCount</span>
+@if (Model.PageNumber < Model.PageCount)
+{
+<a class="btn-wise btn-outline" href="@Url.Action("History", new { filter.Direction, filter.Search, PageNumber = Model.PageNumber + 1 })">Older</a>
+}
+</nav>
+}
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

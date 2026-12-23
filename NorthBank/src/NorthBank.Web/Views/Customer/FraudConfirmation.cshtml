@@ -1,0 +1,104 @@
+@model List<NorthBank.Web.DTOs.PendingConfirmationDto>
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Confirm your held transfers">
+<title>Was this you? — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts">Accounts</a>
+<a href="/customer/transfer">Transfer</a>
+<a href="/customer/insights">Spending insights</a>
+<a href="/customer/subscriptions">Subscriptions</a>
+<a href="/customer/security" aria-current="page">Security center</a>
+<a href="/customer/atm">ATM locator</a>
+<a href="/customer/profile">Profile</a>
+</div>
+<div class="nav-actions">
+<partial name="_Bell" />
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Was this you?</h1>
+<p>We paused a transfer to protect you. Tell us if you made it.</p>
+<img class="user-hero-illustration" src="/assets/user-heroes/security.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+<a class="text-link security-back-link" href="/customer/security">← Back to Security center</a>
+@if (TempData["Answer"] is string answer)
+{
+<div class="notice" role="status">@answer</div>
+}
+@if (Model.Count == 0)
+{
+<section class="card-wise">
+<h2>Nothing to confirm</h2>
+<p>You have no transfers waiting for your answer.</p>
+<a class="text-link" href="/customer/transfer#history">View your transfers →</a>
+</section>
+}
+@foreach (var t in Model)
+{
+<section class="card-wise">
+<h2>@t.Amount.ToString("C") to @t.Recipient</h2>
+<dl class="summary-list">
+<div><dt>Transfer</dt><dd>@t.Reference</dd></div>
+<div><dt>Sent</dt><dd>@t.CreatedAt.ToString("d MMM yyyy HH:mm") UTC</dd></div>
+<div><dt>Recipient account</dt><dd>@t.RecipientAccount</dd></div>
+</dl>
+<div class="notice">This transfer is on hold. You can answer once, and our team makes the final decision.</div>
+<form method="post" asp-action="AnswerTransfer" class="button-row">
+<input type="hidden" name="transactionId" value="@t.TransactionId">
+<button type="submit" name="recognized" value="true" class="btn-wise btn-dark">Yes, this was me</button>
+<button type="submit" name="recognized" value="false" class="btn-wise btn-danger">No, this wasn't me</button>
+</form>
+</section>
+}
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

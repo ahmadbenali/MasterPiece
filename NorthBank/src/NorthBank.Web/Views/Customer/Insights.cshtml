@@ -1,0 +1,123 @@
+@model NorthBank.Web.DTOs.InsightsDto
+@{
+    Layout = null;
+    var highest = Model.Months.Max(m => m.Amount);
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="northBank spending insights">
+<title>Know your spending — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts">Accounts</a>
+<a href="/customer/transfer">Transfer</a>
+<a href="/customer/insights" aria-current="page">Spending insights</a>
+<a href="/customer/subscriptions">Subscriptions</a>
+<a href="/customer/security">Security center</a>
+<a href="/customer/atm">ATM locator</a>
+<a href="/customer/profile">Profile</a>
+</div>
+<div class="nav-actions">
+<partial name="_Bell" />
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Know your spending</h1>
+<p>Monthly trends and a clearer view of where your money goes.</p>
+<img class="user-hero-illustration" src="/assets/user-heroes/insights.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+<div class="grid-four">
+<article class="stat-card featured">
+<div class="eyebrow">Money out</div>
+<strong>@Model.MoneyOut.ToString("C0")</strong>
+<small>Completed payments this month</small>
+</article>
+<article class="stat-card">
+<div class="eyebrow">Money in</div>
+<strong>@Model.MoneyIn.ToString("C0")</strong>
+<small>Received this month, without refunds</small>
+</article>
+<article class="stat-card">
+<div class="eyebrow">Saved</div>
+<strong>@(Model.Saved < 0 ? "−" : "")@Math.Abs(Model.Saved).ToString("C0")</strong>
+<small>@(Model.Saved < 0 ? "You spent more than you received" : "Money in minus money out")</small>
+</article>
+<article class="stat-card">
+<div class="eyebrow">Savings rate</div>
+<strong>@(Model.SavingsRate is decimal rate ? (rate < 0 ? "−" : "") + Math.Abs(rate).ToString("0") + "%" : "—")</strong>
+<small>@(Model.SavingsRate is null ? "No money in this month" : "Saved ÷ money in")</small>
+</article>
+</div>
+<section class="card-wise">
+<h2>Monthly spending</h2>
+<div class="chart" role="list" aria-label="Money out in the last 6 months">
+@foreach (var m in Model.Months)
+{
+<div role="listitem"><small>@m.Amount.ToString("C0")</small><i style="--height:@((highest == 0 ? 0 : m.Amount / highest * 80).ToString("0"))%" aria-hidden="true"></i><small>@m.Month.ToString("MMM")</small></div>
+}
+</div>
+</section>
+<section class="card-wise">
+<h2>By category, this month</h2>
+@if (Model.Categories.Count == 0)
+{
+<p>No completed payments this month.</p>
+}
+else
+{
+<dl class="summary-list">
+@foreach (var c in Model.Categories)
+{
+<div><dt>@(c.Name ?? "Not sorted")</dt><dd>@c.Amount.ToString("C") · @((c.Amount / Model.MoneyOut * 100).ToString("0"))%</dd></div>
+}
+</dl>
+}
+<a class="text-link" href="/customer/history?direction=out">Sort your payments in History →</a>
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank · Months are in UTC</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

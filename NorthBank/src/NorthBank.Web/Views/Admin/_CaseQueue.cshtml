@@ -1,0 +1,20 @@
+@model NorthBank.Web.DTOs.TransferCaseDto
+@{
+    // Investigation, Assessment or Decision: Previous and Next stay on the same page
+    var action = ViewContext.RouteData.Values["action"];
+}
+@if (Model.Queue is { } queue)
+{
+<nav class="button-row" aria-label="Transfers on hold" style="align-items:center;margin:0 0 20px">
+@if (queue.PreviousId is long previous)
+{
+<a class="btn-wise btn-outline" href="/admin/@action/@previous">← Previous</a>
+}
+<span>@queue.Position of @queue.Total on hold</span>
+@if (queue.NextId is long next)
+{
+<a class="btn-wise btn-outline" href="/admin/@action/@next">Next →</a>
+}
+<a href="/admin/held">View all ↗</a>
+</nav>
+}

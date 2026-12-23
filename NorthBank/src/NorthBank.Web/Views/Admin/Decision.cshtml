@@ -1,0 +1,122 @@
+@model NorthBank.Web.DTOs.TransferCaseDto
+@inject NorthBank.Web.Services.IFraudReviewService Review
+@{
+    Layout = null;
+    var menu = await Review.GetMenuCountsAsync();
+    var typedReason = TempData["Reason"] as string;   // read it on every visit, so it never shows up on the next case
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="northBank fraud operations">
+<title>Decision desk — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-shell.js" defer></script></head>
+<body class="admin-dashboard admin-workspace-page">
+<a class="skip-link" href="#main">Skip to content</a>
+<aside class="admin-sidebar">
+<a class="admin-brand" href="/"><img src="/assets/northbank-favicon.svg" alt=""><span>northBank<span class="brand-caption">OPERATIONS</span></span></a>
+<button class="admin-mobile-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+<nav class="admin-navigation" id="workspaceLinks" aria-label="Admin navigation">
+<p class="nav-section-label">WORKSPACE</p>
+<a href="/admin"><span aria-hidden="true">▦</span> Overview</a>
+<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>@menu.Stream</small></a>
+<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
+<a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
+<a href="/admin/cashdesk"><span aria-hidden="true">$</span> Cash desk</a>
+<a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
+<a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
+<p class="nav-section-label">INTELLIGENCE</p>
+<a href="/admin/investigation"><span aria-hidden="true">◎</span> Investigation</a>
+<a href="/admin/assessment"><span aria-hidden="true">✧</span> AI assessment</a>
+<a href="/admin/decision" aria-current="page"><span aria-hidden="true">⑂</span> Decision desk</a>
+<a href="/admin/confirmations"><span aria-hidden="true">◎</span> Customer confirmations</a>
+<a href="/admin/rules"><span aria-hidden="true">◎</span> Fraud rules</a>
+<p class="nav-section-label">SETTINGS</p>
+<a href="/admin/credentials"><span aria-hidden="true">⚙</span> Staff credentials</a>
+<a href="/admin/management"><span aria-hidden="true">⚙</span> Customers &amp; accounts</a>
+<a href="/admin/settings"><span aria-hidden="true">⚙</span> Agent settings</a>
+<a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
+</nav>
+</aside>
+<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Decision desk</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="@menu.Flagged flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">@User.Initials()</a></div></header>
+<section class="page-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Fraud operations · Agent workspace</div>
+<span class="status-badge @(Model.Status == "Completed" ? "" : "danger")">@(Model.Status == "OnHold" ? "On hold" : Model.Status)</span>
+</div>
+<h1 class="display-title">Decision desk</h1>
+<p>@Model.Reference: @Model.Amount.ToString("C") from @Model.SenderName to @Model.Recipient.</p>
+</div>
+</section>
+<div class="page-wrap content-area">
+@if (TempData["Message"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
+<partial name="_CaseQueue" />
+<section class="card-wise form-card">
+<h2>Transfer decision · @Model.Reference</h2>
+<dl class="summary-list">
+<div><dt>Sender</dt><dd>@Model.SenderName</dd></div>
+<div><dt>Recipient</dt><dd>@Model.Recipient · @Model.RecipientBank</dd></div>
+<div><dt>Amount</dt><dd>@Model.Amount.ToString("C")</dd></div>
+<div><dt>Rule score</dt><dd>@(Model.Score is decimal score ? $"{score:0.00} {Model.Level}" : "Not scored")</dd></div>
+<div><dt>Case taken by</dt><dd>@(Model.AssignedTo ?? "Nobody yet")</dd></div>
+<div><dt>Customer says</dt><dd>@(Model.CustomerResponse switch { "Recognized" => "Yes, this was me", "NotRecognized" => "No, this wasn't me", _ => "No answer yet" })</dd></div>
+<div><dt>Reasons</dt><dd>@string.Join(", ", Model.Factors.Select(f => f.Name))</dd></div>
+@foreach (var o in Model.Opinions)
+{
+<div><dt>@o.ModelName</dt><dd>@o.Score.ToString("0.00") @o.Level</dd></div>
+}
+</dl>
+@if (Model.Status == "OnHold")
+{
+<div class="notice">This moves the money and cannot be undone. Approve pays the recipient. Reject refunds the sender.</div>
+<form method="post" asp-antiforgery="true">
+<input type="hidden" name="transactionId" value="@Model.TransactionId">
+<input type="hidden" name="nextId" value="@(Model.Queue?.NextId ?? Model.Queue?.PreviousId)">
+<div class="field"><label>Reason<textarea name="reason" rows="3" required maxlength="1000" aria-describedby="reasonHelp">@typedReason</textarea></label><p class="small-copy" id="reasonHelp">Saved in the case notes. The customer never sees it.</p></div>
+<div class="button-row">
+<button type="submit" asp-action="Approve" asp-route-id="" class="btn-wise btn-dark">Approve transfer</button>
+<button type="submit" asp-action="Reject" asp-route-id="" class="btn-wise btn-outline">Reject transfer</button>
+</div>
+</form>
+<p class="small-copy">Not sure yet? Leave this page and the transfer stays on hold.</p>
+}
+else if (Model.DecidedBy is not null)
+{
+<div class="notice">@(Model.Status == "Completed" ? "Approved" : "Rejected") by @Model.DecidedBy on @Model.DecidedAt?.ToString("d MMM HH:mm") UTC.</div>
+}
+else
+{
+<div class="notice">This transfer is not on hold, so there is nothing to decide. Status: @Model.Status.</div>
+}
+<a href="/admin/investigation/@Model.TransactionId">Open dossier ↗</a>
+</section>
+<partial name="_CaseNotes" />
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank · Operations workspace</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

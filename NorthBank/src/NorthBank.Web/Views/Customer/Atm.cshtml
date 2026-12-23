@@ -1,0 +1,109 @@
+@model List<NorthBank.Web.DTOs.AtmDto>
+@{
+    Layout = null;
+    var invariant = System.Globalization.CultureInfo.InvariantCulture;   // 31.95, never 31,95
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Find a northBank ATM or branch">
+<title>Find an ATM — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css" asp-append-version="true">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><script src="/js/atm-search.js" defer asp-append-version="true"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts">Accounts</a>
+<a href="/customer/transfer">Transfer</a>
+<a href="/customer/insights">Spending insights</a>
+<a href="/customer/subscriptions">Subscriptions</a>
+<a href="/customer/security">Security center</a>
+<a href="/customer/atm" aria-current="page">ATM locator</a>
+<a href="/customer/profile">Profile</a>
+</div>
+<div class="nav-actions">
+<partial name="_Bell" />
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Find an ATM</h1>
+<p>Find an ATM or a branch, and see if it is open now.</p>
+<img class="user-hero-illustration" src="/assets/user-heroes/atm.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+<form id="atmSearchForm" class="atm-place-search" role="search">
+<label for="atmPlaceSearch">Search by city, area or name</label>
+<div class="button-row"><input type="search" class="search-input" id="atmPlaceSearch" placeholder="Try Amman, Irbid or Airport" autocomplete="off"><button class="btn-wise btn-outline" type="button" id="atmNearMe">Nearest to me</button></div>
+<p id="atmSearchStatus" role="status">@Model.Count locations.</p>
+</form>
+<div class="grid-two">
+<div>
+<iframe id="atmMap" class="atm-map" title="Map" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+<p class="small-copy mt-3" id="atmMapCaption"></p>
+</div>
+<section class="card-wise">
+<h2>Locations</h2>
+<div id="atmList">
+@foreach (var atm in Model)
+{
+<div class="device-row" data-lat="@atm.Latitude.ToString(invariant)" data-lon="@atm.Longitude.ToString(invariant)" data-name="@atm.Name">
+<div>
+<strong>@atm.Name</strong>
+<small>@atm.City · @atm.Area<span data-distance></span></small>
+<small>@atm.Hours</small>
+<button type="button" class="text-link atm-show" aria-label="Show @atm.Name on the map">Show on map</button>
+</div>
+<div class="atm-badges">
+<span class="status-badge">@(atm.IsBranch ? "Branch + ATM" : "ATM")</span>
+<span class="status-badge @(atm.IsOpen ? "" : "warn")">@(atm.IsOpen ? "Open now" : "Closed now")</span>
+</div>
+</div>
+}
+</div>
+<button type="button" class="btn-wise btn-outline atm-more" id="atmMore" aria-controls="atmList" hidden></button>
+<div class="notice">NorthBank is a demo bank: the places are real, but the machines are not. Your exact location stays in your browser. The map comes from OpenStreetMap, which only sees which place is on the map.</div>
+</section>
+</div>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

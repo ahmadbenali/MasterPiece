@@ -1,0 +1,82 @@
+erDiagram
+    Devices {
+        int DeviceId PK
+        int UserId FK
+        nvarchar(100) DeviceName
+        nvarchar(20) DeviceType "NULL"
+        nvarchar(50) OperatingSystem "NULL"
+        nvarchar(255) Fingerprint
+        bit IsTrusted
+        bit IsPrimary
+        nvarchar(100) LastLocation "NULL"
+        datetime2 FirstSeenAt
+        datetime2 LastActiveAt "NULL"
+    }
+    SecuritySettings {
+        int UserId PK,FK
+        bit SmsLoginAlerts
+        bit TwoFactorEnabled
+        bit BiometricEnabled
+        datetime2 UpdatedAt
+    }
+    LoginSessions {
+        bigint SessionId PK
+        int UserId FK
+        int DeviceId FK "NULL"
+        nvarchar(45) IpAddress "NULL"
+        nvarchar(100) Location "NULL"
+        nvarchar(30) NetworkType "NULL"
+        nvarchar(30) AuthMethod "NULL"
+        bit IsRecognized
+        bit IsSuccessful
+        datetime2 StartedAt
+        datetime2 EndedAt "NULL"
+        datetime2 RevokedAt "NULL"
+        int RevokedBy FK "NULL"
+    }
+    VerificationCodes {
+        bigint VerificationCodeId PK
+        int UserId FK
+        nvarchar(30) Purpose
+        nvarchar(255) CodeHash
+        nvarchar(255) SentTo
+        datetime2 ExpiresAt
+        datetime2 ConsumedAt "NULL"
+        tinyint Attempts
+        datetime2 CreatedAt
+    }
+    Notifications {
+        bigint NotificationId PK
+        int UserId FK
+        nvarchar(10) Channel
+        nvarchar(30) NotificationType
+        nvarchar(255) Recipient
+        nvarchar(1000) Message
+        bigint SessionId FK "NULL"
+        nvarchar(20) Status
+        datetime2 CreatedAt
+        datetime2 SentAt "NULL"
+    }
+    CaseTimelineEvents {
+        bigint EventId PK "other module"
+    }
+    CustomerConfirmations {
+        bigint ConfirmationId PK "other module"
+    }
+    Transactions {
+        bigint TransactionId PK "other module"
+    }
+    Users {
+        int UserId PK "other module"
+    }
+    LoginSessions |o--o{ CaseTimelineEvents : "appears in"
+    Notifications |o--o{ CustomerConfirmations : "delivers"
+    Users ||--o{ Devices : "uses"
+    Users ||--o{ LoginSessions : "logs in"
+    Devices |o--o{ LoginSessions : "from"
+    Users |o--o{ LoginSessions : "revokes"
+    Users ||--o{ Notifications : "receives"
+    LoginSessions |o--o{ Notifications : "login SMS"
+    Users ||--o| SecuritySettings : "configures"
+    LoginSessions |o--o{ Transactions : "initiated in"
+    Users ||--o{ VerificationCodes : "verifies with"

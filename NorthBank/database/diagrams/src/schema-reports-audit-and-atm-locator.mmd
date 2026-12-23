@@ -1,0 +1,79 @@
+erDiagram
+    ModelPerformance {
+        int PerformanceId PK
+        int ModelId FK
+        date PeriodStart
+        date PeriodEnd
+        int SampleSize
+        decimal PrecisionPct "(5,2) NULL"
+        decimal RecallPct "(5,2) NULL"
+        decimal FalsePositivePct "(5,2) NULL"
+    }
+    Reports {
+        int ReportId PK
+        nvarchar(150) Title
+        nvarchar(30) ReportType
+        nvarchar(10) Format
+        date PeriodStart "NULL"
+        date PeriodEnd "NULL"
+        nvarchar(500) FileUrl "NULL"
+        int GeneratedBy FK
+        datetime2 GeneratedAt
+    }
+    ReportCases {
+        int ReportId PK,FK
+        int CaseId PK,FK
+    }
+    AuditLog {
+        bigint AuditId PK
+        int UserId FK "NULL"
+        nvarchar(50) Action
+        nvarchar(50) EntityType
+        nvarchar(50) EntityId "NULL"
+        nvarchar(MAX) Details "NULL"
+        nvarchar(45) IpAddress "NULL"
+        datetime2 CreatedAt
+    }
+    Atms {
+        int AtmId PK
+        int BranchId FK "NULL"
+        nvarchar(100) Name
+        nvarchar(100) City
+        nvarchar(100) Area "NULL"
+        decimal Latitude "(9,6) NULL"
+        decimal Longitude "(9,6) NULL"
+        bit Is24Hours
+        bit IsActive
+    }
+    OpeningHours {
+        int OpeningHoursId PK
+        int BranchId FK "NULL"
+        int AtmId FK "NULL"
+        tinyint DayOfWeek
+        time OpensAt "NULL"
+        time ClosesAt "NULL"
+        bit IsClosed
+    }
+    Branches {
+        int BranchId PK "other module"
+    }
+    FraudCases {
+        int CaseId PK "other module"
+    }
+    FraudModels {
+        int ModelId PK "other module"
+    }
+    Staff {
+        int StaffId PK "other module"
+    }
+    Users {
+        int UserId PK "other module"
+    }
+    Branches |o--o{ Atms : "hosts"
+    Users |o--o{ AuditLog : "performs"
+    FraudModels ||--o{ ModelPerformance : "measured by"
+    Branches |o--o{ OpeningHours : "opens"
+    Atms |o--o{ OpeningHours : "opens"
+    Reports ||--o{ ReportCases : "includes"
+    FraudCases ||--o{ ReportCases : "included in"
+    Staff ||--o{ Reports : "generates"
