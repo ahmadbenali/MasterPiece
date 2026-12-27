@@ -1,11 +1,11 @@
 <p align="center"><img src="docs/readme/hero.svg" alt="northBank. Money finds its way. Fraud gets lost. Under northern lights, the star of the logo spins like a compass needle, settles on north, and the letters jump into place." width="100%"></p>
 
 <h3 align="center">
-<a href="#journey">🧭 The journey</a> &nbsp;·&nbsp;
-<a href="#cast">🎭 The cast</a> &nbsp;·&nbsp;
-<a href="#peek">👀 Peek inside</a> &nbsp;·&nbsp;
-<a href="#quiz">🧩 Pop quiz</a> &nbsp;·&nbsp;
-<a href="#spin">🚀 Take it for a spin</a> &nbsp;·&nbsp;
+<a href="#journey">🧭 The journey</a>  · 
+<a href="#cast">🎭 The cast</a>  · 
+<a href="#peek">👀 Peek inside</a>  · 
+<a href="#quiz">🧩 Pop quiz</a>  · 
+<a href="#spin">🚀 Take it for a spin</a>  · 
 <a href="#references">📚 References</a>
 </h3>
 
@@ -29,16 +29,16 @@ Think of the star in the logo as a compass: good money goes north, bad money get
 
 <p><img src="docs/readme/journey.svg" alt="The journey of a risky transfer. A customer sends 940 dollars to someone new. The rules score it 0.80, so the coin waits in a safe. Three AI models give the opinions 0.72, 0.86 and 0.58. The customer says it was not them. A fraud agent stamps it Rejected and the coin rolls back home." width="100%"></p>
 
-| 💸 When this happens | ⭐ northBank does this |
-|---|---|
-| You send $20 to a friend you already paid | Sends it. No drama. |
-| The risk score reaches **0.70** | Puts the transfer on hold. The money leaves your balance, but nobody receives it yet. |
-| A transfer looks medium or high risk | Asks three AI models for an opinion, in the background |
-| Your transfer is on hold | Asks you: **"Was this you?"** |
-| An agent approves it | Pays the receiver |
-| An agent rejects it | Gives you the money back, with a refund line in your history |
-| A held transfer is $2,250 or more, or scores 0.90 or more | Only a **manager** can decide |
-| The AI is down | Nothing breaks. Risky transfers stay on hold until a person looks. |
+| 💸 When this happens                                      | ⭐ northBank does this                                                                |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| You send $20 to a friend you already paid                 | Sends it. No drama.                                                                   |
+| The risk score reaches **0.70**                     | Puts the transfer on hold. The money leaves your balance, but nobody receives it yet. |
+| A transfer looks medium or high risk                      | Asks three AI models for an opinion, in the background                                |
+| Your transfer is on hold                                  | Asks you: **"Was this you?"**                                                   |
+| An agent approves it                                      | Pays the receiver                                                                     |
+| An agent rejects it                                       | Gives you the money back, with a refund line in your history                          |
+| A held transfer is $2,250 or more, or scores 0.90 or more | Only a **manager** can decide                                                   |
+| The AI is down                                            | Nothing breaks. Risky transfers stay on hold until a person looks.                    |
 
 <details>
 <summary><b>🧮 How does the score work?</b></summary>
@@ -46,15 +46,15 @@ Think of the star in the logo as a compass: good money goes north, bad money get
 
 Plain addition, no magic. The rules live in [RiskScorer.cs](NorthBank/src/NorthBank.Web/Services/RiskScorer.cs):
 
-| What the rules notice | Adds |
-|---|---|
-| Large amount ($1,000 or more) | +0.40 |
-| Unusual amount (over 3 times your average) | +0.30 |
-| New recipient | +0.25 |
+| What the rules notice                                        | Adds  |
+| ------------------------------------------------------------ | ----- |
+| Large amount ($1,000 or more)                                | +0.40 |
+| Unusual amount (over 3 times your average)                   | +0.30 |
+| New recipient                                                | +0.25 |
 | New recipient that 3 or more other customers also just added | +0.25 |
-| 3 or more transfers in 10 minutes | +0.20 |
-| 80% of your daily limit is used | +0.15 |
-| 3 or more wrong passwords in 24 hours | +0.15 |
+| 3 or more transfers in 10 minutes                            | +0.20 |
+| 80% of your daily limit is used                              | +0.15 |
+| 3 or more wrong passwords in 24 hours                        | +0.15 |
 
 The amount counts once: large or unusual, never both. "Unusual" needs at least 3 earlier transfers. The total stops at 1.00.
 
@@ -72,24 +72,24 @@ The $940 above: unusual amount + new recipient + popular new recipient = **0.80*
 
 <p><img src="docs/readme/cast.svg" alt="The cast: a customer whose phone asks a question, a fraud agent with a magnifying glass, a manager who moves the sliders of the fraud rules, and three small robots." width="100%"></p>
 
-| Who | Their superpower |
-|---|---|
-| **Customer** | Sends money with a PIN, sees where it went, freezes the card, answers "Was this you?" |
+| Who                   | Their superpower                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| **Customer**    | Sends money with a PIN, sees where it went, freezes the card, answers "Was this you?"      |
 | **Fraud agent** | Takes cases, compares the opinions, writes notes, attaches evidence, decides with a reason |
-| **Manager** | Everything an agent does, plus the biggest cases, the fraud rules and the agent team |
-| **The robots** | Have opinions. Have no buttons. |
+| **Manager**     | Everything an agent does, plus the biggest cases, the fraud rules and the agent team       |
+| **The robots**  | Have opinions. Have no buttons.                                                            |
 
 ### 🤖 About those robots
 
-| Robot | Runs as |
-|---|---|
-| ALLaM | `allam-2-7b` |
+| Robot   | Runs as                 |
+| ------- | ----------------------- |
+| ALLaM   | `allam-2-7b`          |
 | GPT-OSS | `openai/gpt-oss-120b` |
-| Qwen | `qwen/qwen3.8-27b` |
+| Qwen    | `qwen/qwen3.8-27b`    |
 
 - 🙈 **They see numbers only.** No names, no accounts, and not the bank's own score. In the first test they saw the score and all three copied it, like students in an exam. With raw numbers only, they started to disagree, and disagreement is the useful part.
 - 📝 **A summary** tells the agent where they agree and where they do not. It never says approve or reject.
-- 💬 **A Help assistant** on every logged-in page answers questions from [the bank's own articles](NorthBank/src/NorthBank.Web/Help/). It can explain things, not change them.
+- 💬 **A Help assistant** on every logged-in page answers questions from [the bank&#39;s own articles](NorthBank/src/NorthBank.Web/Help/). It can explain things, not change them.
 
 <p><img src="docs/readme/divider.svg" alt="" width="100%"></p>
 
@@ -101,15 +101,15 @@ The $940 above: unusual amount + new recipient + popular new recipient = **0.80*
 
 <p align="center"><sub>Real screens. All names, accounts and amounts in them are sample data.</sub></p>
 
-| For customers | For staff |
-|---|---|
-| 💸 Transfers with a 4-digit PIN and favorite people | 📡 Live stream, flagged and held transfers |
-| 📊 Spending insights by category | 🔎 Investigation, AI assessment and decision desk |
-| 🔁 Subscriptions that pay themselves | 🗂️ Cases with notes, files and an owner |
-| 💳 A debit card you can freeze in one click | 🏧 Cash desk for deposits and withdrawals |
-| 🛡️ Your logins, your limits, "Is this you?" on a new device | 🪪 Approval of new customers |
-| 📍 ATM finder on a real map | 📈 Reports, and an audit log of staff actions |
-| 🔔 Notifications | ✉️ Inbox for messages from the homepage |
+| For customers                                                 | For staff                                         |
+| ------------------------------------------------------------- | ------------------------------------------------- |
+| 💸 Transfers with a 4-digit PIN and favorite people           | 📡 Live stream, flagged and held transfers        |
+| 📊 Spending insights by category                              | 🔎 Investigation, AI assessment and decision desk |
+| 🔁 Subscriptions that pay themselves                          | 🗂️ Cases with notes, files and an owner         |
+| 💳 A debit card you can freeze in one click                   | 🏧 Cash desk for deposits and withdrawals         |
+| 🛡️ Your logins, your limits, "Is this you?" on a new device | 🪪 Approval of new customers                      |
+| 📍 ATM finder on a real map                                   | 📈 Reports, and an audit log of staff actions     |
+| 🔔 Notifications                                              | ✉️ Inbox for messages from the homepage         |
 
 <a id="quiz"></a>
 
@@ -168,13 +168,13 @@ flowchart LR
 
 One web app, one database. The transfer code never waits for the AI: a background worker picks up risky transfers and saves the opinions when they arrive.
 
-| Folder | What it holds |
-|---|---|
-| 🏛️ [src/NorthBank.Web](NorthBank/src/NorthBank.Web/) | The bank: controllers, services, views, migrations and the help articles |
-| 🧪 [tests](NorthBank/tests/NorthBank.Web.Tests/) | More than 400 automated tests (xUnit), many against a real SQL Server |
-| 🗄️ [database](NorthBank/database/) | ER diagram, schema diagrams and the full target schema in SQL |
-| 🔢 [ui](NorthBank/ui/) | TypeScript source of the PIN boxes. The built files are included, so you do not need Node. |
-| 📚 [docs](NorthBank/docs/) | Design, status, and every big decision with its reason |
+| Folder                                                | What it holds                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 🏛️ [src/NorthBank.Web](NorthBank/src/NorthBank.Web/) | The bank: controllers, services, views, migrations and the help articles                   |
+| 🧪 [tests](NorthBank/tests/NorthBank.Web.Tests/)       | More than 400 automated tests (xUnit), many against a real SQL Server                      |
+| 🗄️ [database](NorthBank/database/)                   | ER diagram, schema diagrams and the full target schema in SQL                              |
+| 🔢 [ui](NorthBank/ui/)                                 | TypeScript source of the PIN boxes. The built files are included, so you do not need Node. |
+| 📚 [docs](NorthBank/docs/)                             | Design, status, and every big decision with its reason                                     |
 
 <a id="spin"></a>
 
@@ -245,11 +245,11 @@ Restart the app. The model names are in [appsettings.json](NorthBank/src/NorthBa
 <summary><b>🔑 Test accounts</b></summary>
 <br>
 
-| Email | Role | Lands on |
-|---|---|---|
+| Email                       | Role                               | Lands on      |
+| --------------------------- | ---------------------------------- | ------------- |
 | `customer@northbank.test` | Customer, with $8,250 to play with | `/customer` |
-| `admin@northbank.test` | Fraud agent | `/admin` |
-| `manager@northbank.test` | Manager | `/manager` |
+| `admin@northbank.test`    | Fraud agent                        | `/admin`    |
+| `manager@northbank.test`  | Manager                            | `/manager`  |
 
 They are created only in Development, when the database is empty. Their password is in [Program.cs](NorthBank/src/NorthBank.Web/Program.cs). The customer creates a PIN at the first login.
 
@@ -282,14 +282,14 @@ dotnet test tests/NorthBank.Web.Tests
 
 **From this project**
 
-| Read this | To find out |
-|---|---|
-| [Overview](NorthBank/docs/NorthBank-Overview.md) | The idea and what every page does |
-| [High-level design](NorthBank/docs/HIGH_LEVEL_DESIGN.md) | How the parts fit together |
-| [Decisions](NorthBank/docs/decisions/) | Why things are the way they are, for example [why the AI works in the background](NorthBank/docs/decisions/008-llm-committee-worker.md) |
-| [ER diagram](NorthBank/database/diagrams/svg/er-diagram.svg) and [schema](NorthBank/database/diagrams/Schema-Diagram.md) | The tables and their relations |
-| [Documentation (Word)](NorthBank-Project-Documentation.docx) and [presentation (PowerPoint)](NorthBank-graduation-project.pptx) | The graduation version |
-| [Figma](https://www.figma.com/design/ipzudJJIUl49BYgllS42RA/NorthBank?node-id=1-845) | Wireframes, mockups and prototype |
+| Read this                                                                                                                     | To find out                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [Overview](NorthBank/docs/NorthBank-Overview.md)                                                                               | The idea and what every page does                                                                                                      |
+| [High-level design](NorthBank/docs/HIGH_LEVEL_DESIGN.md)                                                                       | How the parts fit together                                                                                                             |
+| [Decisions](NorthBank/docs/decisions/)                                                                                         | Why things are the way they are, for example [why the AI works in the background](NorthBank/docs/decisions/008-llm-committee-worker.md) |
+| [ER diagram](NorthBank/database/diagrams/svg/er-diagram.svg) and [schema](NorthBank/database/diagrams/Schema-Diagram.md)        | The tables and their relations                                                                                                         |
+| [Documentation (Word)](NorthBank-Project-Documentation.docx) and [presentation (PowerPoint)](NorthBank-graduation-project.pptx) | The graduation version                                                                                                                 |
+| [Figma](https://www.figma.com/design/ojggj0TUKzrJqHQw44QqO4/NorthBankProject?node-id=8-2&t=d1LW325A58Shpoao-0)                 | Wireframes, mockups and prototype                                                                                                      |
 
 **From the outside world**
 
