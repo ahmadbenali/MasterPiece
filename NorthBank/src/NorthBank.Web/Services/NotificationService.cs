@@ -4,7 +4,7 @@ using NorthBank.Web.DTOs;
 
 namespace NorthBank.Web.Services;
 
-// reads the messages; the services that move the money write them
+// reads the messages; the services that move the money, and CaseService for staff, write them
 public class NotificationService(NorthBankDbContext db) : INotificationService
 {
     public Task<int> CountUnreadAsync(int userId) =>

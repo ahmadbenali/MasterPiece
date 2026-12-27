@@ -24,7 +24,7 @@ public class AgentServiceTests(DbFixture fixture) : IClassFixture<DbFixture>
     private async Task<UserDto?> Login(string email)
     {
         await using var db = fixture.NewContext();
-        return await new AuthService(db, hasher).LoginAsync(new LoginDto { Email = email, Password = Password });
+        return (await new AuthService(db, hasher).LoginAsync(new LoginDto { Email = email, Password = Password })).User;
     }
 
     private async Task<(int ManagerId, AgentRowDto Agent)> SeedAgent()

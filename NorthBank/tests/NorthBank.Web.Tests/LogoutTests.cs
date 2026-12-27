@@ -42,7 +42,7 @@ public class LogoutTests
     public void The_public_home_and_login_pages_are_only_for_visitors(string? role)
     {
         var context = new ControllerContext { HttpContext = Http(role) };
-        IActionResult[] results = [new HomeController { ControllerContext = context }.Index(), new AccountController(null!) { ControllerContext = context }.Login()];
+        IActionResult[] results = [new HomeController(null!) { ControllerContext = context }.Index(), new AccountController(null!) { ControllerContext = context }.Login()];
 
         Assert.All(results, result =>
         {

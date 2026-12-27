@@ -12,7 +12,7 @@ namespace NorthBank.Web.Controllers;
 [Authorize(Roles ="Customer")]
 public class CustomerController(ITransferService transfers, IConfirmationService confirmations, ISpendingService spending,
     ISubscriptionService subscriptions, IAuthService auth, ISecurityService security, ICardService cards, IAtmService atms,
-    INotificationService notifications, IPinService pins) : Controller
+    INotificationService notifications, IPinService pins, IMoneyRequestService requests, IPotService pots) : Controller
 {
     // who is logged in: from the cookie, never from the form
     private int CustomerId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -169,15 +169,40 @@ public class CustomerController(ITransferService transfers, IConfirmationService
         return SecurityMessage(sessionId is null ? "All other devices are logged out." : "That device is logged out.");
     }
 
+    // device-alerts.js asks this every 10 seconds; Program.cs does not count it as activity
+    public const string OtherLoginPath = "/customer/otherlogin";
+
+    [ResponseCache(NoStore = true)]
+    public async Task<IActionResult> OtherLogin() =>
+        await security.GetOtherLoginAsync(CustomerId, User.SessionId()) is { } login
+            ? Json(new { login.SessionId, device = login.DeviceName ?? "Unknown device", at = login.StartedAt.ToString("d MMM, HH:mm") + " UTC" })
+            : NoContent();
+
+    // mine is nullable, so a missing answer is refused and never means "log it out"
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AnswerLogin(long sessionId, bool? mine)
+    {
+        if (!ModelState.IsValid || mine is not bool answer) return BadRequest();
+        await security.AnswerLoginAsync(CustomerId, User.SessionId(), sessionId, answer);
+        return NoContent();
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SetLimits(TransferLimitsFormDto dto) =>
-        SecurityMessage((ModelState.IsValid ? await security.SetLimitsAsync(CustomerId, dto) : FirstError()) ?? "Your limits were saved.");
+        Json(new { error = ModelState.IsValid ? await security.SetLimitsAsync(CustomerId, dto) : FirstError() });
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePin(ChangePinDto dto) =>
-        SecurityMessage((ModelState.IsValid ? await pins.ChangeAsync(CustomerId, dto) : FirstError()) ?? "Your PIN was changed.");
+        Json(new { error = ModelState.IsValid ? await pins.ChangeAsync(CustomerId, dto) : FirstError() });
+
+    // the first step of the PIN and limits popups; the change itself checks the password again. error = null means it worked
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CheckPassword(string currentPassword) =>
+        Json(new { error = ModelState.IsValid ? await auth.CheckPasswordAsync(CustomerId, currentPassword) : FirstError() });
 
     private RedirectToActionResult SecurityMessage(string message)
     {
@@ -245,6 +270,76 @@ public class CustomerController(ITransferService transfers, IConfirmationService
     {
         await transfers.SetFavoriteAsync(CustomerId, destination, favorite);
         return RedirectToAction("Transfer");
+    }
+
+    // "Request money": ask another customer, and answer what others ask
+    [HttpGet]
+    public async Task<IActionResult> Requests() => View(await requests.GetPageAsync(CustomerId));
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Requests(MoneyRequestFormDto dto)
+    {
+        var error = ModelState.IsValid ? await requests.CreateAsync(CustomerId, dto) : FirstError();
+        if (error is null) return RequestsMessage(null, $"You asked for {dto.Amount:C}. We tell you when they answer.");
+        ViewBag.Error = error;
+        return View(await requests.GetPageAsync(CustomerId, dto));   // keep what they typed
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AcceptRequest(int requestId, string? pin)
+    {
+        var result = await requests.AcceptAsync(CustomerId, requestId, pin);
+        return RequestsMessage(result.Error, result.Outcome == SendOutcome.Held
+            ? "Your payment is under review. It will be sent after a check." : "The request is paid.");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeclineRequest(int requestId) =>
+        RequestsMessage(await requests.DeclineAsync(CustomerId, requestId), "Request declined. No money was sent.");
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelRequest(int requestId) =>
+        RequestsMessage(await requests.CancelAsync(CustomerId, requestId), "Request cancelled.");
+
+    private RedirectToActionResult RequestsMessage(string? error, string success)
+    {
+        TempData[error is null ? "Requests" : "RequestsError"] = error ?? success;
+        return RedirectToAction("Requests");
+    }
+
+    // "Savings pots": money put aside for a goal. No PIN, because the money stays the customer's own.
+    [HttpGet]
+    public async Task<IActionResult> Pots() => View(await pots.GetPageAsync(CustomerId));
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Pots(PotFormDto dto)
+    {
+        var error = ModelState.IsValid ? await pots.CreateAsync(CustomerId, dto) : FirstError();
+        if (error is null) return PotsMessage(null, "Your pot is ready. Now move money in.");
+        ViewBag.Error = error;
+        return View(await pots.GetPageAsync(CustomerId, dto));   // keep what they typed
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MovePot(PotMoveDto dto) =>
+        PotsMessage(ModelState.IsValid ? await pots.MoveAsync(CustomerId, dto) : FirstError(),
+            dto.Direction == "in" ? $"{dto.Amount:C} moved into your pot." : $"{dto.Amount:C} moved back to your account.");
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeletePot(int potId) =>
+        PotsMessage(await pots.DeleteAsync(CustomerId, potId), "Pot deleted. Any money in it is back in your account.");
+
+    private RedirectToActionResult PotsMessage(string? error, string success)
+    {
+        TempData[error is null ? "Pots" : "PotsError"] = error ?? success;
+        return RedirectToAction("Pots");
     }
 
     public IActionResult TransferReview() => View();

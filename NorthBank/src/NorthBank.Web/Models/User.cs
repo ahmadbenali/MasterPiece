@@ -10,7 +10,7 @@ public class User
     public string? PhoneNumber { get; set; }
     public string? ProfilePhotoUrl { get; set; }
     public string Role { get; set; } = "Customer";     // Customer / Admin / Manager
-    public string Status { get; set; } = "Active";     // Active / Inactive / Suspended / Deleted
+    public string Status { get; set; } = "Active";     // Pending (new customer) / Rejected / Active / Inactive / Suspended / Deleted
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }

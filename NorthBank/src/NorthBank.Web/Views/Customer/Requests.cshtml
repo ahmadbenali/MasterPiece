@@ -1,0 +1,148 @@
+@model NorthBank.Web.DTOs.MoneyRequestsPageDto
+@{
+    Layout = null;
+    string Badge(string status) => status switch { "Paid" => "", "Not paid" => "danger", _ => "warn" };
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Ask another customer for money">
+<title>Request money — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<link rel="stylesheet" href="/css/pin-input.css"><script src="/js/pin-input.js" type="module"></script>
+<script src="/js/requests.js" defer></script>
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts">Accounts</a>
+<a href="/customer/transfer" aria-current="page">Transfer</a>
+<a href="/customer/insights">Spending insights</a>
+<a href="/customer/subscriptions">Subscriptions</a>
+<a href="/customer/security">Security center</a>
+<a href="/customer/atm">ATM locator</a>
+<a href="/customer/profile">Profile</a>
+</div>
+<div class="nav-actions">
+<partial name="_Bell" />
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Request money</h1>
+<p>Ask another NorthBank customer, and answer what they ask you.</p>
+<img class="user-hero-illustration" src="/assets/user-heroes/transfer.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+<a class="text-link security-back-link" href="/customer/transfer">← Back to Transfer</a>
+@if (TempData["Requests"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
+@if ((TempData["RequestsError"] ?? ViewBag.Error) is string error)
+{
+<div class="notice danger" role="alert">@error</div>
+}
+<section class="card-wise">
+<h2>Requests to you</h2>
+@if (Model.AskedOfMe.Count == 0)
+{
+<p>Nobody has asked you for money.</p>
+}
+<div data-short-list="Requests to you">
+@foreach (var r in Model.AskedOfMe)
+{
+<div class="device-row request-row">
+<div><strong>@r.Amount.ToString("C") to @r.Who</strong><small>@r.AccountNumber · asked on @r.CreatedAt.ToString("d MMM yyyy")</small></div>
+@if (r.IsWaiting)
+{
+<div class="button-row">
+<button type="button" class="btn-wise btn-dark" data-accept="@r.Id" data-summary="@r.Amount.ToString("C") to @r.Who" aria-label="Accept and pay @r.Amount.ToString("C") to @r.Who">Accept</button>
+<form method="post" asp-action="DeclineRequest"><input type="hidden" name="requestId" value="@r.Id"><button type="submit" class="btn-wise btn-outline" aria-label="Decline @r.Amount.ToString("C") to @r.Who">Decline</button></form>
+</div>
+}
+else
+{
+<span class="status-badge @Badge(r.Status)">@r.Status</span>
+}
+</div>
+}
+</div>
+</section>
+<section class="card-wise">
+<h2>Ask for money</h2>
+<partial name="_RequestForm" model="Model.Form" />
+</section>
+<section class="card-wise">
+<h2>Your requests</h2>
+@if (Model.AskedByMe.Count == 0)
+{
+<p>You have not asked anyone for money yet.</p>
+}
+<div data-short-list="Your requests">
+@foreach (var r in Model.AskedByMe)
+{
+<div class="device-row request-row">
+<div><strong>@r.Amount.ToString("C") from @r.AccountNumber</strong><small>Asked on @r.CreatedAt.ToString("d MMM yyyy")</small></div>
+<div class="button-row">
+<span class="status-badge @Badge(r.Status)">@r.Status</span>
+@if (r.IsWaiting)
+{
+<form method="post" asp-action="CancelRequest"><input type="hidden" name="requestId" value="@r.Id"><button type="submit" class="btn-wise btn-outline" aria-label="Cancel your request for @r.Amount.ToString("C")">Cancel</button></form>
+}
+</div>
+</div>
+}
+</div>
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+<dialog id="acceptRequestDialog" class="preview-dialog secure-dialog" aria-labelledby="acceptRequestTitle" aria-describedby="acceptRequestSummary">
+<button type="button" class="close-dialog" aria-label="Close">×</button>
+<h2 id="acceptRequestTitle">Accept and pay</h2>
+<p id="acceptRequestSummary"></p>
+<form method="post" asp-action="AcceptRequest">
+<input type="hidden" name="requestId">
+<partial name="_PinInput" model='("requestPin", (string?)"pin", "Your 4-digit PIN", false)' />
+<button type="submit" class="btn-wise btn-dark">Send money →</button>
+</form>
+</dialog>
+</body>
+</html>

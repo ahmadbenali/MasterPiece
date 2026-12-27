@@ -12,6 +12,8 @@ public class CustomerTransferMessageTests
 {
     private class FakeTransfers(SendResult result) : ITransferService
     {
+        public Task<TransferLimitsDto?> GetLimitsAsync(int customerId) => throw new NotSupportedException();
+        public Task<List<TransactionDto>> GetHeldAsync(int customerId) => throw new NotSupportedException();
         public Task<List<AccountDto>> GetAccountsAsync(int customerId) => Task.FromResult(new List<AccountDto>());
         public Task<List<TransactionDto>> GetHistoryAsync(int customerId, int count = 50) => Task.FromResult(new List<TransactionDto>());
         public Task<HistoryPageDto> GetHistoryPageAsync(int customerId, HistoryFilterDto filter) =>
@@ -20,7 +22,7 @@ public class CustomerTransferMessageTests
             Task.FromResult(new TransferPageDto(null, form ?? new TransferDto(), [], [], [], []));
         public Task SetFavoriteAsync(int customerId, string? destination, bool favorite) => Task.CompletedTask;
         public bool Sent { get; private set; }
-        public Task<SendResult> SendAsync(int customerId, TransferDto dto)
+        public Task<SendResult> SendAsync(int customerId, TransferDto dto, int? moneyRequestId = null)
         {
             Sent = true;
             return Task.FromResult(result);
@@ -49,7 +51,7 @@ public class CustomerTransferMessageTests
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "1")], "test")),
         };
-        return new CustomerController(transfers, null!, null!, null!, null!, null!, null!, null!, null!, new FakePins(pinError))
+        return new CustomerController(transfers, null!, null!, null!, null!, null!, null!, null!, null!, new FakePins(pinError), null!, null!)
         {
             ControllerContext = new ControllerContext { HttpContext = http },
             TempData = new TempDataDictionary(http, new NoTempData()),

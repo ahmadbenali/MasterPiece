@@ -11,7 +11,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         b.ToTable("Users", t =>
         {
             t.HasCheckConstraint("CK_Users_Role", "[Role] IN (N'Customer', N'Admin', N'Manager')");
-            t.HasCheckConstraint("CK_Users_Status", "[Status] IN (N'Active', N'Inactive', N'Suspended', N'Deleted')");
+            t.HasCheckConstraint("CK_Users_Status", "[Status] IN (N'Active', N'Inactive', N'Suspended', N'Deleted', N'Pending', N'Rejected')");
         });
         b.Property(x => x.Email).HasMaxLength(255);
         b.HasIndex(x => x.Email).IsUnique();

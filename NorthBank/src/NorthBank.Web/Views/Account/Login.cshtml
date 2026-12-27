@@ -1,6 +1,7 @@
 @{
     Layout = null;
     var error = ViewBag.Error as string;
+    var form = ViewBag.Form as NorthBank.Web.DTOs.RegisterDto;   // only after a refused sign-up
 }
 <!doctype html>
 <html lang="en">
@@ -76,10 +77,14 @@
           </p>
           <form id="accessForm" method="post" asp-controller="Account" asp-action="Login" 
           asp-route-returnUrl="@Context.Request.Query["ReturnUrl"]" data-role="choice" data-start-mode="@ViewBag.StartMode">
-            <label class="auth-field" id="nameField" hidden
+            <div id="signupProgress" class="signup-progress" hidden>
+              <p id="signupStepText" role="status"></p>
+              <div aria-hidden="true"><i></i><i></i><i></i></div>
+            </div>
+            <label class="auth-field" id="nameField" data-step="1" hidden
               >Full name<span class="input-line"
                 ><input
-                  name="name"
+                  name="name" value="@form?.Name"
                   
                   autocomplete="off" /><svg
                   viewBox="0 0 24 24"
@@ -88,18 +93,18 @@
                   <circle cx="12" cy="7" r="4" />
                   <path d="M4 22v-3a8 8 0 0 1 16 0v3" /></svg></span
             ></label>
-            <label class="auth-field" id="accountTypeField" hidden
+            <label class="auth-field" id="accountTypeField" data-step="1" hidden
               >Account type<span class="input-line"
                 ><select name="accountType">
                   <option value="Checking">Checking</option>
-                  <option value="Savings">Savings</option>
+                  <option value="Savings" selected="@(form?.AccountType == "Savings")">Savings</option>
                 </select></span
             ></label>
-            <label class="auth-field"
+            <label class="auth-field" data-step="1"
               >Email address<span class="input-line"
                 ><input
                   type="email"
-                  name="email" required
+                  name="email" required value="@form?.Email"
        
                   autocomplete="off" /><svg
                   viewBox="0 0 24 24"
@@ -108,7 +113,7 @@
                   <circle cx="12" cy="7" r="4" />
                   <path d="M4 22v-3a8 8 0 0 1 16 0v3" /></svg></span
             ></label>
-            <label class="auth-field"
+            <label class="auth-field" data-step="1"
               >Password<span class="input-line"
                 ><input
                   type="password"
@@ -121,14 +126,30 @@
                   <rect x="5" y="10" width="14" height="11" rx="2" />
                   <path d="M8 10V6a4 4 0 0 1 8 0v4" /></svg></span
             ></label>
+            <fieldset class="signup-fields" data-step="2" hidden disabled>
+            <label class="auth-field">Phone number<span class="input-line"><input name="phone" value="@form?.Phone" required type="tel" maxlength="25" pattern="\s*\+?[\d \(\).\-]{7,25}\s*" title="A phone number, for example +962 79 000 0000" autocomplete="tel"></span></label>
+            <label class="auth-field">Date of birth<span class="input-line"><input name="dateOfBirth" value="@form?.DateOfBirth?.ToString("yyyy-MM-dd")" required type="date" max="@NorthBank.Web.DTOs.RegisterDto.LatestBirthDate.ToString("yyyy-MM-dd")" autocomplete="bday"></span></label>
+            <label class="auth-field wide">ID or passport number<span class="input-line"><input name="nationalId" value="@form?.NationalId" required maxlength="30" pattern="[ \-]*([A-Za-z0-9][ \-]*){6,20}" title="6 to 20 letters and numbers" autocomplete="off"></span></label>
+            <label class="auth-field wide">Address<span class="input-line"><input name="address" value="@form?.Address" required maxlength="255" autocomplete="street-address"></span></label>
+            <label class="auth-field wide">City<span class="input-line"><input name="city" value="@form?.City" required maxlength="100" autocomplete="address-level2"></span></label>
+            </fieldset>
+            <fieldset class="signup-fields" data-step="3" hidden disabled>
+            <label class="auth-field">Nickname<span class="input-line"><input name="nickname" value="@form?.Nickname" maxlength="40" autocomplete="nickname"></span></label>
+            <label class="auth-field">Occupation<span class="input-line"><input name="occupation" value="@form?.Occupation" maxlength="100" autocomplete="organization-title"></span></label>
+            <label class="auth-field">Employer<span class="input-line"><input name="employer" value="@form?.Employer" maxlength="150" autocomplete="organization"></span></label>
+            <label class="auth-field">Monthly income (USD)<span class="input-line"><input name="monthlyIncome" value="@form?.MonthlyIncome" type="number" min="0" max="1000000000" step="0.01"></span></label>
+            </fieldset>
             <div class="form-options">
               <label class="remember"
                 ><input type="checkbox" name="remember" value="true"/>Remember me</label
               >
             </div>
-            <button class="submit-button" id="submitAccess" type="submit">
-              Continue 
-            </button>
+            <div class="signup-actions">
+              <button class="back-button" id="signupBack" type="button" hidden>Back</button>
+              <button class="submit-button" id="submitAccess" type="submit">
+                Continue 
+              </button>
+            </div>
             <div class="help-links">
               <button class="forgot" type="button" id="forgotPassword">
                 Forgot password?</button

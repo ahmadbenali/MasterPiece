@@ -30,6 +30,9 @@ public class NorthBankDbContext(DbContextOptions<NorthBankDbContext> options) : 
     public DbSet<CaseNote> CaseNotes => Set<CaseNote>();
     public DbSet<CaseFile> CaseFiles => Set<CaseFile>();
     public DbSet<AiSummary> AiSummaries => Set<AiSummary>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+    public DbSet<MoneyRequest> MoneyRequests => Set<MoneyRequest>();
+    public DbSet<SavingsPot> SavingsPots => Set<SavingsPot>();
 
 
 

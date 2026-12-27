@@ -8,6 +8,8 @@ using NorthBank.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using System.Threading.RateLimiting;
+using NorthBank.Web.Controllers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -30,6 +32,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.HttpOnly = true;                // a bad script on the page can't steal the cookie.JavaScript can't read the cookie
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always; // only sent over HTTPS not over HTTP
 
+        // an open page checks for new logins by itself; without this it would stay logged in forever
+        static bool AsksByItself(HttpRequest request) => request.Path.StartsWithSegments(CustomerController.OtherLoginPath);
+        options.Events.OnCheckSlidingExpiration = context =>
+        {
+            if (AsksByItself(context.Request)) context.ShouldRenew = false;
+            return Task.CompletedTask;
+        };
+
         // the cookie stays valid after a suspend or a log-out from another device, so ask the database on every page that needs a login (not for css or images)
         options.Events.OnValidatePrincipal = async context =>
         {
@@ -37,7 +47,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
             var userId = int.Parse(context.Principal!.FindFirstValue(ClaimTypes.NameIdentifier)!);
             var auth = context.HttpContext.RequestServices.GetRequiredService<IAuthService>();
-            if (await auth.IsActiveAsync(userId, context.Principal!.SessionId())) return;
+            if (await auth.IsActiveAsync(userId, context.Principal!.SessionId(), isActivity: !AsksByItself(context.Request))) return;
 
             context.RejectPrincipal();   // this request counts as not logged in
             await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);   // delete the cookie
@@ -52,6 +62,8 @@ builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<ICardService, CardService>();
 builder.Services.AddScoped<IAtmService, AtmService>();
 builder.Services.AddScoped<ITransferService, TransferService>();
+builder.Services.AddScoped<IMoneyRequestService, MoneyRequestService>();
+builder.Services.AddScoped<IPotService, PotService>();
 builder.Services.AddScoped<ISpendingService, SpendingService>();
 builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
 builder.Services.AddHostedService<SubscriptionWorker>();
@@ -60,6 +72,7 @@ builder.Services.AddScoped<ICustomerAdminService, CustomerAdminService>();
 builder.Services.AddScoped<IConfirmationService, ConfirmationService>();
 builder.Services.AddScoped<ICaseService, CaseService>();
 builder.Services.AddScoped<ICashDeskService, CashDeskService>();
+builder.Services.AddScoped<IContactService, ContactService>();
 builder.Services.AddScoped<IAgentService, AgentService>();
 builder.Services.AddScoped<IFraudRuleService, FraudRuleService>();
 // the three LLM opinions (Llm:ApiKey comes from dotnet user-secrets; without it the worker stays off)
@@ -68,6 +81,22 @@ builder.Services.AddSingleton<LlmTryCounter>();
 builder.Services.AddHttpClient<IFraudLlmClient, GroqLlmClient>();
 builder.Services.AddScoped<ILlmAssessmentService, LlmAssessmentService>();
 builder.Services.AddHostedService<LlmAssessmentWorker>();
+
+// the Help panel: answers questions from the articles in the Help folder
+builder.Services.AddHttpClient<IHelpLlmClient, GroqLlmClient>();
+builder.Services.AddScoped<IHelpService, HelpService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(HelpController.RateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "",   // each person has their own count
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = HelpController.QuestionsPerMinute, Window = TimeSpan.FromMinutes(1) }));
+    // a visitor has no user id, so count per IP address. Behind a proxy or Docker, visitors can share one address and one count.
+    options.AddPolicy(HomeController.ContactLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(10) }));
+});
 var app = builder.Build();
 
 //Code at the start of Program.cs runs once, when the app starts. There is no request yet,
@@ -184,6 +213,7 @@ app.UseRouting();
 //The order matters:
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();   // after the login check: it counts per person
 
 app.MapStaticAssets();
 

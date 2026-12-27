@@ -70,7 +70,7 @@ public class PinTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.Contains("Too many", await Check(id, "1234"));   // even the right one
 
         await using var db = fixture.NewContext();
-        Assert.NotNull(await new AuthService(db, hasher).LoginAsync(new LoginDto { Email = email, Password = Password }));
+        Assert.NotNull((await new AuthService(db, hasher).LoginAsync(new LoginDto { Email = email, Password = Password })).User);
 
         await db.Customers.Where(c => c.CustomerId == id).ExecuteUpdateAsync(s => s.SetProperty(c => c.PinLastTryAt, DateTime.UtcNow.AddMinutes(-16)));
         Assert.Contains("Wrong PIN", await Check(id, "0000"));   // the wait is over and the count starts again
@@ -136,7 +136,7 @@ public class PinTests(DbFixture fixture) : IClassFixture<DbFixture>
         await using var db = fixture.NewContext();
         var pins = new PinService(db, new AuthService(db, hasher), new PasswordHasher<Customer>());
         var http = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "test")) };
-        var controller = new CustomerController(null!, null!, null!, null!, null!, null!, null!, null!, null!, pins) { ControllerContext = new() { HttpContext = http } };
+        var controller = new CustomerController(null!, null!, null!, null!, null!, null!, null!, null!, null!, pins, null!, null!) { ControllerContext = new() { HttpContext = http } };
         var descriptor = new ActionDescriptor { RouteValues = new Dictionary<string, string?> { ["action"] = action } };
         var context = new ActionExecutingContext(new ActionContext(http, new RouteData(), descriptor), [], new Dictionary<string, object?>(), controller);
         var ran = false;
@@ -150,6 +150,7 @@ public class PinTests(DbFixture fixture) : IClassFixture<DbFixture>
     [Theory]
     [InlineData(nameof(CustomerController.CreatePin))]
     [InlineData(nameof(CustomerController.ChangePin))]
+    [InlineData(nameof(CustomerController.CheckPassword))]
     [InlineData(nameof(CustomerController.SetFavorite))]
     public void Changes_are_POST_and_need_the_antiforgery_token(string action)
     {

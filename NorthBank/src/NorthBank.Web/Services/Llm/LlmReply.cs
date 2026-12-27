@@ -36,6 +36,30 @@ public static class LlmReply
         }
     }
 
+    // null = no search words
+    public static string? ParseSearch(string? content) => Read(content, root =>
+        root.GetProperty("search").GetString()?.Trim() is { Length: > 0 } words ? words[..Math.Min(words.Length, 200)] : null);
+
+    // null = no answer: Help shows the article instead
+    public static HelpReply? ParseHelp(string? content) => Read(content, root =>
+        root.GetProperty("answer").GetString()?.Trim() is { Length: > 0 and <= 3000 } text ? new HelpReply(
+            Regex.Replace(text, @"(?<=[.:!?؟]) +(?=[2-9]\. )", "\n").Replace(": 1. ", ":\n1. ").Replace(". 1. ", ".\n1. "),   // each step on its own line
+            root.GetProperty("article").GetInt32()) : null);
+
+    private static T? Read<T>(string? content, Func<JsonElement, T?> read) where T : class
+    {
+        if (JsonIn(content) is not string json) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return read(doc.RootElement);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            return null;
+        }
+    }
+
     // null = "no opinion": anything we cannot trust is dropped, it never becomes "safe"
     public static LlmOpinion? Parse(string? content)
     {

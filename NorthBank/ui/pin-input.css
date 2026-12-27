@@ -4,8 +4,8 @@
 @source "../src/NorthBank.Web/Views/Customer/_PinInput.cshtml";
 
 @theme {
-  --color-forest: #163300;
-  --color-leaf: #43792a;
-  --color-lime: #9fe870;
-  --color-line: #c3c9ba;
+  --color-forest: #0b2545;
+  --color-leaf: #336aac;
+  --color-lime: #a9d0ff;
+  --color-line: #c2c7cd;
 }

@@ -13,7 +13,9 @@ public record TransferCaseDto(
     IReadOnlyList<ModelOpinionDto> Opinions,
     IReadOnlyList<CaseLoginDto> Logins,     // the sender's logins in the 24 hours before the transfer, oldest first
     string? CustomerResponse,               // Recognized / NotRecognized; null = no answer
-    string? AssignedTo,                     // the staff member who took the case; null = nobody, or never held
+    long? CaseId,                           // null = never held
+    bool NeedsManager,                      // only a manager can decide it
+    int? AssignedToId, string? AssignedTo,                     // the staff member who took the case; null = nobody, or never held
     string? DecidedBy, DateTime? DecidedAt,
     CaseQueueDto? Queue,                    // null when the transfer is not on hold
     OpinionSummaryDto? Summary)             // null = not written (yet)

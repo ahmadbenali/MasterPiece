@@ -177,22 +177,19 @@ byId("rateButton").addEventListener("click", () =>
 );
 byId("learnRate").addEventListener("click", () =>
   showInfo(
-    "Our rate is out in the open",
-    "The rate and fee are shown separately, so you can see exactly what the example transfer looks like. This static page does not request live prices.",
+    "A transfer costs $0.00",
+    "There is no fee to send US dollars to a northBank account or to another bank. The currency card at the top of this page is only an example.",
   ),
 );
 byId("feeButton").addEventListener("click", () =>
   showInfo(
-    "Your fee, upfront",
-    "This example displays a fee of 5.47 USD, included in the 1,000.00 USD amount. It is a display sample, not a transaction.",
+    "No fee",
+    "A transfer costs $0.00. This card is only an example, not a transaction.",
   ),
 );
-byId("sendButton").addEventListener("click", () =>
-  showInfo(
-    "Send money",
-    "This is a static frontend showcase. The transfer card is for presentation only.",
-  ),
-);
+byId("sendButton").addEventListener("click", () => {
+  location.href = "/account/login";
+});
 byId("calculator").addEventListener("submit", (event) =>
   event.preventDefault(),
 );
@@ -470,3 +467,29 @@ if (loginPill) {
   });
   reducedMotion.addEventListener("change", updateLoginPill);
 }
+
+// The contact form: send it without leaving the page, so an error never deletes what the visitor typed.
+const contactForm = byId("contactForm");
+contactForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = byId("contactStatus");
+  const button = contactForm.querySelector("button");
+  button.disabled = true;
+  status.textContent = "Sending…";
+  let error = "The message was not sent. Copy your text, refresh the page and try again.";
+  try {
+    const response = await fetch(contactForm.action, {
+      method: "POST",
+      body: new FormData(contactForm),
+    });
+    if (response.status === 429)
+      error = "Too many tries. Please wait 10 minutes and try again.";
+    else if (response.ok) error = (await response.json()).error;
+  } catch {
+    error = "No connection. Check your internet and try again.";
+  }
+  button.disabled = false;
+  status.classList.toggle("is-error", Boolean(error));
+  status.textContent = error ?? "Thank you. Your message was sent, and we will answer by email.";
+  if (!error) contactForm.reset();
+});

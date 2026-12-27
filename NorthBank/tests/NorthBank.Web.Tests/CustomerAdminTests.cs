@@ -50,12 +50,12 @@ public class CustomerAdminTests(DbFixture fixture) : IClassFixture<DbFixture>
         }
         long session;
         await using (var db = fixture.NewContext())
-            session = (await new AuthService(db, hasher).LoginAsync(new LoginDto { Email = email, Password = "Right@12345" }))!.SessionId;
+            session = (await new AuthService(db, hasher).LoginAsync(new LoginDto { Email = email, Password = "Right@12345" })).User!.SessionId;
         async Task<(bool LogsIn, bool StaysIn)> Access()
         {
             await using var db = fixture.NewContext();
             var auth = new AuthService(db, hasher);
-            return (await auth.LoginAsync(new LoginDto { Email = email, Password = "Right@12345" }) is not null,
+            return ((await auth.LoginAsync(new LoginDto { Email = email, Password = "Right@12345" })).User is not null,
                 await auth.IsActiveAsync(customer.CustomerId, session));
         }
 

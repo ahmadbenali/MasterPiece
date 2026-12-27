@@ -42,7 +42,7 @@ public class CaseNoteTests(DbFixture fixture) : IClassFixture<DbFixture>
     {
         await using var db = fixture.NewContext();
         var review = new FraudReviewService(db);
-        return approve ? await review.ApproveAsync(id, staff, "Admin", reason) : await review.RejectAsync(id, staff, "Admin", reason);
+        return approve ? await review.ApproveAsync(id, staff, "Manager", reason) : await review.RejectAsync(id, staff, "Manager", reason);
     }
 
     [Fact]

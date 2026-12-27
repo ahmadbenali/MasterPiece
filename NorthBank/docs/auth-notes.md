@@ -20,7 +20,7 @@ Written 2026-11-24 from the "Auth and JWT in Northbank" conversation and its sid
 | 5 | Role protection, access denied, logout | `[Authorize(Roles = ...)]`, `AccountController.AccessDenied`, `AccountController.LogoutPost`, `BodyRoleTagHelper` (adds the logout form to every logged-in page), `wwwroot/js/workspace.js` |
 | 6 | Wrong-password limit: 5 failed tries per account in 15 minutes. The try is saved as failed first and then counted, so simultaneous tries cannot skip it | `AuthService.LoginAsync`, `Models/LoginSession.cs` |
 | 7 | Patterns: DTOs, service layer behind an interface, dependency injection. No repository pattern, because EF Core already is one | `DTOs/`, `Services/` |
-| 8 | Sign-up: a `Users` row and a `Customers` row in one transaction, role fixed to Customer, duplicate email refused by the SQL UNIQUE rule | `AuthService.RegisterAsync`, `AccountController.Register`, `Models/Customer.cs` |
+| 8 | Sign-up: a `Users` row and a `Customers` row in one transaction, role fixed to Customer, duplicate email refused by the SQL UNIQUE rule. Since 2026-12-23 the user starts as Pending and staff must approve them before the first login (decision 020) | `AuthService.RegisterAsync`, `AccountController.Register`, `Models/Customer.cs` |
 | 9 | Manager pages: the server checks the role for `/admin/rules`; a TagHelper writes `data-role` on every `<body>` so scripts show the right menu links | `TagHelpers/BodyRoleTagHelper.cs`, `AdminController.Rules`, `wwwroot/js/admin-shell.js` |
 
 Roles: `CustomerController` = Customer, `AdminController` = Admin or Manager (its `Login` is `[AllowAnonymous]`, its `Rules` is Manager only), `ManagerController` = Manager. After login each role goes to its own home: the role name is the controller name.
@@ -42,6 +42,11 @@ Flow: login form -> check hash -> `SignInAsync` creates the cookie. Every page -
 **2FA (2026-11-24):** designed and tested in a separate copy, not in the code. A 6-digit email code after the password, a short "pending" cookie, 3 tries per code, 5 minutes, and an `ICodeSender` that prints the code in Development. Parked by the user to build the core idea first.
 
 **Wrong-password limit, known limits:** an account can be locked on purpose by someone who knows its email, and one password tried on many accounts is not blocked.
+
+## Device alerts (2026-12-25)
+
+- `GET /customer/otherlogin` runs every 10 seconds on an open customer page. It must not keep the login alive: `OnCheckSlidingExpiration` does not renew the cookie for it, and `IsActiveAsync(isActivity: false)` does not change `LastSeenAt`. Another automatic request needs the same rule.
+- The answer "it's me" is saved on the login that gave it (`LoginSessions.ReviewedUpTo`), never for the whole customer.
 
 ## Not built
 

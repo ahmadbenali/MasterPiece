@@ -1,4 +1,5 @@
 ﻿using System.Linq.Expressions;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NorthBank.Web.Data;
@@ -16,22 +17,35 @@ public class AuthService(NorthBankDbContext db, IPasswordHasher<User> hasher) : 
 
     private static readonly byte[] PngStart = [0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A];
 
-    public async Task<UserDto?> LoginAsync(LoginDto dto, string? device = null)
+    public async Task<LoginResult> LoginAsync(LoginDto dto, string? device = null)
     {
         // 1. find the user
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == dto.Email);
-        if (user is null) return null;
+        if (user is null) return new LoginResult(null);
 
         // 2. check the password and the status
         var attempt = await TryPasswordAsync(user, dto.Password, device);
-        if (attempt is null || user.Status != "Active") return null;
+        if (attempt is null) return new LoginResult(null);
+        if (user.Status is "Pending" or "Rejected")
+        {
+            db.LoginSessions.Remove(attempt);   // the password was right: asking "am I approved?" must not lock the login
+            await db.SaveChangesAsync();
+            return new LoginResult(null, user.Status == "Pending"
+                ? "Your account is waiting for approval. Our team is checking your information."
+                : "Your account was not approved. Reason: "
+                    + await db.Customers.Where(c => c.CustomerId == user.UserId).Select(c => c.RejectionReason).SingleOrDefaultAsync());
+        }
+        if (user.Status != "Active") return new LoginResult(null);
 
         // 3. success
         attempt.IsSuccessful = true;
         user.LastLoginAt = attempt.LastSeenAt = DateTime.UtcNow;
+        if (user.Role == "Customer")   // the link is a customer page
+            db.Notifications.Add(Notification.For(user.UserId,
+                $"New login: {device ?? "Unknown device"}. If this was not you, log it out and change your password.", "/customer/security"));
         await db.SaveChangesAsync();
 
-        return new UserDto(user.UserId, user.FullName, user.Email, user.Role, attempt.SessionId);
+        return new LoginResult(new UserDto(user.UserId, user.FullName, user.Email, user.Role, attempt.SessionId));
     }
 
     // null = wrong password or too many tries. A right password returns the saved try, still marked as failed.
@@ -158,7 +172,8 @@ public class AuthService(NorthBankDbContext db, IPasswordHasher<User> hasher) : 
     }
 
     // runs on every page that needs a login
-    public async Task<bool> IsActiveAsync(int userId, long sessionId)
+    // isActivity = false: the page asked by itself, so "last active" stays the same
+    public async Task<bool> IsActiveAsync(int userId, long sessionId, bool isActivity = true)
     {
         var session = await db.LoginSessions
             .Where(s => s.SessionId == sessionId && s.UserId == userId && s.IsSuccessful && s.EndedAt == null
@@ -168,6 +183,7 @@ public class AuthService(NorthBankDbContext db, IPasswordHasher<User> hasher) : 
 
         // "last active" on the Security page; once a minute is enough
         var now = DateTime.UtcNow;
+        if (!isActivity) return true;
         if (session.LastSeenAt is null || session.LastSeenAt < now.AddMinutes(-1))
             await db.LoginSessions.Where(s => s.SessionId == sessionId).ExecuteUpdateAsync(u => u.SetProperty(s => s.LastSeenAt, now));
         return true;
@@ -181,10 +197,16 @@ public class AuthService(NorthBankDbContext db, IPasswordHasher<User> hasher) : 
         .Where(s => s.UserId == userId && s.IsSuccessful && s.EndedAt == null).Where(which)
         .ExecuteUpdateAsync(u => u.SetProperty(s => s.EndedAt, DateTime.UtcNow));
 
-    public async Task<UserDto?> RegisterAsync(RegisterDto dto, string? device = null)
+    public async Task<string?> RegisterAsync(RegisterDto dto)
     {
-        // the role is fixed here, so nobody can sign up as Admin
-        var user = new User { Email = dto.Email, FullName = dto.Name, Role = "Customer", CreatedAt = DateTime.UtcNow };
+        static string? Optional(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+        // the role and the status are fixed here: nobody can sign up as Admin or without approval
+        var user = new User
+        {
+            Email = dto.Email, FullName = dto.Name.Trim(), DisplayName = Optional(dto.Nickname), PhoneNumber = dto.Phone.Trim(),
+            Role = "Customer", Status = "Pending", CreatedAt = DateTime.UtcNow,
+        };
         user.PasswordHash = hasher.HashPassword(user, dto.Password);
 
         // all rows are saved, or none
@@ -197,22 +219,33 @@ public class AuthService(NorthBankDbContext db, IPasswordHasher<User> hasher) : 
         }
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
         {
-            return null;   // the UNIQUE rule on Email refused it
+            return "This email already has an account. Log in instead.";   // the UNIQUE rule on Email refused it
         }
 
-        db.Customers.Add(new Customer { CustomerId = user.UserId, CustomerNumber = $"NB-{user.UserId:D4}" });
-        await db.SaveChangesAsync();
+        db.Customers.Add(new Customer
+        {
+            CustomerId = user.UserId, CustomerNumber = $"NB-{user.UserId:D4}",
+            NationalId = Regex.Replace(dto.NationalId, "[ -]", "").ToUpperInvariant(), DateOfBirth = dto.DateOfBirth,
+            Address = dto.Address.Trim(), City = dto.City.Trim(),
+            Occupation = Optional(dto.Occupation), Employer = Optional(dto.Employer), MonthlyIncome = dto.MonthlyIncome,
+        });
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        {
+            return "This ID or passport number already has an account.";   // the UNIQUE rule on NationalId refused it
+        }
 
         var account = Account.Open(user.UserId, dto.AccountType);   // one account per customer
+        account.Status = "Inactive";   // no money in or out until staff approve the customer
         db.Accounts.Add(account);
-        var session = new LoginSession { UserId = user.UserId, IsSuccessful = true, StartedAt = DateTime.UtcNow, LastSeenAt = DateTime.UtcNow, DeviceName = device };
-        db.LoginSessions.Add(session);   // signing up also logs in
         await db.SaveChangesAsync();   // SQL fills account.AccountId
 
         db.Cards.Add(Card.Issue(account.AccountId));
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-
-        return new UserDto(user.UserId, user.FullName, user.Email, user.Role, session.SessionId);
+        return null;
     }
 }

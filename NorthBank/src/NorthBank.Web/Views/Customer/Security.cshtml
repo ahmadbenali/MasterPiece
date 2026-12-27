@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/css/bootstrap.min.css">
 <link rel="stylesheet" href="/css/workspace.css">
 <link rel="stylesheet" href="/css/pin-input.css"><script src="/js/pin-input.js" type="module"></script>
+<script src="/js/security.js" defer></script>
 <script src="/js/workspace.js" defer>
 </script>
 <link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script>
@@ -69,6 +70,7 @@
 </section>
 <section class="card-wise">
 <h2>Where you are logged in</h2>
+<div data-short-list="Where you are logged in">
 @foreach (var d in Model.Active)
 {
 <div class="device-row">
@@ -89,6 +91,7 @@ else
 }
 </div>
 }
+</div>
 @if (Model.Active.Count > 1)
 {
 <form method="post" asp-action="EndLogin"><button type="submit" class="btn-wise btn-dark">Log out all other devices</button></form>
@@ -112,12 +115,7 @@ else
 <section class="card-wise">
 <h2>Transfer PIN</h2>
 <p class="small-copy">You type this PIN each time you send money. If you forgot it, choose a new one here.</p>
-<form class="security-pref-form" method="post" asp-action="ChangePin">
-<partial name="_PinInput" model='("newPin", "pin", "New PIN", false)' />
-<partial name="_PinInput" model='("confirmPin", "confirmPin", "Type the new PIN again", false)' />
-<label class="security-pref-field">Current password<input type="password" name="currentPassword" required autocomplete="current-password"></label>
-<button type="submit" class="btn-wise btn-dark">Change PIN</button>
-</form>
+<button type="button" class="btn-wise btn-dark" data-open-secure="pinDialog" aria-haspopup="dialog">Change PIN</button>
 </section>
 <section class="card-wise">
 <h2>Transfer limits</h2>
@@ -127,13 +125,12 @@ else
 }
 else
 {
-<p class="small-copy">The bank lets you send up to @Model.BankLimit.ToString("C") a day. You can choose lower limits. They also apply to subscriptions.</p>
-<form class="security-pref-form" method="post" asp-action="SetLimits">
-<label class="security-pref-field">Daily limit (USD)<input type="number" name="dailyLimit" min="1" max="@Model.BankLimit.ToString("0.00")" step="0.01" value="@Model.DailyLimit.ToString("0.00")" required></label>
-<label class="security-pref-field">Limit for one transfer (USD)<input type="number" name="perTransferLimit" min="1" max="@Model.BankLimit.ToString("0.00")" step="0.01" value="@Model.PerTransferLimit.ToString("0.00")" required></label>
-<label class="security-pref-field">Current password<input type="password" name="currentPassword" required autocomplete="current-password"></label>
-<button type="submit" class="btn-wise btn-dark">Save limits</button>
-</form>
+<p class="small-copy">The most you can send. The limits also apply to subscriptions.</p>
+<dl class="summary-list">
+<div><dt>Daily limit</dt><dd data-limit="dailyLimit">@Model.DailyLimit.ToString("C")</dd></div>
+<div><dt>Limit for one transfer</dt><dd data-limit="perTransferLimit">@Model.PerTransferLimit.ToString("C")</dd></div>
+</dl>
+<button type="button" class="btn-wise btn-dark" data-open-secure="limitsDialog" aria-haspopup="dialog">Change limits</button>
 }
 </section>
 </div>
@@ -152,5 +149,44 @@ else
 </p>
 <button class="btn-wise btn-dark" data-dialog-close>Got it</button>
 </dialog>
+<dialog id="pinDialog" class="preview-dialog profile-edit-dialog secure-dialog" aria-label="Change PIN">
+<partial name="_PasswordStep" model='("pinPassword", "Type your current password to change your PIN.")' />
+<div data-step="change" hidden>
+<h2>Choose a new PIN</h2>
+<p>You type these 4 numbers each time you send money.</p>
+<form method="post" asp-action="ChangePin" id="pinForm">
+<partial name="_PinInput" model='("newPin", "pin", "New PIN", false)' />
+<partial name="_PinInput" model='("confirmPin", "confirmPin", "Type the new PIN again", false)' />
+<button type="submit" class="btn-wise btn-dark">Save new PIN</button>
+</form>
+</div>
+<div data-step="done" hidden>
+<h2>PIN changed</h2>
+<p>Use the new PIN the next time you send money.</p>
+<button type="button" class="btn-wise btn-dark" data-secure-close>Done</button>
+</div>
+<p class="secure-error" role="alert"></p>
+</dialog>
+@if (Model.BankLimit >= 1)
+{
+<dialog id="limitsDialog" class="preview-dialog profile-edit-dialog secure-dialog" aria-label="Change transfer limits">
+<partial name="_PasswordStep" model='("limitsPassword", "Type your current password to change your limits.")' />
+<div data-step="change" hidden>
+<h2>Choose your limits</h2>
+<p>The bank lets you send up to @Model.BankLimit.ToString("C") a day. You can choose less.</p>
+<form method="post" asp-action="SetLimits" id="limitsForm">
+<div class="field"><label for="dailyLimit">Daily limit (USD)</label><input id="dailyLimit" type="number" name="dailyLimit" min="1" max="@Model.BankLimit.ToString("0.00")" step="0.01" value="@Model.DailyLimit.ToString("0.00")" required></div>
+<div class="field"><label for="perTransferLimit">Limit for one transfer (USD)</label><input id="perTransferLimit" type="number" name="perTransferLimit" min="1" max="@Model.BankLimit.ToString("0.00")" step="0.01" value="@Model.PerTransferLimit.ToString("0.00")" required></div>
+<button type="submit" class="btn-wise btn-dark">Save limits</button>
+</form>
+</div>
+<div data-step="done" hidden>
+<h2>Limits saved</h2>
+<p>They apply from your next transfer.</p>
+<button type="button" class="btn-wise btn-dark" data-secure-close>Done</button>
+</div>
+<p class="secure-error" role="alert"></p>
+</dialog>
+}
 </body>
 </html>

@@ -1,6 +1,6 @@
 # NorthBank: where we stopped
 
-Updated 2026-12-23. Read this first in a new session, then `NorthBank-Project-Brief.md`.
+Updated 2026-12-27. Read this first in a new session, then `NorthBank-Project-Brief.md`.
 
 ## Done (all tested by the user, committed in `e28b6d2 Feature Transfare`)
 
@@ -12,9 +12,89 @@ Updated 2026-12-23. Read this first in a new session, then `NorthBank-Project-Br
 
 - EF migrations, code first (2026-12-05, `decisions/005-code-first-migrations.md`): `InitialCreate` and `OneAccountPerCustomer` cover the 6 tables in the model. `Database/NorthBank.sql` is now only a checklist. Big picture and tracker: `HIGH_LEVEL_DESIGN.md`.
 
+## Savings pots (2026-12-27, not committed)
+
+A customer puts money aside for a goal on `/customer/pots` (linked from Accounts and Overview): create a pot, move money in and out, see the progress, delete. Money in a pot is not in the balance, so transfers and subscriptions cannot spend it. Every move is one database transaction with one `Transactions` row (`PotIn` or `PotOut`, column `PotId`). Moves are on History under All, but not in Insights, the daily limit, the risk score or the staff pages. Code: `PotService`, `CustomerController` (`Pots`, `MovePot`, `DeletePot`), `Views/Customer/Pots.cshtml`, `pots.js`. A new query on `Transactions` that counts spending needs `PotId == null`. Migration `AddSavingsPots`: applied to the real database the next time the app starts in Development. Claude did it at the user's request. 509 tests pass; it was clicked through on a throwaway database, desktop and phone width. Design: `superpowers/specs/2026-12-27-savings-pots-design.md`, decision 026.
+
+How to test, as a customer with at least $300:
+
+1. Restart the app. Open Accounts, choose "Open savings pots", and create "Laptop" with goal $800.
+2. Type $200 and double-click Move in: the pot has $200 (25%), and the balance is $200 lower, not $400.
+3. Move out $50, then try to move out $500: it is refused and nothing changes.
+4. Open Transfer and try to send more than your balance: the money in the pot is not used.
+5. Open History: both moves are there. "Money out" does not show them, and Spending insights did not change.
+6. Delete the pot: the $150 is back in your account. As manager, `/admin/management` shows "in savings pots" while a pot has money.
+
+Next: the user tests it.
+
+## Request money (2026-12-27, not committed)
+
+A customer asks another NorthBank customer for an amount on `/customer/requests`, or in the Request money card on Transfer (the same form, `_RequestForm.cshtml`). Quick request in that card shows favorites with a NorthBank account, and fills in the account number. "Add favorite" (top right of Quick send and Quick request) opens one popup, `#favoriteDialog` in `Transfer.cshtml`, with the people already paid and a star for each; it replaced the "People you sent money to" list. The "Request money" button on Overview opens this card. The other customer gets a notification, and accepts with the PIN or declines. Accepting pays through `TransferService.SendAsync`, so limits, risk score and holds still apply. The request is claimed in the same database transaction as the money, so it is paid at most once. Code: `MoneyRequestService`, `SendAsync` (`moneyRequestId`), `FraudReviewService.DecideAsync` (message after a rejection), `CustomerController` (`Requests`, `AcceptRequest`, `DeclineRequest`, `CancelRequest`), `Views/Customer/Requests.cshtml`, `requests.js`. Migration `AddMoneyRequests`: applied to the real database the next time the app starts in Development. Claude did it at the user's request. 478 tests pass; it was clicked through on a throwaway database, desktop and phone width. Design: `superpowers/specs/2026-12-27-request-money-design.md`, decision 025.
+
+How to test (two customers, A and B, in two browsers). A second customer: sign up, then approve it on `/admin/newcustomers`; a new one starts at $0, so let it be A. B needs at least $2,420, must have sent nothing today and never have paid A.
+
+1. Restart the app. On hold first: as A open Transfer, go to the Request money card, type B's account number (B sees it on Accounts) and $2,400, Send request.
+2. As B: open the bell, choose the message, Accept, type the PIN. B sees "Being checked", A still sees "Waiting". Approve it as manager on `/admin/held`: both see "Paid".
+3. As A: ask for $20. As B: Accept with a wrong PIN: nothing is paid. Accept again with the right PIN: "Paid", and A gets "You received $20.00".
+4. As A: ask again, then Cancel. Ask once more, and B declines: A gets a message.
+
+Next: the user tests it. After that: QR pay.
+
+## Staff theme: light by default, no dark flash (2026-12-27, not committed)
+
+Staff pages open in the light theme unless the person chose dark with the button. Before, every page was painted dark first and `admin-shell.js` made it light afterwards. Now the page has `admin-light-theme` in its `<body>`, and the script tag has `blocking="render"`, so the browser waits for it before the first paint. A new staff page needs both. Claude did it at the user's request, checked frame by frame in a scratch copy.
+
+Next: the user restarts the app and clicks through the staff menu.
+
+## Transaction health donut (2026-12-27, not committed)
+
+The Transaction health card on `/admin` has a new donut: the total is in the middle, every status row shows its count and percent, and pointing at a slice or row shows its number in the middle (a click keeps it, Escape clears it). The look comes from a React component (21st.dev, DonutTotal), rebuilt without React like the PIN boxes. Code: `Views/Admin/Index.cshtml`, `admin-dashboard.js`, `admin-dashboard.css` (`.donut-*`). Claude did it at the user's request, tested in a scratch copy with a throwaway database.
+
+The line chart under it now fills the card at every width, and each point is exactly above its day name.
+
+Next: the user restarts the app and looks at `/admin`.
+
+## Contact form, staff inbox and homepage (done 2026-12-25, not committed)
+
+Visitors write to the bank on the homepage (`#contact`), staff answer from `/admin/messages`. The homepage also has "How fraud review works", a new About text, an FAQ, and only true text (no wise.com links, no invented numbers). Code: `ContactService`, `HomeController.Contact`, `AdminController` (`Messages`, `HandleMessage`), `Views/Admin/Messages.cshtml`, `home.js`, `home.css`. Migration `AddContactMessages`: applied to the real database the next time the app starts in Development. Claude did it at the user's request. 521 tests pass; the pages were clicked through on a throwaway database. Design: `superpowers/specs/2026-12-25-contact-inbox-design.md`, decision 024.
+
+The Personal and Staff menus (desktop and phone) name only real pages. Each link goes to the login and then opens that page (`ReturnUrl`). When a page is renamed or added, change these menus in `Views/Home/Index.cshtml` too.
+
+Next: the user sends a message from the homepage and handles it as an agent.
+
+## Device alerts (done 2026-12-25, not committed)
+
+Every customer login adds a message on the bell. Every other open device of the same customer asks "Is this you?" within about 10 seconds: "Yes, it's me" counts only for the device that said it; "No, log it out" ends that login and opens the password change. Code: `SecurityService` (`GetOtherLoginAsync`, `AnswerLoginAsync`), `AuthService.LoginAsync`, `CustomerController` (`OtherLogin`, `AnswerLogin`), `device-alerts.js`. The 10-second check does not count as activity (`Program.cs`). Migration `AddDeviceAlerts`: applied to the real database the next time the app starts in Development. Claude did it at the user's request. 453 tests pass; it was tried with two logins on a throwaway database, not yet on a real second device. Design: `superpowers/specs/2026-12-25-device-alerts-design.md`, decision 023.
+
+Next: the user tests it with Chrome and Edge, then with the iPhone over Tailscale. After that: Google sign-in, which needs its own design. "No, log it out" must then also unlink Google.
+
+## Sky blue brand color (2026-12-25, not committed)
+
+The green brand is now sky blue on every page: `#a9d0ff` (main) and `#0b2545` (dark), in all files of `wwwroot/css` except Bootstrap, the pictures in `assets/user-heroes`, and `ui/pin-input.css`. The CSS variables keep their old names, so `--lime` is sky blue and `--forest` is navy. Green stays only where it has a meaning: completed, active, approved, low risk and money in. The database diagrams, the Word documentation and the presentation use the same colors. The HTML and Figma prototypes are still green.
+
+## Who decides a held transfer (done 2026-12-24, not committed)
+
+An agent can approve or reject only a case they took. A manager can decide any case, and can assign a case to an active agent or move it (Case management page). A transfer of $2,250 or more, or with a rule score of 0.90 or more, needs a manager. Code: `FraudReviewService.DecideAsync` (the check), `FraudAlert.NeedsManager` (the two numbers), `CaseService.AssignAsync`, `AdminController.AssignCase`. The agent gets a message in the same database transaction, and so does the old owner when a case is moved: the bell on every staff page (`Views/Shared/_StaffBell.cshtml`, before it was only a link to Flagged) opens `/admin/notifications`. It uses the `Notifications` table of the customers. No migration. See `decisions/022-who-decides-a-case.md`. Claude did it at the user's request, tested in a scratch copy with a throwaway database.
+
+## Help assistant, RAG (done 2026-12-24, not committed)
+
+A Help button on every logged-in page opens a chat that answers questions about the bank. It finds the right articles for the role (`Help/*.md`), the small model `openai/gpt-oss-20b` on Groq answers from them, and C# adds the page link and the person's own numbers. It cannot change anything. Code: `HelpController`, `Services/Help` (`HelpLibrary` = search, `HelpService`, `HelpPrompt`), `GroqLlmClient`, `help.js`, `help.css`. No migration. 442 tests pass; it was tried with the real model on a throwaway database. Claude did it at the user's request. Design: `superpowers/specs/2026-12-24-help-assistant-design.md`, decision 021.
+
+Updated 2026-12-25 (new look, only `help.js` and `help.css`): every page starts with the panel closed, and opening it shows the last 6 questions of this login again. They are kept in this browser tab until logout, without the person's own numbers. Clicked through in a scratch copy for a customer and an agent, in both staff themes and at phone width.
+
+When a page or a rule changes, change its article in `Help` too: Help knows only what is written there.
+
+## Approval of new customers (done 2026-12-23, not committed)
+
+Sign-up asks for more information and no longer logs in: Admin or Manager must approve the customer on `/admin/newcustomers`, or reject with a reason that the login shows. Code: `AuthService.RegisterAsync` and `LoginAsync` (`LoginResult`), `CustomerAdminService` (`GetApplicationsAsync`, `ApproveAsync`, `RejectAsync`), `Views/Admin/NewCustomers.cshtml`, `Views/Account/Submitted.cshtml`, `signin.js`. Migration `AddCustomerApproval`: applied to the real database the next time the app starts in Development. Claude did it at the user's request. 334 tests pass; the flow was clicked through on a throwaway database. The sign-up form is shown in 3 steps (login details, about you, optional) so nobody has to scroll; it is still one form and one POST, and the steps are only in `signin.js`. Design: `superpowers/specs/2026-12-23-customer-approval-design.md`, decision 020.
+
 ## Favorites and transfer PIN (done 2026-12-23, not committed)
 
 The Transfer page has "Quick send" for favorites, and a 4-digit PIN is the last step of a transfer. A customer without a PIN must create one before any other customer page opens; it is changed on Security with the password. Code: `PinService`, `CustomerController` (`OnActionExecutionAsync`, `CreatePin`, `ChangePin`, `SetFavorite`), `TransferService.SetFavoriteAsync`, `Views/Customer/CreatePin.cshtml`, `transfer.js`. Migration `AddPinAndFavorites`: applied to the real database the next time the app starts in Development. Claude did it at the user's request. 316 tests pass; the pages were clicked through on a throwaway database. Design: `superpowers/specs/2026-12-23-favorites-and-pin-design.md`, decision 019.
+
+On Security, "Change PIN" and "Change limits" are buttons that open the same kind of popup (2026-12-24): first the password (`CustomerController.CheckPassword`, `_PasswordStep.cshtml`), then the change, with an animation for right and wrong (`security.js`). `ChangePin` and `SetLimits` check the password again, so the first step cannot be skipped.
+
+Long lists show 5 rows and a "Show more" button that opens the whole list in a popup (2026-12-24, `short-lists.js`, added to every logged-in page by `BodyRoleTagHelper`). It works by itself for every `.wise-table`; another kind of list needs `data-short-list="Title"`. History has its own pages, so its table has `data-all-rows` and stays as it is.
 
 The PIN is 4 boxes, without React: `Views/Customer/_PinInput.cshtml`, with TypeScript and Tailwind sources in `NorthBank/ui`. The built files `wwwroot/js/pin-input.js` and `wwwroot/css/pin-input.css` are saved in the project, so running the app needs no Node. After a change in `ui` or in the Tailwind classes of `_PinInput.cshtml`: `npm install` once, then `npm run build`, in `NorthBank/ui`.
 

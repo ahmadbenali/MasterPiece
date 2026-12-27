@@ -5,4 +5,4 @@ public record ManagementDto(IReadOnlyList<CustomerRowDto> Customers, IReadOnlyLi
 
 public record CustomerRowDto(int UserId, string FullName, string Email, string Status);
 
-public record AccountRowDto(int AccountId, string AccountNumber, string AccountType, string Owner, decimal Balance, string Status);
+public record AccountRowDto(int AccountId, string AccountNumber, string AccountType, string Owner, decimal Balance, decimal InPots, string Status);

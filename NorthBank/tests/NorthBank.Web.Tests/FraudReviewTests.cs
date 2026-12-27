@@ -30,6 +30,8 @@ public class FraudReviewTests(DbFixture fixture) : IClassFixture<DbFixture>
     private async Task<string?> Approve(long id, int reviewer)
     {
         await using var db = fixture.NewContext();
+        var caseId = await db.FraudAlerts.Where(a => a.TransactionId == id).Select(a => a.AlertId).SingleOrDefaultAsync();
+        await new CaseService(db).TakeAsync(caseId, reviewer);   // an agent must take the case first
         return await new FraudReviewService(db).ApproveAsync(id, reviewer, "Admin", "Checked");
     }
 

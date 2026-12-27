@@ -12,7 +12,7 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         {
             t.HasCheckConstraint("CK_Transactions_Direction", "[Direction] IN (N'Debit', N'Credit')");
             t.HasCheckConstraint("CK_Transactions_Type",
-                "[TransactionType] IN (N'Transfer', N'CardPayment', N'Deposit', N'Salary', N'Withdrawal', N'Subscription', N'Fee', N'Interest', N'Refund')");
+                "[TransactionType] IN (N'Transfer', N'CardPayment', N'Deposit', N'Salary', N'Withdrawal', N'Subscription', N'Fee', N'Interest', N'Refund', N'PotIn', N'PotOut')");
             t.HasCheckConstraint("CK_Transactions_Rail",
                 "[Rail] IN (N'Internal', N'SWIFT', N'RTP', N'ACH', N'FedWire', N'POS', N'ATM')");
             t.HasCheckConstraint("CK_Transactions_Amount", "[Amount] > 0");
@@ -33,6 +33,7 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         b.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Account>().WithMany().HasForeignKey(x => x.CounterAccountId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<SpendingCategory>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<SavingsPot>().WithMany().HasForeignKey(x => x.PotId).OnDelete(DeleteBehavior.NoAction);
         b.HasOne<Beneficiary>().WithMany().HasForeignKey(x => x.BeneficiaryId).OnDelete(DeleteBehavior.NoAction);
     }
 }

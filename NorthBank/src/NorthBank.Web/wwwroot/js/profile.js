@@ -50,7 +50,16 @@
     passwordDialog.classList.toggle('is-complete', done);
     passwordDialog.setAttribute('aria-labelledby', done ? 'passwordDoneTitle' : 'passwordEditTitle');
   }
-  byId('openPasswordEditor').addEventListener('click', () => { showDone(false); passwordDialog.showModal(); });
+  const openPassword = () => { showDone(false); if (!passwordDialog.open) passwordDialog.showModal(); };
+  byId('openPasswordEditor').addEventListener('click', openPassword);
+  // device-alerts.js sends the customer here after "No, log it out"
+  const openFromLink = () => {
+    if (location.hash !== '#password') return;
+    history.replaceState(null, '', location.pathname);   // a refresh must not open it again
+    openPassword();
+  };
+  addEventListener('hashchange', openFromLink);
+  openFromLink();
   passwordDialog.addEventListener('close', () => { passwordForm.reset(); message.textContent = ''; });
   passwordForm.addEventListener('input', () => { next.setCustomValidity(''); confirm.setCustomValidity(''); message.textContent = ''; });
   passwordForm.addEventListener('submit', async event => {

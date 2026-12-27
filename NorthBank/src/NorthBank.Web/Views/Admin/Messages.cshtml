@@ -1,0 +1,113 @@
+@model NorthBank.Web.DTOs.ContactInboxDto
+@inject NorthBank.Web.Services.IFraudReviewService Review
+@{
+    Layout = null;
+    var menu = await Review.GetMenuCountsAsync();
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="northBank contact messages">
+<title>Messages — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-shell.js" defer blocking="render"></script></head>
+<body class="admin-light-theme admin-dashboard admin-workspace-page">
+<a class="skip-link" href="#main">Skip to content</a>
+<aside class="admin-sidebar">
+<a class="admin-brand" href="/"><img src="/assets/northbank-favicon.svg" alt=""><span>northBank<span class="brand-caption">OPERATIONS</span></span></a>
+<button class="admin-mobile-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+<nav class="admin-navigation" id="workspaceLinks" aria-label="Admin navigation">
+<p class="nav-section-label">WORKSPACE</p>
+<a href="/admin"><span aria-hidden="true">▦</span> Overview</a>
+<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>@menu.Stream</small></a>
+<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
+<a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
+<a href="/admin/cashdesk"><span aria-hidden="true">$</span> Cash desk</a>
+<a href="/admin/messages" aria-current="page"><span aria-hidden="true">✉</span> Messages <small>@menu.Messages</small></a>
+<a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
+<a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
+<p class="nav-section-label">INTELLIGENCE</p>
+<a href="/admin/investigation"><span aria-hidden="true">◎</span> Investigation</a>
+<a href="/admin/assessment"><span aria-hidden="true">✧</span> AI assessment</a>
+<a href="/admin/decision"><span aria-hidden="true">⑂</span> Decision desk</a>
+<a href="/admin/confirmations"><span aria-hidden="true">◎</span> Customer confirmations</a>
+<a href="/admin/rules"><span aria-hidden="true">◎</span> Fraud rules</a>
+<p class="nav-section-label">SETTINGS</p>
+<a href="/admin/credentials"><span aria-hidden="true">⚙</span> Staff credentials</a>
+<a href="/admin/newcustomers"><span aria-hidden="true">⚙</span> New customers</a>
+<a href="/admin/management"><span aria-hidden="true">⚙</span> Customers &amp; accounts</a>
+<a href="/admin/settings"><span aria-hidden="true">⚙</span> Agent settings</a>
+<a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
+</nav>
+</aside>
+<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Messages</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><partial name="_StaffBell" /><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">@User.Initials()</a></div></header>
+<section class="page-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Customer support · Agent workspace</div>
+</div>
+<h1 class="display-title">Messages</h1>
+<p>Visitors write these on the homepage. Reply by email, then mark the message as handled. Nobody checked the sender's email address, so never send account details. Times are UTC.</p>
+</div>
+</section>
+<div class="page-wrap content-area">
+@if (TempData["Message"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
+@if (Model.New.Count == 0)
+{
+<section class="card-wise"><h2>No new messages</h2><p>A message appears here after a visitor sends the contact form.</p></section>
+}
+@foreach (var m in Model.New)
+{
+<section class="card-wise contact-message" aria-labelledby="message-@m.Id">
+<h2 id="message-@m.Id">@m.Subject <span class="status-badge warn">New</span></h2>
+<p class="small-copy">@m.Name · @m.Email · @m.CreatedAt.ToString("d MMM yyyy, HH:mm")</p>
+<p class="contact-text">@m.Text</p>
+<form method="post" asp-action="HandleMessage">
+<input type="hidden" name="id" value="@m.Id">
+<a class="btn-wise btn-outline" href="@m.ReplyLink" aria-label="Reply by email to @m.Name">Reply by email</a>
+<button type="submit" class="btn-wise btn-dark" aria-label="Mark the message of @m.Name as handled">Mark handled</button>
+</form>
+</section>
+}
+@if (Model.Handled.Count > 0)
+{
+<section class="card-wise">
+<h2>Handled</h2>
+<p class="small-copy">The latest 50.</p>
+@foreach (var m in Model.Handled)
+{
+<details class="contact-message">
+<summary>@m.Subject · @m.Name · handled by @m.HandledBy, @m.HandledAt?.ToString("d MMM yyyy, HH:mm")</summary>
+<p class="small-copy">@m.Email · sent @m.CreatedAt.ToString("d MMM yyyy, HH:mm")</p>
+<p class="contact-text">@m.Text</p>
+</details>
+}
+</section>
+}
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank · Operations workspace</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+</body>
+</html>

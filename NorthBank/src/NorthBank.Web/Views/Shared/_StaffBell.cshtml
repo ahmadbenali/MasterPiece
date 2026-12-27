@@ -1,0 +1,6 @@
+@using System.Security.Claims
+@inject NorthBank.Web.Services.INotificationService Notifications
+@{
+    var unread = await Notifications.CountUnreadAsync(int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
+}
+<a class="notification-button" href="/admin/notifications" aria-label="@(unread == 0 ? "Notifications" : $"Notifications, {unread} new")">♧@if (unread > 0) {<span class="nav-bell-count" aria-hidden="true">@(unread > 99 ? "99+" : unread)</span>}</a>

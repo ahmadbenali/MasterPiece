@@ -32,8 +32,27 @@ public class TransferService(NorthBankDbContext db) : ITransferService
             .Select(a => new AccountDto(a.AccountId, a.AccountNumber, a.AccountType, a.Status,
                 a.Balance,
                 db.TransferLimits.Where(l => l.CustomerId == customerId).Select(l => (decimal?)l.DailyLimit).FirstOrDefault() ?? a.DailyWireLimit,
-                db.TransferLimits.Where(l => l.CustomerId == customerId).Select(l => (decimal?)l.PerTransferLimit).FirstOrDefault()))
+                db.TransferLimits.Where(l => l.CustomerId == customerId).Select(l => (decimal?)l.PerTransferLimit).FirstOrDefault(),
+                db.SavingsPots.Where(p => p.CustomerId == customerId).Sum(p => (decimal?)p.Balance) ?? 0))
             .ToListAsync();
+
+    // the lower one of the bank's limit and the customer's own
+    private static decimal? DailyLimitOf(Account account, TransferLimit? own) =>
+        own is not null && !(account.DailyWireLimit < own.DailyLimit) ? own.DailyLimit : account.DailyWireLimit;
+
+    private async Task<decimal> SentTodayAsync(int accountId)
+    {
+        var today = DateTime.UtcNow.Date;
+        return await DebitsOf(accountId).Where(t => t.CreatedAt >= today).SumAsync(t => (decimal?)t.Amount) ?? 0;
+    }
+
+    public async Task<TransferLimitsDto?> GetLimitsAsync(int customerId)
+    {
+        var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.CustomerId == customerId);
+        if (account is null) return null;
+        var own = await db.TransferLimits.AsNoTracking().SingleOrDefaultAsync(l => l.CustomerId == customerId);
+        return new TransferLimitsDto(DailyLimitOf(account, own), own?.PerTransferLimit, await SentTodayAsync(account.AccountId));
+    }
 
     private const int HistoryPageSize = 25;
 
@@ -47,16 +66,20 @@ public class TransferService(NorthBankDbContext db) : ITransferService
     private static IQueryable<TransactionDto> NewestFirst(IQueryable<Transaction> rows, int skip, int take) =>
         rows.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.TransactionId)
             .Skip(skip).Take(take)
-            .Select(t => new TransactionDto(t.TransactionId, t.CreatedAt, t.Description ?? t.TransactionType, t.Direction, t.Amount, t.Status, t.CategoryId));
+            .Select(t => new TransactionDto(t.TransactionId, t.CreatedAt, t.Description ?? t.TransactionType, t.Direction, t.Amount, t.Status, t.CategoryId, t.PotId != null));
 
     public Task<List<TransactionDto>> GetHistoryAsync(int customerId, int count = 50) =>
         NewestFirst(TransactionsOf(customerId), 0, count).ToListAsync();
 
+    public Task<List<TransactionDto>> GetHeldAsync(int customerId) =>
+        NewestFirst(TransactionsOf(customerId).Where(t => t.Status == "OnHold"), 0, 50).ToListAsync();
+
     public async Task<HistoryPageDto> GetHistoryPageAsync(int customerId, HistoryFilterDto filter)
     {
         var rows = TransactionsOf(customerId);
-        if (filter.Direction == "in") rows = rows.Where(t => t.Direction == "Credit");
-        if (filter.Direction == "out") rows = rows.Where(t => t.Direction == "Debit");
+        // a move into or out of a savings pot stays the customer's own money, so only "All" shows it
+        if (filter.Direction == "in") rows = rows.Where(t => t.Direction == "Credit" && t.PotId == null);
+        if (filter.Direction == "out") rows = rows.Where(t => t.Direction == "Debit" && t.PotId == null);
         var search = filter.Search?.Trim();
         if (!string.IsNullOrEmpty(search))
             rows = rows.Where(t => (t.Description ?? t.TransactionType).Contains(search) || t.TransactionRef.Contains(search));
@@ -103,7 +126,7 @@ public class TransferService(NorthBankDbContext db) : ITransferService
         db.Beneficiaries.Where(b => b.CustomerId == customerId && b.AccountOrIban == destination)
             .ExecuteUpdateAsync(s => s.SetProperty(b => b.IsFavorite, favorite));
 
-    public async Task<SendResult> SendAsync(int customerId, TransferDto dto)
+    public async Task<SendResult> SendAsync(int customerId, TransferDto dto, int? moneyRequestId = null)
     {
         // 1. check the form again: the service never trusts what the browser sent
         if (dto.Amount < 0.01m || decimal.Round(dto.Amount, 2) != dto.Amount)
@@ -135,7 +158,7 @@ public class TransferService(NorthBankDbContext db) : ITransferService
         var own = await db.TransferLimits.AsNoTracking().SingleOrDefaultAsync(l => l.CustomerId == customerId);
         if (own is not null && dto.Amount > own.PerTransferLimit)
             return Refuse($"This is more than your limit of {own.PerTransferLimit:C} for one transfer. You can change it on the Security page.");
-        var dailyLimit = own is not null && !(from.DailyWireLimit < own.DailyLimit) ? own.DailyLimit : from.DailyWireLimit;
+        var dailyLimit = DailyLimitOf(from, own);
 
         // 3b. the risk score, from reads only, BEFORE any money moves.
         //     The limits come from the Fraud rules page, read again for every transfer.
@@ -157,6 +180,14 @@ public class TransferService(NorthBankDbContext db) : ITransferService
         await using var transaction = await db.Database.BeginTransactionAsync();
         try
         {
+            // a payment for a money request: claim the request first. Only one click can change it from Pending,
+            // and a refused payment undoes the claim, so the request waits again.
+            if (moneyRequestId is int requestId && await db.MoneyRequests
+                    .Where(r => r.MoneyRequestId == requestId && r.PayerId == customerId && r.Status == "Pending")
+                    .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, "Accepted")
+                        .SetProperty(r => r.TransactionRef, dto.Reference).SetProperty(r => r.AnsweredAt, DateTime.UtcNow)) == 0)
+                return Refuse(MoneyRequestService.Closed);
+
             // 4. move the money. Always lock the lower AccountId first, so two people
             //    paying each other at the same moment cannot block each other (deadlock).
             //    A held transfer only takes from the sender, so there is one row and no order to keep.
@@ -166,9 +197,7 @@ public class TransferService(NorthBankDbContext db) : ITransferService
             if (!hold && to is not null && !receiverFirst && await Give() == 0) return Refuse("This account cannot receive money.");
 
             // 5. daily limit: our account row is locked now, so two transfers cannot both pass
-            var today = DateTime.UtcNow.Date;
-            var sentToday = await DebitsOf(from.AccountId).Where(t => t.CreatedAt >= today)
-                .SumAsync(t => (decimal?)t.Amount) ?? 0;
+            var sentToday = await SentTodayAsync(from.AccountId);
             if (dailyLimit is decimal limit && sentToday + dto.Amount > limit)
                 return Refuse($"This is more than your daily limit of {limit:C}. You can still send {Math.Max(0, limit - sentToday):C} today.");
 

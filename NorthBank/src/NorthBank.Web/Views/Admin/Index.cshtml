@@ -9,13 +9,15 @@
     var flagged = Model.High + Model.Medium;
     var decided = Model.ApprovedToday + Model.RejectedToday;
 
-    // share of the finished, held and blocked movements; "0.0" with a dot, because CSS cannot read a comma
+    // share of the finished, held and blocked movements
     var total = Model.Completed + Model.OnHold + Model.Blocked;
     string Percent(int count) => (total == 0 ? 0 : 100.0 * count / total).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
-    var cleared = Percent(Model.Completed);
-    var clearedAndHeld = Percent(Model.Completed + Model.OnHold);
+    var health = new (string Name, int Count, string Color)[]
+    {
+        ("Cleared", Model.Completed, "#19b843"), ("On hold", Model.OnHold, "#c6d824"), ("Blocked", Model.Blocked, "#e5484d"),
+    };
 
-    // one point per day, 60 apart; the busiest day is at the top of the chart
+    // one point per day, 60 apart, in the middle of its day name; the busiest day is at the top of the chart
     var busiest = Math.Max(1, Model.PerDay.Max());
     var line = "M" + string.Join(" L", Model.PerDay.Select((count, day) => $"{day * 60} {75 - 65 * count / busiest}"));
 }
@@ -28,9 +30,9 @@
 <link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/workspace.css"><link rel="stylesheet" href="/css/admin-dashboard.css">
 <link rel="stylesheet" href="/css/arrows.css">
-<script src="/js/workspace.js" defer></script><script src="/js/arrows.js" defer></script><script src="/js/admin-dashboard.js" defer></script><script src="/js/admin-shell.js" defer></script>
+<script src="/js/workspace.js" defer></script><script src="/js/arrows.js" defer></script><script src="/js/admin-dashboard.js" defer></script><script src="/js/admin-shell.js" defer blocking="render"></script>
 </head>
-<body class="admin-dashboard">
+<body class="admin-light-theme admin-dashboard">
 <a class="skip-link" href="#main">Skip to content</a>
 <aside class="admin-sidebar">
 <a class="admin-brand" href="/"><img src="/assets/northbank-favicon.svg" alt=""><span>northBank<span class="brand-caption">OPERATIONS</span></span></a>
@@ -42,6 +44,7 @@
 <a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
 <a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
 <a href="/admin/cashdesk"><span aria-hidden="true">$</span> Cash desk</a>
+<a href="/admin/messages"><span aria-hidden="true">✉</span> Messages <small>@menu.Messages</small></a>
 <a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
 <a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
 <p class="nav-section-label">INTELLIGENCE</p>
@@ -52,24 +55,31 @@
 <a href="/admin/rules"><span aria-hidden="true">◎</span> Fraud rules</a>
 <p class="nav-section-label">SETTINGS</p>
 <a href="/admin/credentials"><span aria-hidden="true">⚙</span> Staff credentials</a>
+<a href="/admin/newcustomers"><span aria-hidden="true">⚙</span> New customers</a>
 <a href="/admin/management"><span aria-hidden="true">⚙</span> Customers &amp; accounts</a>
 <a href="/admin/settings"><span aria-hidden="true">⚙</span> Agent settings</a>
 <a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
 </nav>
 </aside>
 <main id="main" class="admin-main">
-<header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Overview</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><a class="notification-button" href="/admin/flagged" aria-label="@menu.Flagged flagged transactions">♧<i></i></a><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">@User.Initials()</a></div></header>
+<header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Overview</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search admin tools…" aria-label="Search admin tools"></label><partial name="_StaffBell" /><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">@User.Initials()</a></div></header>
 <div class="dashboard-heading"><div><p class="eyebrow">YOUR OPERATIONS, AT A GLANCE</p><h1>Operations overview</h1><p>Welcome back, @User.Identity!.Name. Here’s what needs your attention.</p></div><span class="demo-label"><span class="live-dot"></span> Live data</span></div>
 <div class="dashboard-grid">
-<section class="dashboard-card processed-card"><div class="card-heading"><h2>Transactions processed</h2><a href="/admin/stream" aria-label="Open live stream">↗</a></div><div class="metric">@today.ToString("N0")</div><p class="metric-caption">Today (UTC) <span>Yesterday: @yesterday.ToString("N0")</span></p><a class="intelligence-banner" href="/admin/assessment"><span class="banner-kicker">NORTHBANK INTELLIGENCE</span><strong>One step ahead<br>of every risk.</strong><span>Explore AI assessment ↗</span><svg viewBox="0 0 280 150" aria-hidden="true"><defs><linearGradient id="crystal" x2="1" y2="1"><stop stop-color="#92f4e4"/><stop offset="1" stop-color="#087e80"/></linearGradient></defs><g fill="url(#crystal)" stroke="#74e4d5" stroke-width=".7"><path d="M140 142 60 63 120 80 135 14 166 66 221 34 191 102 266 95Z"/><path d="M140 142 24 105 86 96 60 63Z"/><path d="M140 142 135 14 166 66Z"/><path d="M140 142 221 34 191 102Z"/><path d="M140 142 266 95 213 142Z"/></g></svg></a></section>
+<section class="dashboard-card processed-card"><div class="card-heading"><h2>Transactions processed</h2><a href="/admin/stream" aria-label="Open live stream">↗</a></div><div class="metric">@today.ToString("N0")</div><p class="metric-caption">Today (UTC) <span>Yesterday: @yesterday.ToString("N0")</span></p><a class="intelligence-banner" href="/admin/assessment"><span class="banner-kicker">NORTHBANK INTELLIGENCE</span><strong>One step ahead<br>of every risk.</strong><span>Explore AI assessment ↗</span><svg viewBox="0 0 280 150" aria-hidden="true"><defs><linearGradient id="crystal" x2="1" y2="1"><stop stop-color="#c9e1ff"/><stop offset="1" stop-color="#4a709f"/></linearGradient></defs><g fill="url(#crystal)" stroke="#b6d0f0" stroke-width=".7"><path d="M140 142 60 63 120 80 135 14 166 66 221 34 191 102 266 95Z"/><path d="M140 142 24 105 86 96 60 63Z"/><path d="M140 142 135 14 166 66Z"/><path d="M140 142 221 34 191 102Z"/><path d="M140 142 266 95 213 142Z"/></g></svg></a></section>
 <section class="dashboard-card"><div class="card-heading"><h2>Risk &amp; response metrics</h2><a href="/admin/held" aria-label="View held transfers">↗</a></div>
 <div class="metric">@Model.OnHold.ToString("N0") <span class="subtle-chip">@flagged flagged in total</span></div><p class="metric-caption">Transfers waiting for a decision</p>
 <div class="split-metrics"><div><strong>@Model.High</strong><span>Flagged High</span></div><div><strong>@Model.Medium</strong><span>Flagged Medium</span></div></div></section>
-<section class="dashboard-card"><div class="card-heading"><h2>Transaction health</h2><span class="subtle-chip">All time</span></div>
-<div class="health-layout"><div class="health-ring" style="background:conic-gradient(#19b843 0 @(cleared)%,#c6d824 @(cleared)% @(clearedAndHeld)%,#e5484d @(clearedAndHeld)% @(total == 0 ? 0 : 100)%,#34313f 0)" role="img" aria-label="@cleared percent of transactions cleared"><div><strong>@cleared<span>%</span></strong><small>Cleared</small></div></div>
-<div class="chart-legend"><span><i style="background:#19b843"></i> Cleared <strong>@cleared%</strong></span><span><i style="background:#c6d824"></i> On hold <strong>@Percent(Model.OnHold)%</strong></span><span><i style="background:#e5484d"></i> Blocked <strong>@Percent(Model.Blocked)%</strong></span></div></div>
+<section class="dashboard-card"><div class="card-heading"><div><h2>Transaction health</h2><p class="donut-subtitle">All time</p></div></div>
+<div class="donut-layout" id="healthDonut" data-total="@total">
+<div class="donut-chart" role="img" aria-label="@total.ToString("N0") transactions in total"><svg viewBox="0 0 240 240"><circle class="donut-track" cx="120" cy="120" r="91"/></svg><div class="donut-middle"><strong>@total.ToString("N0")</strong><span>Total</span></div></div>
+<ul class="donut-list" aria-label="Transaction health by status">
+@foreach (var (name, count, color) in health)
+{
+<li><button type="button" aria-pressed="false" data-name="@name" data-count="@count" data-color="@color"><i style="background:@color"></i><span class="donut-name">@name</span> <span class="donut-count">@count.ToString("N0")</span> <strong>@Percent(count)%</strong></button></li>
+}
+</ul></div>
 <p class="metric-caption">Transactions per day, last 7 days (UTC)</p>
-<div class="line-chart"><svg viewBox="0 0 360 85" role="img" aria-label="Transactions per day, oldest first: @string.Join(", ", Model.PerDay)"><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#19b843" stop-opacity=".22"/><stop offset="1" stop-color="#19b843" stop-opacity="0"/></linearGradient></defs><path id="trendArea" d="@line V85 H0 Z" fill="url(#chartFill)"/><path id="trendLine" d="@line" fill="none" stroke="#19b843" stroke-width="2.5"/></svg>
+<div class="line-chart"><svg viewBox="-30 0 420 85" preserveAspectRatio="none" role="img" aria-label="Transactions per day, oldest first: @string.Join(", ", Model.PerDay)"><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#19b843" stop-opacity=".22"/><stop offset="1" stop-color="#19b843" stop-opacity="0"/></linearGradient></defs><path id="trendArea" d="@line V85 H0 Z" fill="url(#chartFill)"/><path id="trendLine" d="@line" fill="none" stroke="#19b843" stroke-width="2.5"/></svg>
 <div class="chart-axis">
 @for (var day = 6; day >= 0; day--)
 {

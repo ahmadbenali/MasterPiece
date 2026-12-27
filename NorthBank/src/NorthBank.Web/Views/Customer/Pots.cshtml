@@ -1,0 +1,151 @@
+@model NorthBank.Web.DTOs.PotsPageDto
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Put money aside for a goal">
+<title>Savings pots — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+@* subscriptions.js opens the "are you sure" popup for every form with data-confirm *@
+<script src="/js/subscriptions.js" defer></script>
+<script src="/js/pots.js" defer></script>
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="workspace-header">
+<nav class="workspace-nav" aria-label="User navigation">
+<div class="workspace-brand">
+<a href="/" aria-label="northBank home">
+<img class="workspace-logo" src="/assets/northbank-logo.svg" alt="northBank">
+</a>
+<span class="workspace-label">Personal</span>
+</div>
+<div class="workspace-links" id="workspaceLinks">
+<a href="/customer">Overview</a>
+<a href="/customer/accounts" aria-current="page">Accounts</a>
+<a href="/customer/transfer">Transfer</a>
+<a href="/customer/insights">Spending insights</a>
+<a href="/customer/subscriptions">Subscriptions</a>
+<a href="/customer/security">Security center</a>
+<a href="/customer/atm">ATM locator</a>
+<a href="/customer/profile">Profile</a>
+</div>
+<div class="nav-actions">
+<partial name="_Bell" />
+<a class="btn-wise btn-outline nav-logout" href="/account/login" data-logout>Logout</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+</nav>
+</header>
+<main id="main" class="workspace-main">
+<section class="page-hero user-illustrated-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Personal account · Customer workspace</div>
+</div>
+<h1 class="display-title">Savings pots</h1>
+<p>Put money aside for a goal, and take it back when you need it.</p>
+<img class="user-hero-illustration" src="/assets/user-heroes/accounts.svg" alt="" aria-hidden="true">
+</div>
+</section>
+<div class="page-wrap content-area">
+<a class="text-link security-back-link" href="/customer/accounts">← Back to Accounts</a>
+@if (TempData["Pots"] is string message)
+{
+<div class="notice" role="status">@message</div>
+}
+@if ((TempData["PotsError"] ?? ViewBag.Error) is string error)
+{
+<div class="notice danger" role="alert">@error</div>
+}
+<section class="card-wise">
+<h2>Your money</h2>
+<dl class="summary-list">
+<div><dt>Available in your account</dt><dd>@((Model.Account?.Balance ?? 0).ToString("C"))</dd></div>
+<div><dt>In your pots</dt><dd>@Model.Pots.Sum(p => p.Balance).ToString("C")</dd></div>
+</dl>
+<p class="small-copy mt-3">Transfers and subscriptions use only the available money. To spend money from a pot, move it out first.</p>
+</section>
+<div class="grid-equal pot-grid">
+@foreach (var p in Model.Pots)
+{
+<article class="card-wise pot-card">
+<div class="card-top">
+<h2>@p.Name</h2>
+@if (p.Reached)
+{
+<span class="status-badge">Goal reached</span>
+}
+</div>
+<div class="account-amount">@p.Balance.ToString("C")</div>
+<progress class="pot-progress" max="100" value="@p.Percent" aria-label="Progress of @p.Name"></progress>
+<div class="pot-numbers"><span>@p.Percent% of @p.Goal.ToString("C")</span>@if (!p.Reached) {<span>@((p.Goal - p.Balance).ToString("C")) to go</span>}</div>
+<form method="post" asp-action="MovePot">
+<input type="hidden" name="potId" value="@p.PotId">
+<input type="hidden" name="reference" value="@NorthBank.Web.Services.PotService.NewReference()">
+<div class="field"><label for="potAmount@(p.PotId)">Amount (USD)</label><input id="potAmount@(p.PotId)" name="amount" type="number" min="0.01" max="1000000" step="0.01" required></div>
+<div class="button-row">
+<button type="submit" name="direction" value="in" class="btn-wise btn-dark" aria-label="Move in to @p.Name">Move in</button>
+<button type="submit" name="direction" value="out" class="btn-wise btn-outline" aria-label="Move out of @p.Name">Move out</button>
+<button type="submit" form="deletePot@(p.PotId)" class="btn-wise btn-danger pot-delete" aria-label="Delete @p.Name">Delete</button>
+</div>
+</form>
+<form id="deletePot@(p.PotId)" method="post" asp-action="DeletePot" data-title="Delete @p.Name?" data-confirm="Delete pot" data-text="@(p.Balance > 0 ? $"{p.Balance:C} goes back to your account." : "This pot is empty.") Your history keeps the old moves.">
+<input type="hidden" name="potId" value="@p.PotId">
+</form>
+</article>
+}
+<section class="card-wise new-pot">
+<img class="account-picture" src="/assets/savings-pot.svg" alt="" aria-hidden="true">
+<h2>New pot</h2>
+<p>What are you saving for?</p>
+@if (Model.Pots.Count >= NorthBank.Web.Services.PotService.MaxPots)
+{
+<p>You have @Model.Pots.Count pots, which is the most you can have. Delete one to make a new one.</p>
+}
+else
+{
+<form method="post" asp-action="Pots">
+<div class="transfer-fields">
+<div class="field"><label for="potName">Name</label><input id="potName" name="name" required maxlength="50" autocomplete="off" placeholder="Laptop" value="@Model.Form.Name"></div>
+<div class="field"><label for="potGoal">Goal (USD)</label><input id="potGoal" name="goal" type="number" min="0.01" max="1000000" step="0.01" required placeholder="800.00" value="@(Model.Form.Goal > 0 ? Model.Form.Goal.ToString("0.00") : "")"></div>
+</div>
+<button class="btn-wise btn-dark mt-4" type="submit">Create pot</button>
+</form>
+}
+</section>
+</div>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+<dialog id="previewDialog" class="preview-dialog">
+<button class="close-dialog" aria-label="Close dialog">×</button>
+<h2>Preview information</h2>
+<p id="dialogCopy">
+</p>
+<button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+<dialog id="subscriptionDialog" class="preview-dialog subscription-dialog" aria-labelledby="subscriptionTitle" aria-describedby="subscriptionDescription">
+<h2 id="subscriptionTitle">Delete this pot?</h2>
+<p id="subscriptionDescription"></p>
+<form method="dialog" class="subscription-dialog-actions">
+<button type="submit" value="cancel" class="btn-wise btn-outline" autofocus>Go back</button>
+<button type="submit" value="confirm" class="btn-wise btn-dark" id="confirmSubscription">Confirm</button>
+</form>
+</dialog>
+</body>
+</html>

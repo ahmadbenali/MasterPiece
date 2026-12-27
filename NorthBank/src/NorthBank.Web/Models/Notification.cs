@@ -1,6 +1,6 @@
 namespace NorthBank.Web.Models;
 
-// one message for one customer, saved in the same database transaction as the event it tells about
+// one message for one customer or staff member, saved in the same database transaction as the event it tells about
 public class Notification
 {
     public long NotificationId { get; set; }

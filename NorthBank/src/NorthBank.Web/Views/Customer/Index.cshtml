@@ -60,11 +60,13 @@
 <div class="grid-two">
 <div>
 <section class="card-wise balance-card">
-<div class="eyebrow">Total combined balance</div>
+<div class="eyebrow">Available balance</div>
 <div class="amount">@Model.Sum(a => a.Balance).ToString("C")</div>
 <p>@string.Join(" · ", Model.Select(a => $"{a.AccountType}: {a.Balance:C}"))</p>
+<p><a href="/customer/pots">In savings pots: @Model.Sum(a => a.InPots).ToString("C") →</a></p>
 <div class="button-row mt-4">
 <a class="btn-wise " href="/customer/transfer">Send money ↗</a>
+<a class="btn-wise btn-outline" href="/customer/transfer#request">Request money</a>
 <a class="btn-wise btn-outline" href="/customer/history">View history</a>
 </div>
 </section>

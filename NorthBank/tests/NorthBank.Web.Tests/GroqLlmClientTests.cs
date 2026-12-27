@@ -60,6 +60,20 @@ public class GroqLlmClientTests
     }
 
     [Fact]
+    public async Task Help_thinks_little_and_the_fraud_request_stays_the_same()
+    {
+        var handler = new FakeHandler(_ => Ok("""{"answer":"Hi.","article":1}"""));
+        var reply = await Make(handler).AnswerAsync("small", [HelpLibrary.All[0]], "hello", null, null, CancellationToken.None);
+        Assert.Equal(new HelpReply("Hi.", 1), reply);
+        using (var help = JsonDocument.Parse(handler.Body!))
+            Assert.Equal("low", help.RootElement.GetProperty("reasoning_effort").GetString());
+
+        await Make(handler).AskAsync("m1", Facts, CancellationToken.None);
+        using var fraud = JsonDocument.Parse(handler.Body!);
+        Assert.Equal(["model", "temperature", "response_format", "messages"], fraud.RootElement.EnumerateObject().Select(p => p.Name));
+    }
+
+    [Fact]
     public async Task Summary_sends_only_the_opinions_and_reads_the_text()
     {
         var handler = new FakeHandler(_ => Ok("""{"summary":" Two say High. "}"""));

@@ -20,10 +20,10 @@ public class AccountController(IAuthService authService) : Controller
     public async Task<IActionResult> Login(LoginDto dto)
     {
         // 1. is the form valid, and are the email and password correct?
-        var user = ModelState.IsValid ? await authService.LoginAsync(dto, Request.DeviceName()) : null;
-        if (user is null)
+        var login = ModelState.IsValid ? await authService.LoginAsync(dto, Request.DeviceName()) : new LoginResult(null);
+        if (login.User is not { } user)
         {
-            ViewBag.Error = "Wrong email or password. " +
+            ViewBag.Error = login.Message ?? "Wrong email or password. " +
                 $"After {AuthService.MaxFailedTries} wrong tries, wait {AuthService.LockMinutes} minutes.";
             return View();
         }
@@ -42,20 +42,20 @@ public class AccountController(IAuthService authService) : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterDto dto)
     {
-        var user = ModelState.IsValid ? await authService.RegisterAsync(dto, Request.DeviceName()) : null;
-        if (user is null)
+        var error = ModelState.IsValid
+            ? await authService.RegisterAsync(dto)
+            : ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+        if (error is not null)
         {
-            ViewBag.Error = ModelState.IsValid
-                ? "This email already has an account. Log in instead."
-                : ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
+            ViewBag.Error = error;
             ViewBag.StartMode = "signup";   // reopen the page on the sign-up tab
+            ViewBag.Form = dto;   // keep what they typed, except the password
             return View("Login");
         }
-
-        await EndCurrentSessionAsync();
-        await HttpContext.SignInUserAsync(user, remember: false);
-        return RedirectToAction("Index", "Customer");
+        return RedirectToAction("Submitted");   // not logged in: staff must approve the customer first
     }
+
+    public IActionResult Submitted() => View();
 
     public IActionResult AccessDenied() =>
         RedirectToAction("Index", User.FindFirstValue(ClaimTypes.Role) ?? "Home");

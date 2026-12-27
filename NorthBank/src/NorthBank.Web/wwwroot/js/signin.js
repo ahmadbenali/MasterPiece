@@ -3,6 +3,26 @@ const modeButtons = [...document.querySelectorAll("[data-mode]")];
 const title = document.getElementById("formTitle");
 let currentMode = "login";
 const loginAction = form.action;
+// sign-up is one form shown in 3 steps; only the login page has them, not the preview pages
+const progress = document.getElementById("signupProgress");
+const stepNames = ["Login details", "About you", "More about you (optional)"];
+const stepParts = [...form.querySelectorAll("[data-step]")];
+let step = 1;
+function showStep(next) {
+  step = next;
+  stepParts.forEach(part => part.hidden = Number(part.dataset.step) !== step);
+  document.getElementById("signupStepText").textContent = `Step ${step} of ${stepNames.length}: ${stepNames[step - 1]}`;
+  progress.querySelectorAll("i").forEach((bar, index) => bar.classList.toggle("done", index < step));
+  document.getElementById("signupBack").hidden = step === 1;
+  document.getElementById("submitAccess").textContent = step === stepNames.length ? "Create account " : "Next ";
+}
+function focusStep() {
+  stepParts.find(part => !part.hidden).querySelector("input,select").focus();
+}
+document.getElementById("signupBack")?.addEventListener("click", () => {
+  showStep(step - 1);
+  focusStep();
+});
 function setMode(mode) {
   currentMode = mode;
   const signup = mode === "signup";
@@ -31,12 +51,20 @@ function setMode(mode) {
         form.elements.password.minLength = signup ? 8 : 0;
     }
   document.getElementById("formDescription").textContent = signup
-    ? "Enter your details to get started with northBank."
+    ? "Enter your details. Our team checks them before your first login."
     : "Enter your registered email and password to proceed.";
   title.textContent = signup ? "Create your account" : title.dataset.loginTitle;
   document.getElementById("submitAccess").textContent = signup
     ? "Create account "
     : "Continue ";
+  if (progress) {
+    form.noValidate = signup;   // the browser cannot check a hidden step; the submit handler checks each one
+    form.querySelectorAll("fieldset").forEach(part => part.hidden = part.disabled = !signup);   // disabled: a login does not send them
+    form.querySelector(".form-options").hidden = form.querySelector(".help-links").hidden = signup;   // only for a login
+    progress.hidden = !signup;
+    document.getElementById("signupBack").hidden = true;
+    if (signup) showStep(1);
+  }
   document.getElementById("modePrompt").textContent = signup
     ? "Already have an account?"
     : "New to northBank?";
@@ -92,7 +120,21 @@ const requestedRole = new URLSearchParams(window.location.search).get('role');
 if (['personal','admin','manager'].includes(requestedRole)) selectedRole = requestedRole;
 updateRole();
 form.addEventListener("submit", (event) => {
-    if (form.method === "post") return;   // real login and sign-up: let the browser send the form 
+    if (progress && currentMode === "signup") {
+      const wrong = [...form.elements].find(field => field.willValidate && !field.checkValidity()
+        && Number(field.closest("[data-step]")?.dataset.step) <= step);
+      if (wrong) {
+        event.preventDefault();
+        showStep(Number(wrong.closest("[data-step]").dataset.step));
+        wrong.reportValidity();
+      } else if (step < stepNames.length) {
+        event.preventDefault();
+        showStep(step + 1);
+        focusStep();
+      }
+      return;   // the last step: let the browser send the form
+    }
+    if (form.method === "post") return;   // real login: let the browser send the form
   event.preventDefault();
   if (currentMode === 'signup' && selectedRole !== 'personal') return;
   const route = roleSelect || roleButtons.length

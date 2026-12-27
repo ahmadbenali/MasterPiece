@@ -81,7 +81,7 @@
 </form>
 <p class="small-copy mt-3" role="status">@Model.Total @(Model.Total == 1 ? "transaction" : "transactions")@(filtered ? " found" : "")</p>
 <div class="table-scroll">
-<table class="wise-table">
+<table class="wise-table" data-all-rows>
 <thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col">Amount</th><th scope="col">Status</th><th scope="col">Category</th></tr></thead>
 <tbody>
 @foreach (var item in Model.Items)
@@ -92,7 +92,7 @@
 <td>@(item.Direction == "Debit" ? "−" : "+")@item.Amount.ToString("C")</td>
 <td><span class="status-badge">@item.Status</span></td>
 <td>
-@if (item.Direction == "Debit")
+@if (item.Direction == "Debit" && !item.IsPotMove)
 {
 <form method="post" asp-action="SetCategory" class="category-form">
 <input type="hidden" name="transactionId" value="@item.TransactionId">

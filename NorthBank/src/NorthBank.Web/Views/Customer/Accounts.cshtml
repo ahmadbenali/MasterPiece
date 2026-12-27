@@ -58,7 +58,7 @@
 @foreach (var account in Model)
 {
 <article class="card-wise account-card @(account.AccountType == "Savings" ? "savings-card" : "")">
-<div class="account-icon">▤</div>
+<img class="account-picture" src="/assets/account-wallet.svg" alt="" aria-hidden="true">
 <div class="card-top">
 <h2>@account.AccountType</h2>
 <span class="status-badge">@account.Status</span>
@@ -70,6 +70,16 @@
 <p>Daily wire limit: @account.DailyWireLimit.Value.ToString("C")</p>
 }
 <a class="btn-wise btn-dark" href="/customer/transfer">Move money from account →</a>
+</article>
+<article class="card-wise account-card">
+<img class="account-picture" src="/assets/savings-pot.svg" alt="" aria-hidden="true">
+<div class="card-top">
+<h2>Savings pots</h2>
+</div>
+<div class="small-copy">MONEY PUT ASIDE FOR YOUR GOALS</div>
+<div class="account-amount">@account.InPots.ToString("C")</div>
+<p>Not part of your balance, so you cannot spend it by accident.</p>
+<a class="btn-wise btn-dark" href="/customer/pots">Open savings pots →</a>
 </article>
 }
 </div>

@@ -17,8 +17,9 @@ public class SpendingService(NorthBankDbContext db) : ISpendingService
         var thisMonth = new DateTime(now.Year, now.Month, 1);
         var firstMonth = thisMonth.AddMonths(-5);
 
-        // only finished money counts: a held transfer may still come back, and a rejected one did
-        var done = TransactionsOf(customerId).Where(t => t.Status == "Completed");
+        // only finished money counts: a held transfer may still come back, and a rejected one did.
+        // A move into or out of a savings pot is neither spending nor income.
+        var done = TransactionsOf(customerId).Where(t => t.Status == "Completed" && t.PotId == null);
         var spent = done.Where(t => t.Direction == "Debit");
 
         // a refund is the customer's own money coming back, and the opening deposit was there before: neither is income
@@ -47,8 +48,8 @@ public class SpendingService(NorthBankDbContext db) : ISpendingService
         if (categoryId is int id && !await db.SpendingCategories.AnyAsync(c => c.CategoryId == id))
             return "Choose a category from the list.";
 
-        // money out only, and only the customer's own
-        var changed = await TransactionsOf(customerId).Where(t => t.TransactionId == transactionId && t.Direction == "Debit")
+        // money out only, only the customer's own, and not a move into a savings pot
+        var changed = await TransactionsOf(customerId).Where(t => t.TransactionId == transactionId && t.Direction == "Debit" && t.PotId == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.CategoryId, categoryId));
         return changed == 0 ? "This payment was not found." : null;
     }

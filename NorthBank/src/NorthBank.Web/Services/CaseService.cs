@@ -56,6 +56,33 @@ public class CaseService(NorthBankDbContext db) : ICaseService
         return released == 1 ? null : "This case is closed, or it is not yours to release.";
     }
 
+    public async Task<string?> AssignAsync(long caseId, int agentId, int managerId)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync();   // the new owner and the messages, together
+        var oldOwner = await db.FraudAlerts.Where(a => a.AlertId == caseId).Select(a => a.AssignedTo).SingleOrDefaultAsync();
+        var assigned = await db.FraudAlerts
+            .Where(a => a.AlertId == caseId && a.Status == "Pending" && a.AssignedTo != agentId
+                && a.AssignedTo == oldOwner   // nobody took or moved it since the line above, so the message goes to the right person
+                && db.Users.Any(u => u.UserId == agentId && u.Role == "Admin" && u.Status == "Active"))
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.AssignedTo, agentId));
+        if (assigned == 0) return "Nothing changed: the case is closed, the agent already has it, the agent is not active, or somebody else just changed it.";
+
+        var transfer = await (from a in db.FraudAlerts
+                              where a.AlertId == caseId
+                              join t in db.Transactions on a.TransactionId equals t.TransactionId
+                              select new { t.TransactionId, t.Amount }).SingleAsync();
+        var link = $"/admin/investigation/{transfer.TransactionId}";
+        db.Notifications.Add(Notification.For(agentId, $"A manager gave you case #{caseId}, a held transfer of {transfer.Amount:C}.", link));
+        if (oldOwner is int previous && previous != managerId)   // a manager who gives away their own case needs no message
+        {
+            var agent = await db.Users.Where(u => u.UserId == agentId).Select(u => u.FullName).SingleAsync();
+            db.Notifications.Add(Notification.For(previous, $"A manager moved your case #{caseId}, a held transfer of {transfer.Amount:C}, to {agent}.", link));
+        }
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return null;
+    }
+
     public const int MaxFileBytes = 5 * 1024 * 1024;
     public const string BadFile = "Choose a PNG, JPG or PDF file of up to 5 MB.";
 

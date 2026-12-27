@@ -488,15 +488,92 @@ namespace NorthBank.Web.Migrations
                     b.ToTable("CaseNotes", (string)null);
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.ContactMessage", b =>
+                {
+                    b.Property<long>("ContactMessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ContactMessageId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime?>("HandledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("HandledByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("ContactMessageId");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_ContactMessages_New")
+                        .HasFilter("[HandledAt] IS NULL");
+
+                    b.HasIndex("HandledByUserId");
+
+                    b.ToTable("ContactMessages", (string)null);
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.Customer", b =>
                 {
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("CustomerNumber")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Employer")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal?>("MonthlyIncome")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("NationalId")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Occupation")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("PinFailedTries")
                         .HasColumnType("int");
@@ -508,10 +585,18 @@ namespace NorthBank.Web.Migrations
                     b.Property<DateTime?>("PinLastTryAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.HasKey("CustomerId");
 
                     b.HasIndex("CustomerNumber")
                         .IsUnique();
+
+                    b.HasIndex("NationalId")
+                        .IsUnique()
+                        .HasFilter("[NationalId] IS NOT NULL");
 
                     b.ToTable("Customers");
                 });
@@ -808,6 +893,9 @@ namespace NorthBank.Web.Migrations
                     b.Property<DateTime?>("LastSeenAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<long>("ReviewedUpTo")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("StartedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -821,6 +909,64 @@ namespace NorthBank.Web.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("LoginSessions");
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.MoneyRequest", b =>
+                {
+                    b.Property<int>("MoneyRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MoneyRequestId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("PayerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RequesterId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TransactionRef")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("MoneyRequestId");
+
+                    b.HasIndex("PayerId");
+
+                    b.HasIndex("TransactionRef")
+                        .IsUnique()
+                        .HasFilter("[TransactionRef] IS NOT NULL");
+
+                    b.HasIndex("RequesterId", "PayerId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MoneyRequests_OneWaiting")
+                        .HasFilter("[Status] = N'Pending'");
+
+                    b.ToTable("MoneyRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MoneyRequests_Amount", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_MoneyRequests_Status", "[Status] IN (N'Pending', N'Accepted', N'Declined', N'Cancelled')");
+
+                            t.HasCheckConstraint("CK_MoneyRequests_TwoPeople", "[RequesterId] <> [PayerId]");
+                        });
                 });
 
             modelBuilder.Entity("NorthBank.Web.Models.Notification", b =>
@@ -858,6 +1004,62 @@ namespace NorthBank.Web.Migrations
                         .HasDatabaseName("IX_Notifications_User_Read");
 
                     b.ToTable("Notifications", (string)null);
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.SavingsPot", b =>
+                {
+                    b.Property<int>("PotId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PotId"));
+
+                    b.Property<decimal>("Balance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("GoalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("PotId");
+
+                    b.HasIndex("CustomerId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SavingsPots_OpenName")
+                        .HasFilter("[Status] = N'Open'");
+
+                    b.ToTable("SavingsPots", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SavingsPots_Balance", "[Balance] >= 0");
+
+                            t.HasCheckConstraint("CK_SavingsPots_ClosedIsEmpty", "[Status] = N'Open' OR [Balance] = 0");
+
+                            t.HasCheckConstraint("CK_SavingsPots_Goal", "[GoalAmount] > 0");
+
+                            t.HasCheckConstraint("CK_SavingsPots_Status", "[Status] IN (N'Open', N'Closed')");
+                        });
                 });
 
             modelBuilder.Entity("NorthBank.Web.Models.SpendingCategory", b =>
@@ -1064,6 +1266,9 @@ namespace NorthBank.Web.Migrations
                         .HasMaxLength(6)
                         .HasColumnType("nvarchar(6)");
 
+                    b.Property<int?>("PotId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Rail")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
@@ -1093,6 +1298,8 @@ namespace NorthBank.Web.Migrations
 
                     b.HasIndex("CounterAccountId");
 
+                    b.HasIndex("PotId");
+
                     b.HasIndex("TransactionRef")
                         .IsUnique();
 
@@ -1110,7 +1317,7 @@ namespace NorthBank.Web.Migrations
 
                             t.HasCheckConstraint("CK_Transactions_Status", "[Status] IN (N'Pending', N'Completed', N'OnHold', N'Blocked', N'Cancelled', N'Failed')");
 
-                            t.HasCheckConstraint("CK_Transactions_Type", "[TransactionType] IN (N'Transfer', N'CardPayment', N'Deposit', N'Salary', N'Withdrawal', N'Subscription', N'Fee', N'Interest', N'Refund')");
+                            t.HasCheckConstraint("CK_Transactions_Type", "[TransactionType] IN (N'Transfer', N'CardPayment', N'Deposit', N'Salary', N'Withdrawal', N'Subscription', N'Fee', N'Interest', N'Refund', N'PotIn', N'PotOut')");
                         });
                 });
 
@@ -1205,7 +1412,7 @@ namespace NorthBank.Web.Migrations
                         {
                             t.HasCheckConstraint("CK_Users_Role", "[Role] IN (N'Customer', N'Admin', N'Manager')");
 
-                            t.HasCheckConstraint("CK_Users_Status", "[Status] IN (N'Active', N'Inactive', N'Suspended', N'Deleted')");
+                            t.HasCheckConstraint("CK_Users_Status", "[Status] IN (N'Active', N'Inactive', N'Suspended', N'Deleted', N'Pending', N'Rejected')");
                         });
                 });
 
@@ -1300,6 +1507,14 @@ namespace NorthBank.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.ContactMessage", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("HandledByUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.Customer", b =>
                 {
                     b.HasOne("NorthBank.Web.Models.User", null)
@@ -1356,11 +1571,35 @@ namespace NorthBank.Web.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NorthBank.Web.Models.MoneyRequest", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("PayerId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("NorthBank.Web.Models.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("NorthBank.Web.Models.Notification", b =>
                 {
                     b.HasOne("NorthBank.Web.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("NorthBank.Web.Models.SavingsPot", b =>
+                {
+                    b.HasOne("NorthBank.Web.Models.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
@@ -1410,6 +1649,11 @@ namespace NorthBank.Web.Migrations
                     b.HasOne("NorthBank.Web.Models.Account", null)
                         .WithMany()
                         .HasForeignKey("CounterAccountId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("NorthBank.Web.Models.SavingsPot", null)
+                        .WithMany()
+                        .HasForeignKey("PotId")
                         .OnDelete(DeleteBehavior.NoAction);
                 });
 

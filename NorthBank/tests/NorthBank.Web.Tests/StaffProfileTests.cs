@@ -33,7 +33,7 @@ public class StaffProfileTests(DbFixture fixture) : IClassFixture<DbFixture>
     }
 
     private Task<bool> LogsIn(string email, string password) =>
-        With(async a => await a.LoginAsync(new LoginDto { Email = email, Password = password }) is not null);
+        With(async a => (await a.LoginAsync(new LoginDto { Email = email, Password = password })).User is not null);
 
     [Fact]
     public async Task Badge_shows_only_my_own_details_and_latest_10_login_tries()

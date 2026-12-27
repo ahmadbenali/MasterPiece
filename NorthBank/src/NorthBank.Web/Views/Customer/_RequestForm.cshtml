@@ -1,0 +1,10 @@
+@* asks another customer for money; on Transfer and on Request money *@
+@model NorthBank.Web.DTOs.MoneyRequestFormDto
+<form id="requestForm" method="post" asp-action="Requests">
+<div class="transfer-fields">
+<div class="field"><label for="requestAccount">Their NorthBank account number</label><input id="requestAccount" name="account" required maxlength="40" autocomplete="off" placeholder="NB and 10 numbers" value="@Model.Account"></div>
+<div class="field"><label for="requestAmount">Amount (USD)</label><input id="requestAmount" name="amount" type="number" min="0.01" max="1000000" step="0.01" required value="@(Model.Amount > 0 ? Model.Amount.ToString("0.00") : "")"></div>
+</div>
+<div class="notice">They see your name and account number. No money moves until they accept with their PIN.</div>
+<button class="btn-wise btn-dark" type="submit">Send request →</button>
+</form>

@@ -11,7 +11,8 @@ namespace NorthBank.Web.Controllers;
 
 [Authorize(Roles ="Admin,Manager")]
 public class AdminController(IFraudReviewService review, ICustomerAdminService customers, IConfirmationService confirmations,
-    ICaseService cases, IAuthService auth, IFraudRuleService rules, ICashDeskService cash) : Controller
+    ICaseService cases, IAuthService auth, IFraudRuleService rules, ICashDeskService cash, INotificationService notifications,
+    IContactService contact) : Controller
 {
     // who decides comes from the cookie, never from the form
     private int StaffId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -25,10 +26,10 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> TakeCase(long caseId)
+    public async Task<IActionResult> TakeCase(long caseId, long? transactionId = null)
     {
         TempData["Message"] = await cases.TakeAsync(caseId, StaffId) ?? $"Case #{caseId} is yours.";
-        return RedirectToAction("Cases");
+        return transactionId is null ? RedirectToAction("Cases") : RedirectToAction("Decision", new { id = transactionId });   // back to the page they came from
     }
 
     [HttpPost]
@@ -36,6 +37,15 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
     public async Task<IActionResult> ReleaseCase(long caseId)
     {
         TempData["Message"] = await cases.ReleaseAsync(caseId, StaffId, User.IsInRole("Manager")) ?? $"Case #{caseId} is free for somebody else.";
+        return RedirectToAction("Cases");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Manager")]
+    public async Task<IActionResult> AssignCase(long caseId, int agentId)
+    {
+        TempData["Message"] = await cases.AssignAsync(caseId, agentId, StaffId) ?? $"Case #{caseId} has a new owner.";
         return RedirectToAction("Cases");
     }
 
@@ -54,6 +64,8 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
 
     // the logged-in staff member's own badge and latest login tries
     public async Task<IActionResult> Credentials() => View(await auth.GetBadgeAsync(StaffId));
+
+    public async Task<IActionResult> Notifications() => View(await notifications.OpenAsync(StaffId));
 
     public Task<IActionResult> Decision(long? id) => Case(id);
 
@@ -152,6 +164,35 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
         TempData["Message"] = await customers.SetAccountActiveAsync(accountId, active, StaffId, StaffRole)
             ?? (active ? "Account reactivated." : "Account suspended. It cannot send or receive money.");
         return RedirectToAction("Management");
+    }
+
+    // what visitors wrote in the contact form on the homepage
+    public async Task<IActionResult> Messages() => View(await contact.GetAsync());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> HandleMessage(long id)
+    {
+        TempData["Message"] = await contact.MarkHandledAsync(id, StaffId, StaffRole) ?? "Message marked as handled.";
+        return RedirectToAction("Messages");
+    }
+
+    public async Task<IActionResult> NewCustomers() => View(await customers.GetApplicationsAsync());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveCustomer(int customerId)
+    {
+        TempData["Message"] = await customers.ApproveAsync(customerId, StaffId, StaffRole) ?? "Customer approved. They can log in now.";
+        return RedirectToAction("NewCustomers");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RejectCustomer(int customerId, string? reason)
+    {
+        TempData["Message"] = await customers.RejectAsync(customerId, reason, StaffId, StaffRole) ?? "Customer rejected. They see the reason when they try to log in.";
+        return RedirectToAction("NewCustomers");
     }
 
     public async Task<IActionResult> Reports() => View(await review.GetReportAsync());

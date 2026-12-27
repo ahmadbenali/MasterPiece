@@ -57,8 +57,8 @@ public class NotificationTests(DbFixture fixture) : IClassFixture<DbFixture>
         {
             var id = await db.Transactions.Where(t => t.AccountId == a.AccountId).Select(t => t.TransactionId).SingleAsync();
             var review = new FraudReviewService(db);
-            Assert.Null(approve ? await review.ApproveAsync(id, a.CustomerId, "Admin", "Checked") : await review.RejectAsync(id, a.CustomerId, "Admin", "Checked"));
-            Assert.NotNull(await review.ApproveAsync(id, a.CustomerId, "Admin", "Checked"));   // decided already: no second message
+            Assert.Null(approve ? await review.ApproveAsync(id, a.CustomerId, "Manager", "Checked") : await review.RejectAsync(id, a.CustomerId, "Manager", "Checked"));
+            Assert.NotNull(await review.ApproveAsync(id, a.CustomerId, "Manager", "Checked"));   // decided already: no second message
         }
 
         var mine = await Messages(a);

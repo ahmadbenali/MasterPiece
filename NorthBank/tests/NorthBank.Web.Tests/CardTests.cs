@@ -17,7 +17,9 @@ public class CardTests(DbFixture fixture) : IClassFixture<DbFixture>
     private async Task<int> Register(string name = "Lina Saleh")
     {
         await using var db = fixture.NewContext();
-        return (await new AuthService(db, hasher).RegisterAsync(new RegisterDto { Name = name, Email = $"{Guid.NewGuid():N}@test.local", Password = Password }))!.UserId;
+        var email = $"{Guid.NewGuid():N}@test.local";
+        Assert.Null(await new AuthService(db, hasher).RegisterAsync(ApplicationTests.Form(email, name)));
+        return await db.Users.Where(u => u.Email == email).Select(u => u.UserId).SingleAsync();
     }
 
     private async Task<T> With<T>(Func<CardService, Task<T>> work)

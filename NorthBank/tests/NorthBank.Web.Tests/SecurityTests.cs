@@ -40,7 +40,7 @@ public class SecurityTests(DbFixture fixture) : IClassFixture<DbFixture>
     }
 
     private async Task<long> Login(string email, string device) =>
-        (await Auth(a => a.LoginAsync(new LoginDto { Email = email, Password = Password }, device)))!.SessionId;
+        (await Auth(a => a.LoginAsync(new LoginDto { Email = email, Password = Password }, device))).User!.SessionId;
 
     private Task<bool> Works(int id, long session) => Auth(a => a.IsActiveAsync(id, session));
 
@@ -96,12 +96,90 @@ public class SecurityTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.True(await Works(id, mine));
     }
 
+    private async Task<long?> Asked(int id, long session) => (await Security(s => s.GetOtherLoginAsync(id, session)))?.SessionId;
+
+    private Task Answer(int id, long session, long about, bool mine) =>
+        Security(async s => { await s.AnswerLoginAsync(id, session, about, mine); return 0; });
+
     [Fact]
-    public async Task Signing_up_starts_a_login_that_works()
+    public async Task A_customer_login_writes_one_message_and_a_wrong_password_or_staff_login_none()
     {
-        var user = (await Auth(a => a.RegisterAsync(new RegisterDto { Name = "New Person", Email = $"{Guid.NewGuid():N}@test.local", Password = Password }, "Edge on Windows")))!;
-        Assert.True(await Works(user.UserId, user.SessionId));
-        Assert.Equal("Edge on Windows", Assert.Single((await Security(s => s.GetAsync(user.UserId, user.SessionId))).Active).DeviceName);
+        var (id, email, _) = await Seed();
+        await Login(email, "Safari on iPhone");
+        await Auth(a => a.LoginAsync(new LoginDto { Email = email, Password = "wrong" }, "Chrome on Android"));
+
+        var (staffId, staffEmail, _) = await Seed();
+        await using var db = fixture.NewContext();
+        await db.Users.Where(u => u.UserId == staffId).ExecuteUpdateAsync(u => u.SetProperty(x => x.Role, "Admin"));
+        await Login(staffEmail, "Chrome on Windows");
+
+        var message = await db.Notifications.SingleAsync(n => n.UserId == id);
+        Assert.StartsWith("New login: Safari on iPhone.", message.Message);
+        Assert.Equal("/customer/security", message.Link);
+        Assert.False(await db.Notifications.AnyAsync(n => n.UserId == staffId));
+    }
+
+    [Fact]
+    public async Task Yes_counts_only_for_the_device_that_said_it()
+    {
+        var (id, email, _) = await Seed();
+        var laptop = await Login(email, "Chrome on Windows");
+        Assert.Null(await Asked(id, laptop));
+
+        var thief = await Login(email, "Chrome on Android");
+        var thief2 = await Login(email, "Firefox on Linux");
+        await Answer(id, thief2, laptop, true);
+        await Answer(id, thief2, thief, true);
+        Assert.Null(await Asked(id, thief2));
+
+        Assert.Equal(thief, await Asked(id, laptop));   // the oldest first
+        await Answer(id, laptop, thief, true);
+        Assert.Equal(thief2, await Asked(id, laptop));
+        await Answer(id, laptop, thief2, false);
+        Assert.Null(await Asked(id, laptop));
+        Assert.False(await Works(id, thief2));
+        Assert.True(await Works(id, thief));
+    }
+
+    [Fact]
+    public async Task Popup_and_answer_never_touch_another_customer_or_this_login()
+    {
+        var (id, email, _) = await Seed();
+        var (otherId, otherEmail, _) = await Seed();
+        var mine = await Login(email, "Chrome on Windows");
+        var stranger = await Login(otherEmail, "Chrome on Windows");
+
+        Assert.Null(await Asked(id, mine));
+        await Answer(id, mine, stranger, false);
+        await Answer(id, mine, stranger, true);
+        await Answer(id, mine, mine, false);
+        Assert.True(await Works(otherId, stranger));
+        Assert.True(await Works(id, mine));
+
+        var phone = await Login(email, "Safari on iPhone");
+        Assert.Equal(phone, await Asked(id, mine));   // the answer about the stranger was not saved
+        await using var db = fixture.NewContext();
+        await db.LoginSessions.Where(s => s.SessionId == phone).ExecuteUpdateAsync(u => u.SetProperty(s => s.LastSeenAt, DateTime.UtcNow.AddMinutes(-31)));
+        Assert.Null(await Asked(id, mine));   // its cookie is over
+    }
+
+    [Fact]
+    public async Task The_automatic_check_is_not_activity_and_still_refuses_an_ended_login()
+    {
+        var (id, email, _) = await Seed();
+        var session = await Login(email, "Chrome on Windows");
+        await using var db = fixture.NewContext();
+        await db.LoginSessions.Where(s => s.SessionId == session).ExecuteUpdateAsync(u => u.SetProperty(s => s.LastSeenAt, DateTime.UtcNow.AddMinutes(-10)));
+        Task<DateTime?> LastSeen() => db.LoginSessions.Where(s => s.SessionId == session).Select(s => s.LastSeenAt).SingleAsync();
+        var before = await LastSeen();
+
+        Assert.True(await Auth(a => a.IsActiveAsync(id, session, isActivity: false)));
+        Assert.Equal(before, await LastSeen());
+        Assert.True(await Works(id, session));
+        Assert.NotEqual(before, await LastSeen());
+
+        await Auth(async a => { await a.EndSessionAsync(id, session); return 0; });
+        Assert.False(await Auth(a => a.IsActiveAsync(id, session, isActivity: false)));
     }
 
     [Fact]
@@ -194,6 +272,7 @@ public class SecurityTests(DbFixture fixture) : IClassFixture<DbFixture>
     [Theory]
     [InlineData(nameof(CustomerController.EndLogin))]
     [InlineData(nameof(CustomerController.SetLimits))]
+    [InlineData(nameof(CustomerController.AnswerLogin))]
     public void Changes_are_POST_and_need_the_antiforgery_token(string action)
     {
         var method = typeof(CustomerController).GetMethod(action)!;

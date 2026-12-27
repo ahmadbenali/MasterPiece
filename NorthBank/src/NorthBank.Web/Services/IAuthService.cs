@@ -4,9 +4,9 @@ namespace NorthBank.Web.Services;
 
 public interface IAuthService
 {
-    Task<UserDto?> LoginAsync(LoginDto dto, string? device = null);   // null = login failed
-    Task<UserDto?> RegisterAsync(RegisterDto dto, string? device = null);   // null = email already used
-    Task<bool> IsActiveAsync(int userId, long sessionId);   // false = suspended, or this login was ended
+    Task<LoginResult> LoginAsync(LoginDto dto, string? device = null);
+    Task<string?> RegisterAsync(RegisterDto dto);   // null = saved and waiting for approval, otherwise why not
+    Task<bool> IsActiveAsync(int userId, long sessionId, bool isActivity = true);   // false = suspended, or this login was ended
     Task EndSessionAsync(int userId, long sessionId);
     Task EndOtherSessionsAsync(int userId, long keepSessionId);
 

@@ -81,6 +81,25 @@
       chosen = false;
       form.elements.amount.focus();
     }));
+    // "Request money": a person fills in the account number, and one click sends the request once
+    const request = document.getElementById('requestForm');
+    document.querySelectorAll('[data-quick-request]').forEach(button => button.addEventListener('click', () => {
+      request.elements.account.value = button.dataset.quickRequest;
+      request.elements.amount.focus();
+    }));
+    request.addEventListener('submit', () => request.querySelector('[type="submit"]').disabled = true);
+    // "Add favorite": one popup for Quick send and Quick request; only NorthBank customers can be asked for money
+    const favorites = document.getElementById('favoriteDialog');
+    document.querySelectorAll('[data-add-favorite]').forEach(button => button.addEventListener('click', () => {
+      const asking = button.dataset.addFavorite === 'request';
+      favorites.querySelectorAll('[data-can-be-asked]').forEach(row => {
+        row.hidden = asking && row.dataset.canBeAsked === 'false';
+        row.querySelector('form').action = '/customer/setfavorite' + (asking ? '#request' : '');   // the page opens again at the same card
+      });
+      favorites.showModal();
+    }));
+    favorites.querySelector('.close-dialog').addEventListener('click', () => favorites.close());
+    favorites.addEventListener('click', event => { if (event.target === favorites) favorites.close(); });   // outside the popup
     form.addEventListener('input', event => event.target.setCustomValidity?.(''));
     const successPopup = document.getElementById('transferSuccessPopup');   // only after a sent transfer (TempData)
     if (successPopup) {

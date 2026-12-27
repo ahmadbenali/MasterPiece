@@ -2,6 +2,9 @@
 @{
     Layout = null;
     var account = Model.Account;
+    var favorites = Model.Recipients.Where(r => r.IsFavorite).ToList();
+    // only NorthBank customers can be asked for money
+    bool CanBeAsked(NorthBank.Web.DTOs.RecipientDto r) => System.Text.RegularExpressions.Regex.IsMatch(r.Destination, "^NB[0-9]{10}$");
 }
 <!doctype html>
 <html lang="en">
@@ -60,37 +63,24 @@
 <div class="page-wrap content-area">
 <partial name="_ConfirmNotice" />
 <section class="card-wise quick-send" aria-labelledby="quickSendHeading">
-<h2 id="quickSendHeading">Quick send</h2>
-@if (Model.Recipients.Count == 0)
+<div class="quick-heading"><h2 id="quickSendHeading">Quick send</h2>
+@if (Model.Recipients.Count > 0)
 {
-<p class="small-copy">After your first transfer, the person appears here. Add them as a favorite to send again without typing.</p>
+<button type="button" class="btn-wise btn-outline" data-add-favorite="send" aria-haspopup="dialog">☆ Add favorite</button>
 }
-else
-{
-var favorites = Model.Recipients.Where(r => r.IsFavorite).ToList();
+</div>
 @if (favorites.Count > 0)
 {
-<div class="quick-send-row">
+<div class="quick-send-row" data-short-list="Favorites">
 @foreach (var r in favorites)
 {
 <button type="button" class="btn-wise btn-soft" data-quick-send data-name="@r.Name" data-bank="@r.Bank" data-destination="@r.Destination" aria-label="Send money to @r.Name, account @r.Destination">★ @r.Name</button>
 }
 </div>
 }
-<details open="@(favorites.Count == 0)">
-<summary>People you sent money to</summary>
-@foreach (var r in Model.Recipients)
+else
 {
-<div class="device-row">
-<div><strong>@r.Name</strong><small>@r.Bank · @r.Destination</small></div>
-<form method="post" asp-action="SetFavorite">
-<input type="hidden" name="destination" value="@r.Destination">
-<input type="hidden" name="favorite" value="@(r.IsFavorite ? "false" : "true")">
-<button type="submit" class="favorite-star" aria-label="@(r.IsFavorite ? $"Remove {r.Name} from favorites" : $"Add {r.Name} to favorites")">@(r.IsFavorite ? "★" : "☆")</button>
-</form>
-</div>
-}
-</details>
+<p class="small-copy">@(Model.Recipients.Count == 0 ? "After your first transfer to a person, you can add them as a favorite and send again without typing." : "Add a favorite to send again without typing.")</p>
 }
 </section>
 <div class="transfer-layout">
@@ -119,6 +109,30 @@ var favorites = Model.Recipients.Where(r => r.IsFavorite).ToList();
 </section>
 
 </div>
+<section class="card-wise request-card" id="request" aria-labelledby="requestHeading">
+<h2 id="requestHeading">Request money</h2>
+@if (Model.Recipients.Any(CanBeAsked))
+{
+<div class="quick-heading"><h3>Quick request</h3>
+<button type="button" class="btn-wise btn-outline" data-add-favorite="request" aria-haspopup="dialog">☆ Add favorite</button>
+</div>
+@if (favorites.Any(CanBeAsked))
+{
+<div class="quick-send-row" data-short-list="Quick request">
+@foreach (var r in favorites.Where(CanBeAsked))
+{
+<button type="button" class="btn-wise btn-soft" data-quick-request="@r.Destination" aria-label="Request money from @r.Name, account @r.Destination">★ @r.Name</button>
+}
+</div>
+}
+else
+{
+<p class="small-copy">Add a favorite to ask again without typing the account number.</p>
+}
+}
+<partial name="_RequestForm" model="new NorthBank.Web.DTOs.MoneyRequestFormDto()" />
+<a class="text-link" href="/customer/requests">See your requests →</a>
+</section>
 <section class="card-wise transfer-history" id="history" aria-labelledby="historyHeading">
 <h2 id="historyHeading">History</h2>
 <div class="table-toolbar">
@@ -173,6 +187,23 @@ var favorites = Model.Recipients.Where(r => r.IsFavorite).ToList();
 <p id="dialogCopy">
 </p>
 <button class="btn-wise btn-dark" data-dialog-close>Got it</button>
+</dialog>
+<dialog id="favoriteDialog" class="preview-dialog short-list-dialog favorite-dialog" aria-labelledby="favoriteTitle">
+<div class="short-list-heading"><h2 id="favoriteTitle">Add favorite</h2><button type="button" class="close-dialog" aria-label="Close">×</button></div>
+<div class="short-list-body" tabindex="0" role="group" aria-labelledby="favoriteTitle">
+<p>People you sent money to. Choose the star to add or remove a favorite.</p>
+@foreach (var r in Model.Recipients)
+{
+<div class="device-row" data-can-be-asked="@(CanBeAsked(r) ? "true" : "false")">
+<div><strong>@r.Name</strong><small>@r.Bank · @r.Destination</small></div>
+<form method="post" asp-action="SetFavorite">
+<input type="hidden" name="destination" value="@r.Destination">
+<input type="hidden" name="favorite" value="@(r.IsFavorite ? "false" : "true")">
+<button type="submit" class="favorite-star" aria-label="@(r.IsFavorite ? $"Remove {r.Name} from favorites" : $"Add {r.Name} to favorites")">@(r.IsFavorite ? "★" : "☆")</button>
+</form>
+</div>
+}
+</div>
 </dialog>
 <dialog id="transferReviewPopup" class="preview-dialog transfer-review-popup" aria-labelledby="transferReviewTitle">
 <div id="transferReviewContent">

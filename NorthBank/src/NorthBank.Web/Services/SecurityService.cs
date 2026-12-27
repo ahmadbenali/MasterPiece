@@ -12,8 +12,7 @@ public class SecurityService(NorthBankDbContext db, IAuthService auth) : ISecuri
     public async Task<SecurityPageDto> GetAsync(int customerId, long currentSessionId)
     {
         var mine = db.LoginSessions.Where(s => s.UserId == customerId);
-        var alive = DateTime.UtcNow.AddMinutes(-CookieMinutes);
-        var active = await mine.Where(s => s.IsSuccessful && s.EndedAt == null && s.LastSeenAt > alive)
+        var active = await OpenLogins(customerId)
             .OrderByDescending(s => s.SessionId == currentSessionId).ThenByDescending(s => s.LastSeenAt)
             .Select(s => new ActiveSessionDto(s.SessionId, s.DeviceName, s.StartedAt, s.LastSeenAt!.Value, s.SessionId == currentSessionId)).ToListAsync();
         var recent = await mine.OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.SessionId).Take(10)
@@ -22,6 +21,32 @@ public class SecurityService(NorthBankDbContext db, IAuthService auth) : ISecuri
         var bank = await BankLimitAsync(customerId);
         var own = await db.TransferLimits.AsNoTracking().SingleOrDefaultAsync(l => l.CustomerId == customerId);
         return new SecurityPageDto(active, recent, bank, own?.DailyLimit ?? bank, own?.PerTransferLimit ?? bank);
+    }
+
+    private IQueryable<LoginSession> OpenLogins(int customerId)
+    {
+        var alive = DateTime.UtcNow.AddMinutes(-CookieMinutes);
+        return db.LoginSessions.Where(s => s.UserId == customerId && s.IsSuccessful && s.EndedAt == null && s.LastSeenAt > alive);
+    }
+
+    // the oldest one first, so an answer about one login never hides another
+    public Task<OtherLoginDto?> GetOtherLoginAsync(int customerId, long currentSessionId) => OpenLogins(customerId)
+        .Where(s => s.SessionId != currentSessionId
+            && s.SessionId > db.LoginSessions.Where(me => me.SessionId == currentSessionId).Select(me => me.ReviewedUpTo).FirstOrDefault())
+        .OrderBy(s => s.SessionId).Select(s => new OtherLoginDto(s.SessionId, s.DeviceName, s.StartedAt)).FirstOrDefaultAsync();
+
+    public async Task AnswerLoginAsync(int customerId, long currentSessionId, long sessionId, bool mine)
+    {
+        if (sessionId == currentSessionId) return;
+        if (!mine)
+        {
+            await auth.EndSessionAsync(customerId, sessionId);
+            return;
+        }
+        // saved on this login only: a thief who says "it's me" does not answer for the owner's devices
+        await db.LoginSessions.Where(me => me.SessionId == currentSessionId && me.UserId == customerId && me.ReviewedUpTo < sessionId
+                && db.LoginSessions.Any(s => s.SessionId == sessionId && s.UserId == customerId))
+            .ExecuteUpdateAsync(u => u.SetProperty(me => me.ReviewedUpTo, sessionId));
     }
 
     public async Task<string?> SetLimitsAsync(int customerId, TransferLimitsFormDto dto)

@@ -52,6 +52,10 @@ After login every role lands on its own home page. A user who opens a page for a
 | Security center | Done | Logins and own limits (decision 013) |
 | Debit card | Done | Freeze and settings are saved (decision 014); no card payments yet |
 | Customer notifications | Done | A bell on every customer page and a list (decision 016) |
+| Request money | Done | Another customer accepts with the PIN or declines (decision 025) |
+| Savings pots | Done | Money put aside for a goal; it cannot be spent until it is moved back (decision 026) |
+| Help assistant (RAG) | Done | Answers questions from articles for each role; cannot change anything (decision 021) |
+| Contact form and staff inbox | Done | Visitors write on the homepage, staff answer by email (decision 024) |
 | ATM finder | Done | Demo locations from the database, real map (decision 015) |
 
 ## 4. High-level architecture
@@ -86,9 +90,10 @@ pages       in, view out                             class per table
 | Area | Tables and key rules |
 |---|---|
 | Users and roles | `Users` (role: Customer, Admin, Manager; status), `Customers`, `Staff` |
-| Money | `Accounts`: one per customer, Checking OR Savings, enforced by a unique index. `Transactions`: every balance change has a row. `Beneficiaries`: who a customer pays. |
+| Money | `Accounts`: one per customer, Checking OR Savings, enforced by a unique index. `Transactions`: every balance change has a row. `SavingsPots`: money put aside, not part of the balance. `Beneficiaries`: who a customer pays. |
 | Security | `LoginSessions` (every login try, used for the lock and for ending a login), `TransferLimits`, `VerificationCodes` (2FA, parked) |
 | Fraud detection | `FraudModels`, `FraudRules`, `FraudAssessments` (one row per model per transfer), `AssessmentFactors`, `AiSummaries`, `FraudAlerts`, `CaseNotes`, `CaseFiles`, `CustomerConfirmations` |
+| Contact | `ContactMessages`: what visitors wrote on the homepage, and who handled it |
 | Reports and audit | `ModelPerformance`, `Reports`, `AuditLog` |
 
 Money is `DECIMAL(18,2)` in SQL and `decimal` in C#, never `double`. Account numbers look like `NB0000000101` (NB, customer id, 01 Checking or 02 Savings).
@@ -99,7 +104,8 @@ Money is `DECIMAL(18,2)` in SQL and `decimal` in C#, never `double`. Account num
 
 1. The customer posts email and password (anti-forgery token checked).
 2. `AuthService` saves the try as failed, counts failed tries in 15 minutes, then checks status and password hash.
-3. On success the controller writes the role and user id into the encrypted cookie and sends the user to their home page.
+3. A new customer (Pending) or a rejected one is refused here with a message (decision 020).
+4. On success the controller writes the role and user id into the encrypted cookie and sends the user to their home page.
 
 ### Transfer (built in `TransferService.SendAsync`)
 

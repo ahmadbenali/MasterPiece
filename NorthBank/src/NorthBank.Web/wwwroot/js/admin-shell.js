@@ -5,8 +5,9 @@
     toggle.type = 'button';
     toggle.className = 'admin-theme-toggle';
     toggle.innerHTML = '<svg viewBox="0 0 25 25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="theme-sun"><circle cx="12.5" cy="12.5" r="5"/><path d="M12.5 1.5v2m0 18v2M1.5 12.5h2m18 0h2M4.7 4.7l1.4 1.4m12.8 12.8 1.4 1.4M4.7 20.3l1.4-1.4M18.9 6.1l1.4-1.4"/></g><path class="theme-moon" d="M21.2 13.2A9 9 0 1 1 11.4 3.4a7 7 0 0 0 9.8 9.8Z"/></svg>';
-    let light = false;
-    try { light = localStorage.getItem('northbank-admin-theme') === 'light'; } catch {}
+    // Light is the default; pages load this file with blocking="render", so the first paint already has the right theme.
+    let light = true;
+    try { light = localStorage.getItem('northbank-admin-theme') !== 'dark'; } catch {}
     function applyTheme() {
       document.body.classList.toggle('admin-light-theme', light);
       toggle.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
@@ -80,6 +81,7 @@
     decision: '<path d="M12 3v7m0 0H6v7m6-7h6v7"/><circle cx="12" cy="3" r="2"/><rect x="3" y="17" width="6" height="4" rx="1"/><rect x="15" y="17" width="6" height="4" rx="1"/>',
     credentials: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M5 16a3 3 0 0 1 6 0m3-7h4m-4 4h4"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m-9 5h14"/>',
+    messages: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/>',
     bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -116,7 +118,7 @@
       link.setAttribute('aria-label', label);
       link.title = label;
       const href = link.getAttribute('href');
-      const iconName = href === '/manager' ? 'credentials' : href.includes('/account/login') ? 'logout' : href.includes('rules') ? 'assessment' : href.includes('confirmations') ? 'decision' : href.includes('settings') || href.includes('management') || href.includes('credentials') ? 'credentials' : href.includes('decision') ? 'decision' : href.includes('assessment') ? 'assessment' : href.includes('investigation') ? 'investigation' : href.includes('reports') ? 'reports' : href.includes('cases') ? 'cases' : href.includes('flagged') ? 'flagged' : href.includes('stream') ? 'stream' : 'overview';
+      const iconName = href === '/manager' ? 'credentials' : href.includes('messages') ? 'messages' : href.includes('/account/login') ? 'logout' : href.includes('rules') ? 'assessment' : href.includes('confirmations') ? 'decision' : href.includes('settings') || href.includes('newcustomers') || href.includes('management') || href.includes('credentials') ? 'credentials' : href.includes('decision') ? 'decision' : href.includes('assessment') ? 'assessment' : href.includes('investigation') ? 'investigation' : href.includes('reports') ? 'reports' : href.includes('cases') ? 'cases' : href.includes('flagged') ? 'flagged' : href.includes('stream') ? 'stream' : 'overview';
       link.querySelector('span').replaceChildren(icon(iconName));
       const text = document.createElement('span');
       text.className = 'admin-nav-label';

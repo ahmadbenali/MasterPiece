@@ -22,12 +22,13 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
             && db.FraudAssessments.Any(a => a.TransactionId == t.TransactionId && a.ModelId == RulesModelId
                 && (a.RiskLevel == "Medium" || a.RiskLevel == "High")));
 
-    // a transfer between two NorthBank accounts is two rows; the receiver's Credit is the same money, so skip it
+    // a transfer between two NorthBank accounts is two rows; the receiver's Credit is the same money, so skip it.
+    // A move into or out of a savings pot never leaves the customer, so staff do not watch it.
     private IQueryable<Transaction> Movements() =>
-        db.Transactions.Where(t => !(t.TransactionType == "Transfer" && t.Direction == "Credit"));
+        db.Transactions.Where(t => !(t.TransactionType == "Transfer" && t.Direction == "Credit") && t.PotId == null);
 
     public async Task<MenuCountsDto> GetMenuCountsAsync() =>
-        new(await Movements().CountAsync(), await Flagged().CountAsync());
+        new(await Movements().CountAsync(), await Flagged().CountAsync(), await db.ContactMessages.CountAsync(m => m.HandledAt == null));
 
     public async Task<TransferCaseDto?> GetCaseAsync(long id)
     {
@@ -77,10 +78,11 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
 
         var answer = await db.CustomerConfirmations.Where(c => c.TransactionId == id).Select(c => c.Response).SingleOrDefaultAsync();
 
-        var assignedTo = await (from alert in db.FraudAlerts
-                                where alert.TransactionId == id
-                                join u in db.Users on alert.AssignedTo equals u.UserId
-                                select u.FullName).SingleOrDefaultAsync();
+        var @case = await (from alert in db.FraudAlerts
+                           where alert.TransactionId == id
+                           join u in db.Users on alert.AssignedTo equals u.UserId into staff
+                           from u in staff.DefaultIfEmpty()
+                           select new { alert.AlertId, alert.CombinedRiskScore, alert.AssignedTo, Name = u == null ? null : u.FullName }).SingleOrDefaultAsync();
 
         return new TransferCaseDto(transfer.TransactionId, transfer.TransactionRef, transfer.CreatedAt, transfer.Status,
             transfer.Amount, transfer.Rail ?? "", row.FullName, row.AccountNumber,
@@ -88,7 +90,9 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
             rules?.RiskScore, rules?.RiskLevel,
             rules?.Factors.Select(f => new RiskFactor(f.FactorName, f.Weight)).ToList() ?? [],
             rules?.Features is string json ? JsonSerializer.Deserialize<RiskFacts>(json) : null,
-            opinions, logins, answer, assignedTo, decision?.FullName, decision?.CreatedAt,
+            opinions, logins, answer,
+            @case?.AlertId, @case is not null && FraudAlert.NeedsManager(transfer.Amount, @case.CombinedRiskScore), @case?.AssignedTo, @case?.Name,
+            decision?.FullName, decision?.CreatedAt,
             place < 0 ? null : new CaseQueueDto(place + 1, queue.Count,
                 place > 0 ? queue[place - 1] : null, place < queue.Count - 1 ? queue[place + 1] : null), summary);
     }
@@ -241,6 +245,16 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
             if (claimed == 0) return "This transfer was already decided, or it was not found.";
 
             var row = await db.Transactions.AsNoTracking().SingleAsync(t => t.TransactionId == id);
+            var alert = await db.FraudAlerts.AsNoTracking().SingleAsync(a => a.TransactionId == id);
+            // an agent decides only a case they took, and never the biggest risks; a manager decides any case.
+            // Returning here undoes the claim above.
+            if (reviewerRole != "Manager")
+            {
+                if (FraudAlert.NeedsManager(row.Amount, alert.CombinedRiskScore)) return "Only a manager can decide this transfer, because the amount or the risk is very high.";
+                if (alert.AssignedTo is null) return "Take this case first, then decide.";
+                if (alert.AssignedTo != reviewerUserId) return "Somebody else is working on this case. Only they or a manager can decide it.";
+            }
+
             var senderId = await db.Accounts.Where(a => a.AccountId == row.AccountId).Select(a => a.CustomerId).SingleAsync();
 
             if (approve)
@@ -298,6 +312,10 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
                     CreatedAt = now,
                     CompletedAt = now,
                 });
+
+                // the person who asked for this money (Request money) hears that it is not coming, and not why
+                if (await db.MoneyRequests.Where(r => r.TransactionRef == row.TransactionRef).Select(r => (int?)r.RequesterId).SingleOrDefaultAsync() is int requesterId)
+                    db.Notifications.Add(Notification.For(requesterId, $"Your request for {row.Amount:C} was not paid.", "/customer/requests"));
             }
 
             // the customer never sees why: that would teach a fraudster the rules
@@ -310,7 +328,7 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
                 .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, approve ? "Cleared" : "Confirmed"));
             db.CaseNotes.Add(new CaseNote
             {
-                AlertId = await db.FraudAlerts.Where(a => a.TransactionId == id).Select(a => a.AlertId).SingleAsync(),
+                AlertId = alert.AlertId,
                 UserId = reviewerUserId, Text = why, IsDecision = true, CreatedAt = now,
             });
             db.AuditLogs.Add(new AuditLog
