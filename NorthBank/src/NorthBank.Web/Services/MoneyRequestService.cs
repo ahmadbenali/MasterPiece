@@ -57,6 +57,7 @@ public class MoneyRequestService(NorthBankDbContext db, ITransferService transfe
         if (mine is null) return "Your account is not active.";
         var payer = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.AccountNumber == number && a.Status == "Active");
         if (payer is null) return "No active NorthBank account has this number.";
+        if (payer.AccountType == "Company") return "A company cannot answer money requests.";   // nobody logs in as a company
         if (payer.CustomerId == requesterId) return "You cannot ask yourself for money.";
 
         var name = await db.Users.Where(u => u.UserId == requesterId).Select(u => u.FullName).SingleAsync();

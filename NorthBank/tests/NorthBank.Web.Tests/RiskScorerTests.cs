@@ -44,6 +44,18 @@ namespace NorthBank.Web.Tests
         [Fact] public void PopularNewRecipient_alone() => AssertOnly(Quiet() with { OtherCustomersSameNewRecipient24h = 3 }, "PopularNewRecipient", 0.25m);
 
         [Fact]
+        public void An_amount_for_the_manager_is_always_held_even_to_a_known_recipient()
+        {
+            Assert.Equal("Medium", Score(Quiet() with { Amount = 2249.99m, DailyLimit = 100_000m }).Level);
+            var r = Score(Quiet() with { Amount = 2250m, DailyLimit = 100_000m });
+            Assert.Equal((0.40m, "High", "LargeAmount"), (r.Score, r.Level, Assert.Single(r.Factors).Name));
+
+            // a manager amount below the large amount still gives a reason
+            var low = RiskScorer.Score(Quiet() with { Amount = 600m }, new FraudRule { ManagerAmount = 600m });
+            Assert.Equal(("High", "LargeAmount"), (low.Level, Assert.Single(low.Factors).Name));
+        }
+
+        [Fact]
         public void Amount_over_3x_average_triggers_UnusualAmount()
         {
             Assert.Contains(Score(Quiet() with { Amount = 300.01m }).Factors, x => x.Name == "UnusualAmount");

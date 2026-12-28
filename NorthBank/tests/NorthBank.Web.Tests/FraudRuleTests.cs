@@ -18,7 +18,8 @@ public class FraudRuleTests(DbFixture fixture) : IClassFixture<DbFixture>, IAsyn
     {
         await using var db = fixture.NewContext();
         await db.FraudRules.ExecuteUpdateAsync(s => s.SetProperty(r => r.HoldScore, 0.70m)
-            .SetProperty(r => r.LargeAmount, 1000m).SetProperty(r => r.FastTransfers, 3));
+            .SetProperty(r => r.LargeAmount, 1000m).SetProperty(r => r.FastTransfers, 3)
+            .SetProperty(r => r.ManagerAmount, 2250m).SetProperty(r => r.ManagerScore, 0.90m));
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -35,9 +36,9 @@ public class FraudRuleTests(DbFixture fixture) : IClassFixture<DbFixture>, IAsyn
         return await new FraudRuleService(db).SaveAsync(form, managerId);
     }
 
-    private async Task<FraudRulesFormDto> Form(decimal hold = 0.70m, decimal large = 1000m, int fast = 3) => new()
+    private async Task<FraudRulesFormDto> Form(decimal hold = 0.70m, decimal large = 1000m, int fast = 3, decimal amount = 2250m, decimal score = 0.90m) => new()
     {
-        HoldScore = hold, LargeAmount = large, FastTransfers = fast, Reason = "Testing", Version = (await Page()).Rule.Version,
+        HoldScore = hold, LargeAmount = large, FastTransfers = fast, ManagerAmount = amount, ManagerScore = score, Reason = "Testing", Version = (await Page()).Rule.Version,
     };
 
     private async Task<SendOutcome> SendToNewRecipient(decimal amount)
@@ -91,6 +92,48 @@ public class FraudRuleTests(DbFixture fixture) : IClassFixture<DbFixture>, IAsyn
     }
 
     [Fact]
+    public async Task Manager_limits_change_who_decides_a_transfer_already_on_hold()
+    {
+        var agent = await fixture.SeedCustomerAsync(5000m);
+        var to = await fixture.SeedCustomerAsync(0m);
+        await using var db = fixture.NewContext();
+        await new TransferService(db).SendAsync(agent.CustomerId, new TransferDto
+        {
+            Reference = "TX-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(6)),
+            Recipient = "Some Person", Bank = "NorthBank", Destination = to.AccountNumber, Amount = 2000m,
+        });
+        var alert = await (from a in db.FraudAlerts join t in db.Transactions on a.TransactionId equals t.TransactionId
+                           where t.AccountId == agent.AccountId select a).AsNoTracking().SingleAsync();
+        Assert.InRange(alert.CombinedRiskScore, 0.70m, 0.89m);
+        Assert.Null(await new CaseService(db).TakeAsync(alert.AlertId, agent.CustomerId));
+        async Task<(bool OnCase, bool OnList)> NeedsManager()
+        {
+            await using var read = fixture.NewContext();
+            var list = await new CaseService(read).GetAsync();
+            return ((await new FraudReviewService(read).GetCaseAsync(alert.TransactionId))!.NeedsManager,
+                list.Rule.NeedsManager(2000m, list.Open.Single(c => c.CaseId == alert.AlertId).Score));
+        }
+        async Task<string?> Approve()
+        {
+            await using var one = fixture.NewContext();
+            return await new FraudReviewService(one).ApproveAsync(alert.TransactionId, agent.CustomerId, "Admin", "Checked");
+        }
+
+        Assert.Equal((false, false), await NeedsManager());
+        Assert.Null(await Save(await Form(amount: 2000m), agent.CustomerId));
+        Assert.Equal((true, true), await NeedsManager());
+        Assert.Contains("Only a manager", await Approve());
+        Assert.Null(await Save(await Form(score: alert.CombinedRiskScore), agent.CustomerId));   // now only the score is too high
+        Assert.Contains("Only a manager", await Approve());
+        Assert.Contains((await Page()).History, h => h is { Rule: "Manager amount", Change: "$2,250.00 → $2,000.00. Reason: Testing" });
+        Assert.Contains((await Page()).History, h => h.Rule == "Manager score");
+
+        Assert.Null(await Save(await Form(), agent.CustomerId));                                 // raised again
+        Assert.Equal((false, false), await NeedsManager());
+        Assert.Null(await Approve());
+    }
+
+    [Fact]
     public async Task Refused_saves_change_and_log_nothing()
     {
         var manager = (await fixture.SeedCustomerAsync()).CustomerId;
@@ -101,6 +144,7 @@ public class FraudRuleTests(DbFixture fixture) : IClassFixture<DbFixture>, IAsyn
         Assert.Contains("Another manager", await Save(old, manager));
         Assert.Contains("Nothing changed", await Save(await Form(fast: 5), manager));
         Assert.Contains("two decimals", await Save(await Form(hold: 0.705m, fast: 5), manager));
+        Assert.Contains("two decimals", await Save(await Form(fast: 5, score: 0.905m), manager));
 
         var after = await Page();
         Assert.Equal((before.Rule.HoldScore, before.Rule.FastTransfers, before.Rule.Version, before.History.Count),
@@ -121,14 +165,17 @@ public class FraudRuleTests(DbFixture fixture) : IClassFixture<DbFixture>, IAsyn
     }
 
     [Theory]
-    [InlineData(0.40, 1000, 3, "ok")]
-    [InlineData(1.01, 1000, 3, "ok")]
-    [InlineData(0.70, 0, 3, "ok")]
-    [InlineData(0.70, 1000, 1, "ok")]
-    [InlineData(0.70, 1000, 3, " ")]
-    public void The_form_refuses_bad_limits_and_an_empty_reason(double hold, double large, int fast, string reason)
+    [InlineData(0.40, 1000, 3, 2250, 0.90, "ok")]
+    [InlineData(1.01, 1000, 3, 2250, 0.90, "ok")]
+    [InlineData(0.70, 0, 3, 2250, 0.90, "ok")]
+    [InlineData(0.70, 1000, 1, 2250, 0.90, "ok")]
+    [InlineData(0.70, 1000, 3, 0, 0.90, "ok")]
+    [InlineData(0.70, 1000, 3, 2250, 0.40, "ok")]
+    [InlineData(0.70, 1000, 3, 2250, 1.01, "ok")]
+    [InlineData(0.70, 1000, 3, 2250, 0.90, " ")]
+    public void The_form_refuses_bad_limits_and_an_empty_reason(double hold, double large, int fast, double amount, double score, string reason)
     {
-        var form = new FraudRulesFormDto { HoldScore = (decimal)hold, LargeAmount = (decimal)large, FastTransfers = fast, Reason = reason };
+        var form = new FraudRulesFormDto { HoldScore = (decimal)hold, LargeAmount = (decimal)large, FastTransfers = fast, ManagerAmount = (decimal)amount, ManagerScore = (decimal)score, Reason = reason };
         Assert.False(Validator.TryValidateObject(form, new ValidationContext(form), null, validateAllProperties: true));
     }
 
@@ -137,7 +184,7 @@ public class FraudRuleTests(DbFixture fixture) : IClassFixture<DbFixture>, IAsyn
     [InlineData(1)]
     public void The_form_accepts_the_edges(double hold)
     {
-        var form = new FraudRulesFormDto { HoldScore = (decimal)hold, LargeAmount = 1m, FastTransfers = 2, Reason = "ok" };
+        var form = new FraudRulesFormDto { HoldScore = (decimal)hold, LargeAmount = 1m, FastTransfers = 2, ManagerAmount = 1m, ManagerScore = (decimal)hold, Reason = "ok" };
         Assert.True(Validator.TryValidateObject(form, new ValidationContext(form), null, validateAllProperties: true));
     }
 

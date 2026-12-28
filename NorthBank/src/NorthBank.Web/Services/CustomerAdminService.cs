@@ -83,6 +83,38 @@ public class CustomerAdminService(NorthBankDbContext db) : ICustomerAdminService
         return null;
     }
 
+    public const decimal MaxDailyLimit = 100_000m;
+
+    public async Task<string?> SetDailyLimitAsync(int customerId, decimal? limit, string? reason, int managerId)
+    {
+        if (limit is not (>= 1 and <= MaxDailyLimit) || decimal.Round(limit.Value, 2) != limit) return $"Choose a daily limit from $1 to {MaxDailyLimit:C}.";
+        reason = reason?.Trim();
+        if (string.IsNullOrEmpty(reason) || reason.Length > 160) return "Write a reason of up to 160 characters.";
+
+        await using var transaction = await db.Database.BeginTransactionAsync();   // both limits and the log row, together
+        var account = await db.Accounts.AsNoTracking().SingleOrDefaultAsync(a => a.CustomerId == customerId);
+        if (account is null) return "This customer has no account.";
+        if (account.DailyWireLimit == limit) return "Nothing changed: this is already the daily limit.";
+        var changed = await db.Accounts
+            .Where(a => a.AccountId == account.AccountId && a.DailyWireLimit == account.DailyWireLimit)   // no other manager changed it since the line above
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.DailyWireLimit, limit));
+        if (changed == 0) return "Another manager changed this limit first. Check the new limit and try again.";
+
+        // the customer's own limits can only be stricter than the bank's
+        await db.TransferLimits.Where(l => l.CustomerId == customerId && l.DailyLimit > limit).ExecuteUpdateAsync(s => s
+            .SetProperty(l => l.DailyLimit, limit.Value)
+            .SetProperty(l => l.PerTransferLimit, l => l.PerTransferLimit > limit ? limit.Value : l.PerTransferLimit));
+
+        db.AuditLogs.Add(new AuditLog
+        {
+            UserId = managerId, Action = "ChangeDailyLimit", EntityType = "Account", EntityId = account.AccountId.ToString(),
+            Details = $"{account.DailyWireLimit?.ToString("C") ?? "No limit"} → {limit:C}. Reason: {reason}", CreatedAt = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return null;
+    }
+
     // only Active <-> Suspended: a Closed or Frozen account never becomes active by this button
     private static (string From, string To) Change(bool active) => active ? ("Suspended", "Active") : ("Active", "Suspended");
 

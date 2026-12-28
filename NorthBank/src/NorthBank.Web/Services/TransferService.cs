@@ -114,8 +114,7 @@ public class TransferService(NorthBankDbContext db) : ITransferService
     {
         // a subscription payment also saves its company here, but nobody sends money to it by hand
         var rows = await db.Beneficiaries
-            .Where(b => b.CustomerId == customerId && !db.Accounts.Any(a => a.AccountNumber == b.AccountOrIban
-                && db.SubscriptionPlans.Any(p => p.AccountId == a.AccountId)))
+            .Where(b => b.CustomerId == customerId && !db.SubscriptionPlans.Any(p => p.AccountNumber == b.AccountOrIban))
             .OrderByDescending(b => b.BeneficiaryId)
             .Select(b => new RecipientDto(b.FullName, b.BankName ?? "", b.AccountOrIban, b.IsFavorite)).ToListAsync();
         return rows.DistinctBy(r => r.Destination).ToList();
@@ -162,7 +161,7 @@ public class TransferService(NorthBankDbContext db) : ITransferService
 
         // 3b. the risk score, from reads only, BEFORE any money moves.
         //     The limits come from the Fraud rules page, read again for every transfer.
-        //     High = hold: the sender is debited, the receiver is paid only after a person approves.
+        //     High (a high score, or an amount for the manager) = hold: the sender is debited, the receiver is paid only after a person approves.
         var facts = await CollectFactsAsync(customerId, from, destination, dto.Amount);
         var risk = RiskScorer.Score(facts, await db.FraudRules.AsNoTracking().SingleAsync());
         var hold = risk.Level == "High";

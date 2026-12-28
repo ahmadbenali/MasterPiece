@@ -20,6 +20,12 @@ public class FraudRulesFormDto
     [Range(2, 100, ErrorMessage = "Fast transfers must be from 2 to 100.")]
     public int FastTransfers { get; set; }
 
+    [Range(typeof(decimal), "1", "1000000", ParseLimitsInInvariantCulture = true, ErrorMessage = "The manager amount must be from $1 to $1,000,000.")]
+    public decimal ManagerAmount { get; set; }
+
+    [Range(typeof(decimal), "0.41", "1", ParseLimitsInInvariantCulture = true, ErrorMessage = "The manager score must be from 0.41 to 1.")]
+    public decimal ManagerScore { get; set; }
+
     [Required(ErrorMessage = "Explain the reason for this change.")]
     [StringLength(160, ErrorMessage = "The reason is too long.")]
     public string Reason { get; set; } = "";

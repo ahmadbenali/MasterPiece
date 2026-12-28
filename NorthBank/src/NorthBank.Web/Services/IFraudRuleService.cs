@@ -2,7 +2,7 @@ using NorthBank.Web.DTOs;
 
 namespace NorthBank.Web.Services;
 
-// the limits the risk score uses; only a manager may change them
+// the limits for the risk score and for who decides; only a manager may change them
 public interface IFraudRuleService
 {
     Task<FraudRulesPageDto> GetAsync();

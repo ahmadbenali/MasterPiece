@@ -73,6 +73,85 @@ public class CustomerAdminTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.All(log, l => Assert.Equal(staff.CustomerId, l.UserId));
     }
 
+    private async Task<string?> SetLimit(int id, decimal? limit, int by, string? reason = "Buys a car")
+    {
+        await using var db = fixture.NewContext();
+        return await new CustomerAdminService(db).SetDailyLimitAsync(id, limit, reason, by);
+    }
+
+    private async Task<string?> SendAmount(Account from, Account to, decimal amount)
+    {
+        await using var db = fixture.NewContext();
+        return (await new TransferService(db).SendAsync(from.CustomerId, new TransferDto
+        {
+            Reference = "TX-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(6)),
+            Recipient = "Some Person", Bank = "NorthBank", Destination = to.AccountNumber, Amount = amount,
+        })).Error;
+    }
+
+    [Fact]
+    public async Task A_new_daily_limit_counts_for_the_next_transfer_and_is_logged()
+    {
+        var me = await fixture.SeedCustomerAsync(10000m);
+        var other = await fixture.SeedCustomerAsync(0m);
+        var manager = (await fixture.SeedCustomerAsync()).CustomerId;
+
+        Assert.Contains("daily limit", await SendAmount(me, other, 3000m));
+        Assert.Null(await SetLimit(me.CustomerId, 4000m, manager));
+        Assert.Null(await SendAmount(me, other, 3000m));
+        Assert.Contains("$1,000.00", await SendAmount(me, other, 1000.01m));   // what is left of the 4,000
+        Assert.Null(await SetLimit(me.CustomerId, 500m, manager, "  Asked by phone "));
+        Assert.Contains("$0.00", await SendAmount(me, other, 1m));
+
+        Assert.NotNull(await SetLimit(me.CustomerId, 500m, manager));          // already this limit
+        Assert.NotNull(await SetLimit(me.CustomerId, 600m, manager, " "));
+        Assert.NotNull(await SetLimit(me.CustomerId, 600m, manager, new string('x', 161)));
+        foreach (var bad in new decimal?[] { null, 0m, 0.99m, -5m, 10.001m, 100_000.01m })
+            Assert.Contains("Choose a daily limit", await SetLimit(me.CustomerId, bad, manager));
+        Assert.Contains("no account", await SetLimit(int.MaxValue, 600m, manager));
+
+        await using var db = fixture.NewContext();
+        Assert.Equal(500m, await db.Accounts.Where(a => a.AccountId == me.AccountId).Select(a => a.DailyWireLimit).SingleAsync());
+        Assert.Equal(2500m, await db.Accounts.Where(a => a.AccountId == other.AccountId).Select(a => a.DailyWireLimit).SingleAsync());
+        var log = (await new CustomerOverviewService(db).GetAsync(me.CustomerId))!.StaffActions;
+        Assert.Equal([("ChangeDailyLimit", "$4,000.00 → $500.00. Reason: Asked by phone"), ("ChangeDailyLimit", "$2,500.00 → $4,000.00. Reason: Buys a car")],
+            log.Select(l => (l.Action, l.Details)));
+    }
+
+    [Fact]
+    public async Task The_customers_own_limits_stay_at_or_below_the_banks()
+    {
+        var me = await fixture.SeedCustomerAsync();
+        var manager = (await fixture.SeedCustomerAsync()).CustomerId;
+        await using (var db = fixture.NewContext())
+        {
+            db.TransferLimits.Add(new TransferLimit { CustomerId = me.CustomerId, DailyLimit = 1000m, PerTransferLimit = 300m, UpdatedAt = DateTime.UtcNow });
+            await db.Accounts.Where(a => a.AccountId == me.AccountId).ExecuteUpdateAsync(s => s.SetProperty(a => a.DailyWireLimit, (decimal?)null));
+            await db.SaveChangesAsync();
+        }
+        async Task<(decimal, decimal)> Own()
+        {
+            await using var db = fixture.NewContext();
+            return await db.TransferLimits.Where(l => l.CustomerId == me.CustomerId).Select(l => new ValueTuple<decimal, decimal>(l.DailyLimit, l.PerTransferLimit)).SingleAsync();
+        }
+
+        Assert.Null(await SetLimit(me.CustomerId, 5000m, manager));   // from "no limit"
+        Assert.Equal((1000m, 300m), await Own());
+        Assert.Null(await SetLimit(me.CustomerId, 500m, manager));
+        Assert.Equal((500m, 300m), await Own());
+        Assert.Null(await SetLimit(me.CustomerId, 200m, manager));
+        Assert.Equal((200m, 200m), await Own());
+    }
+
+    [Fact]
+    public void Only_a_manager_can_change_the_limit()
+    {
+        var method = typeof(AdminController).GetMethod(nameof(AdminController.SetDailyLimit))!;
+        Assert.Equal("Manager", method.GetCustomAttribute<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>()!.Roles);
+        Assert.NotNull(method.GetCustomAttribute<HttpPostAttribute>());
+        Assert.NotNull(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
+    }
+
     [Fact]
     public async Task Suspended_account_cannot_send_or_receive_and_keeps_its_money()
     {

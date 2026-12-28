@@ -10,6 +10,10 @@ public class NotificationService(NorthBankDbContext db) : INotificationService
     public Task<int> CountUnreadAsync(int userId) =>
         db.Notifications.CountAsync(n => n.UserId == userId && n.ReadAt == null);
 
+    public async Task<UnreadDto> GetUnreadAsync(int userId) =>
+        await db.Notifications.Where(n => n.UserId == userId && n.ReadAt == null)
+            .GroupBy(n => n.UserId).Select(g => new UnreadDto(g.Count(), g.Max(n => n.NotificationId))).SingleOrDefaultAsync() ?? new UnreadDto(0, 0);
+
     public async Task<List<NotificationDto>> OpenAsync(int userId)
     {
         var rows = await db.Notifications.AsNoTracking().Where(n => n.UserId == userId)

@@ -4,7 +4,7 @@ Status: accepted (2026-12-15)
 A High-risk transfer must stop before the receiver gets the money, and a rejected transfer must give the sender the money back. The project rule says every balance change has a `Transactions` row, and a person must be able to see who decided.
 
 ## Decision
-- High score (0.70 or more) = hold: only the sender is debited (`Take()`), the sender row is `OnHold`, there is no row for the receiver, and a `FraudAlerts` row is `Pending`.
+- High score (0.70 or more; since 2026-12-28 also any transfer at or above the manager amount, decision 022) = hold: only the sender is debited (`Take()`), the sender row is `OnHold`, there is no row for the receiver, and a `FraudAlerts` row is `Pending`.
 - The score is computed before any balance `UPDATE`, from reads only. Every transfer saves a `Rules` assessment with its reasons.
 - Approve and reject start with one conditional update `OnHold -> new status`. Only one person can win it, so a double click or two reviewers cannot move the money twice. Any early return rolls everything back, including that claim.
 - Approve: pay the receiver if its account is `Active` (otherwise the transfer stays on hold), add the receiver's `Credit` row, row becomes `Completed`, alert `Cleared`.

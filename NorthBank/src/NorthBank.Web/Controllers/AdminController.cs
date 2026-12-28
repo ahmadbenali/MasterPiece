@@ -12,7 +12,7 @@ namespace NorthBank.Web.Controllers;
 [Authorize(Roles ="Admin,Manager")]
 public class AdminController(IFraudReviewService review, ICustomerAdminService customers, IConfirmationService confirmations,
     ICaseService cases, IAuthService auth, IFraudRuleService rules, ICashDeskService cash, INotificationService notifications,
-    IContactService contact) : Controller
+    IContactService contact, ICustomerOverviewService overview) : Controller
 {
     // who decides comes from the cookie, never from the form
     private int StaffId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -61,9 +61,6 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
     }
 
     public async Task<IActionResult> Confirmations() => View(await confirmations.GetAllAsync(100));
-
-    // the logged-in staff member's own badge and latest login tries
-    public async Task<IActionResult> Credentials() => View(await auth.GetBadgeAsync(StaffId));
 
     public async Task<IActionResult> Notifications() => View(await notifications.OpenAsync(StaffId));
 
@@ -148,13 +145,25 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
 
     public async Task<IActionResult> Management() => View(await customers.GetAsync());
 
+    // everything about one customer
+    public async Task<IActionResult> Customer(int id) => await overview.GetAsync(id) is { } customer ? View(customer) : NotFound();
+
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetCustomerActive(int customerId, bool active)
+    public async Task<IActionResult> SetCustomerActive(int customerId, bool active, bool backToCustomer = false)
     {
         TempData["Message"] = await customers.SetCustomerActiveAsync(customerId, active, StaffId, StaffRole)
             ?? (active ? "Customer reactivated." : "Customer suspended. They cannot log in, and an open session ends at the next page.");
-        return RedirectToAction("Management");
+        return backToCustomer ? RedirectToAction("Customer", new { id = customerId }) : RedirectToAction("Management");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Manager")]
+    public async Task<IActionResult> SetDailyLimit(int customerId, decimal? limit, string? reason)
+    {
+        TempData["Message"] = await customers.SetDailyLimitAsync(customerId, limit, reason, StaffId) ?? $"Daily limit changed to {limit:C}.";
+        return RedirectToAction("Customer", new { id = customerId });
     }
 
     [HttpPost]
@@ -213,12 +222,12 @@ public class AdminController(IFraudReviewService review, ICustomerAdminService c
     public async Task<IActionResult> SaveRules(FraudRulesFormDto dto)
     {
         TempData["Message"] = (ModelState.IsValid ? await rules.SaveAsync(dto, StaffId) : FirstError())
-            ?? "Rules saved. They apply from the next transfer.";
+            ?? "Rules saved. Score limits apply from the next transfer, manager limits at once.";
         return RedirectToAction("Rules");
     }
 
     // the logged-in staff member's own details
-    public async Task<IActionResult> Settings() => View(await auth.GetProfileAsync(StaffId));
+    public async Task<IActionResult> Settings() => View(await auth.GetBadgeAsync(StaffId));
 
     [HttpPost]
     [ValidateAntiForgeryToken]

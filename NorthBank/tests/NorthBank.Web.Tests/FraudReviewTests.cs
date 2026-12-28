@@ -76,7 +76,7 @@ public class FraudReviewTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.Equal("Credit", credit.Direction);
         Assert.Equal(2000m, credit.Amount);
         Assert.Equal("Cleared", (await db.FraudAlerts.SingleAsync(a => a.TransactionId == id)).Status);
-        var audit = await db.AuditLogs.SingleAsync(a => a.EntityId == id.ToString());
+        var audit = await db.AuditLogs.SingleAsync(a => a.EntityId == id.ToString() && a.Action != "TakeCase");
         Assert.Equal("ApproveTransfer", audit.Action);
         Assert.Equal(sender.CustomerId, audit.UserId);
         Assert.Contains("Admin", audit.Details);
@@ -116,7 +116,7 @@ public class FraudReviewTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.Equal(1000m, await Balance(receiver));
         Assert.Empty(await check.Transactions.Where(t => t.AccountId == receiver.AccountId).ToListAsync());
         Assert.Equal("Pending", (await check.FraudAlerts.SingleAsync(a => a.TransactionId == id)).Status);
-        Assert.Empty(await check.AuditLogs.Where(a => a.EntityId == id.ToString()).ToListAsync());
+        Assert.Empty(await check.AuditLogs.Where(a => a.EntityId == id.ToString() && a.Action != "TakeCase").ToListAsync());
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public class FraudReviewTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.Equal(2000m, refund.Amount);
         Assert.Equal("RV-" + debit.TransactionRef[3..], refund.TransactionRef);
         Assert.Equal("Confirmed", (await db.FraudAlerts.SingleAsync(a => a.TransactionId == id)).Status);
-        Assert.Equal("RejectTransfer", (await db.AuditLogs.SingleAsync(a => a.EntityId == id.ToString())).Action);
+        Assert.Equal("RejectTransfer", (await db.AuditLogs.SingleAsync(a => a.EntityId == id.ToString() && a.Action != "TakeCase")).Action);
         await AssertLedger(sender, 5000m);
     }
 
@@ -167,7 +167,7 @@ public class FraudReviewTests(DbFixture fixture) : IClassFixture<DbFixture>
 
         Assert.Equal(3000m, await Balance(sender));
         await using var db = fixture.NewContext();
-        Assert.Single(await db.AuditLogs.Where(a => a.EntityId == id.ToString()).ToListAsync());
+        Assert.Single(await db.AuditLogs.Where(a => a.EntityId == id.ToString() && a.Action != "TakeCase").ToListAsync());
         await AssertLedger(sender, 5000m);
     }
 

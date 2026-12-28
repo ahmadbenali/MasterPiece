@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using NorthBank.Web.DTOs;
+using NorthBank.Web.Models;
 
 namespace NorthBank.Web.Services;
 
@@ -142,12 +143,15 @@ public class HelpService(IHelpLlmClient llm, IOptions<LlmOptions> options, ITran
             : Box("Your subscriptions", [.. mine.Select(s => (s.Name, s.Status == "Active" ? $"{s.Amount:C}, next {s.NextPaymentDate:d MMM yyyy}" : s.Status))]);
     }
 
+    private static string ManagerLimits(FraudRule rule) => $"{rule.ManagerAmount:C} or more, or a score of {rule.ManagerScore:0.00} or more";
+
     private async Task<HelpNumbersDto?> QueueAsync(int staffId)
     {
         var page = await cases.GetAsync();
         return Box("Cases now", ("Waiting for a decision", page.Open.Count.ToString()), ("Taken by nobody", page.Open.Count(c => c.AssignedToId is null).ToString()),
             ("Taken by you", page.Open.Count(c => c.AssignedToId == staffId).ToString()),
-            ("Oldest since", page.Open.Count == 0 ? "—" : When(page.Open.Min(c => c.OpenedAt))), ("Closed today", page.ClosedToday.ToString()));
+            ("Oldest since", page.Open.Count == 0 ? "—" : When(page.Open.Min(c => c.OpenedAt))), ("Closed today", page.ClosedToday.ToString()),
+            ("Only a manager decides", ManagerLimits(page.Rule)));
     }
 
     private async Task<HelpNumbersDto?> NewCustomersAsync()
@@ -160,7 +164,8 @@ public class HelpService(IHelpLlmClient llm, IOptions<LlmOptions> options, ITran
     {
         var rule = (await rules.GetAsync()).Rule;
         return Box("Fraud rules now", ("Hold score", rule.HoldScore.ToString("0.00")), ("Large amount", rule.LargeAmount.ToString("C")),
-            ("Fast transfers", $"{rule.FastTransfers} in 10 minutes"));
+            ("Fast transfers", $"{rule.FastTransfers} in 10 minutes"),
+            ("Only a manager decides", ManagerLimits(rule)));
     }
 
     private async Task<HelpNumbersDto?> AgentsAsync()

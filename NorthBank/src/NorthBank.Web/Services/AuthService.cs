@@ -81,7 +81,7 @@ public class AuthService(NorthBankDbContext db, IPasswordHasher<User> hasher) : 
         var logins = await db.LoginSessions.Where(s => s.UserId == userId)
             .OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.SessionId).Take(10)
             .Select(s => new LoginTryDto(s.StartedAt, s.IsSuccessful)).ToListAsync();
-        return new StaffBadgeDto($"ST-{user.UserId:D4}", user.FullName, user.Email, user.Role, user.Status, user.CreatedAt, logins);
+        return new StaffBadgeDto($"ST-{user.UserId:D4}", user.FullName, user.Email, user.PhoneNumber, user.Role, user.CreatedAt, logins);
     }
 
     public Task UpdateProfileAsync(int userId, ProfileFormDto dto)

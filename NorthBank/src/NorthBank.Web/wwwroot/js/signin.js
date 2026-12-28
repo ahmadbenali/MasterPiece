@@ -26,20 +26,6 @@ document.getElementById("signupBack")?.addEventListener("click", () => {
 function setMode(mode) {
   currentMode = mode;
   const signup = mode === "signup";
-  const roleControls = document.querySelector(".role-buttons");
-  if (signup) {
-    selectedRole = 'personal';
-    if (roleSelect) roleSelect.value = selectedRole;
-    updateRole();
-  }
-  if (roleControls) roleControls.hidden = signup;
-  roleSelect?.querySelectorAll('option').forEach(option => {
-    if (option.value === 'admin') option.disabled = signup;
-  });
-  roleButtons.forEach(button => {
-    const role = {admin:'agent',manager:'manager',personal:'customer'}[button.dataset.accessRole];
-    button.textContent = `${signup ? 'Sign up' : 'Log in'} as ${role}`;
-  });
   modeButtons.forEach((button) =>
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode)),
   );
@@ -87,38 +73,6 @@ document.getElementById("forgotPassword").addEventListener("click", () => {
     "This is a sample sign-in screen. Password recovery is unavailable in this preview.";
   message.hidden = false;
 });
-const roleSelect = document.getElementById("accountRole");
-const roleButtons = [...document.querySelectorAll("[data-access-role]")];
-let selectedRole = roleSelect?.value || "personal";
-function updateRole() {
-  if (!roleSelect && !roleButtons.length) return;
-  
-  roleButtons.forEach((button) =>
-    button.setAttribute(
-      "aria-pressed",
-      String(button.dataset.accessRole === selectedRole),
-    ),
-  );
-  const badge = document.querySelector(".access-badge");
-  if (badge)
-    badge.textContent =
-      selectedRole === "manager" ? "MANAGER ACCESS" : selectedRole === "admin" ? "AGENT ACCESS" : "CUSTOMER ACCESS";
-}
-roleSelect?.addEventListener("change", () => {
-  selectedRole = roleSelect.value;
-  updateRole();
-});
-roleButtons.forEach((button) =>
-  button.addEventListener("click", () => {
-    if (currentMode === 'signup' && button.dataset.accessRole !== 'personal') return;
-    selectedRole = button.dataset.accessRole;
-    if (roleSelect) roleSelect.value = selectedRole;
-    updateRole();
-  }),
-);
-const requestedRole = new URLSearchParams(window.location.search).get('role');
-if (['personal','admin','manager'].includes(requestedRole)) selectedRole = requestedRole;
-updateRole();
 form.addEventListener("submit", (event) => {
     if (progress && currentMode === "signup") {
       const wrong = [...form.elements].find(field => field.willValidate && !field.checkValidity()
@@ -136,14 +90,7 @@ form.addEventListener("submit", (event) => {
     }
     if (form.method === "post") return;   // real login: let the browser send the form
   event.preventDefault();
-  if (currentMode === 'signup' && selectedRole !== 'personal') return;
-  const route = roleSelect || roleButtons.length
-    ? selectedRole === "manager" ? "/manager" : selectedRole === "admin"
-      ? "/admin"
-      : "/customer"
-    : form.getAttribute("action");
- 
-  window.location.assign(selectedRole === 'manager' ? '/admin' : route);
+  window.location.assign(form.getAttribute("action"));
 });
 const startMode = form.dataset.startMode || new URLSearchParams(window.location.search).get("mode");
 if (startMode === "signup") {

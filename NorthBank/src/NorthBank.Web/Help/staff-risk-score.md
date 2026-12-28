@@ -12,4 +12,4 @@ The bank rules score every transfer before money moves. Each factor adds to the 
 - Many Transfers Fast +0.20: too many transfers in 10 minutes.
 - High Daily Total +0.15: 80% or more of the daily limit.
 - Recent Wrong Passwords +0.15: 3 or more in 24 hours.
-Medium starts at 0.40. High starts at the hold score, and High is held. The manager sets the hold score, the large amount and the fast transfer limit.
+Medium starts at 0.40. High starts at the hold score, and High is held. A transfer at or above the manager amount is always High, whatever its score. The manager sets the hold score, the large amount and the fast transfer limit.

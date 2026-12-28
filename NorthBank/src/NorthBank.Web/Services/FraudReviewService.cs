@@ -84,14 +84,16 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
                            from u in staff.DefaultIfEmpty()
                            select new { alert.AlertId, alert.CombinedRiskScore, alert.AssignedTo, Name = u == null ? null : u.FullName }).SingleOrDefaultAsync();
 
+        var limits = await db.FraudRules.AsNoTracking().SingleAsync();
+
         return new TransferCaseDto(transfer.TransactionId, transfer.TransactionRef, transfer.CreatedAt, transfer.Status,
-            transfer.Amount, transfer.Rail ?? "", row.FullName, row.AccountNumber,
+            transfer.Amount, transfer.Rail ?? "", row.UserId, row.FullName, row.AccountNumber,
             transfer.CounterpartyName ?? "", row.Recipient?.AccountOrIban ?? "", row.Recipient?.BankName ?? "",
             rules?.RiskScore, rules?.RiskLevel,
             rules?.Factors.Select(f => new RiskFactor(f.FactorName, f.Weight)).ToList() ?? [],
             rules?.Features is string json ? JsonSerializer.Deserialize<RiskFacts>(json) : null,
             opinions, logins, answer,
-            @case?.AlertId, @case is not null && FraudAlert.NeedsManager(transfer.Amount, @case.CombinedRiskScore), @case?.AssignedTo, @case?.Name,
+            @case?.AlertId, @case is not null && limits.NeedsManager(transfer.Amount, @case.CombinedRiskScore), @case?.AssignedTo, @case?.Name,
             decision?.FullName, decision?.CreatedAt,
             place < 0 ? null : new CaseQueueDto(place + 1, queue.Count,
                 place > 0 ? queue[place - 1] : null, place < queue.Count - 1 ? queue[place + 1] : null), summary);
@@ -167,6 +169,7 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
             }).ToList(),
             await (from l in db.AuditLogs
                    join u in db.Users on l.UserId equals u.UserId
+                   where u.Role != "Customer"   // customers' own changes (PIN, limits, card) are in this table too
                    orderby l.AuditId descending
                    select new StaffActionDto(l.CreatedAt, u.FullName, l.Action, l.EntityType, l.EntityId ?? "")).Take(20).ToListAsync());
     }
@@ -250,7 +253,8 @@ public class FraudReviewService(NorthBankDbContext db) : IFraudReviewService
             // Returning here undoes the claim above.
             if (reviewerRole != "Manager")
             {
-                if (FraudAlert.NeedsManager(row.Amount, alert.CombinedRiskScore)) return "Only a manager can decide this transfer, because the amount or the risk is very high.";
+                var limits = await db.FraudRules.AsNoTracking().SingleAsync();
+                if (limits.NeedsManager(row.Amount, alert.CombinedRiskScore)) return "Only a manager can decide this transfer, because the amount or the risk is very high.";
                 if (alert.AssignedTo is null) return "Take this case first, then decide.";
                 if (alert.AssignedTo != reviewerUserId) return "Somebody else is working on this case. Only they or a manager can decide it.";
             }

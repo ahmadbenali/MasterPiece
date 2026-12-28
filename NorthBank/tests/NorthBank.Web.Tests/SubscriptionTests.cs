@@ -16,7 +16,7 @@ public class SubscriptionTests(DbFixture fixture) : IClassFixture<DbFixture>
     {
         var company = await fixture.SeedCustomerAsync(0);
         await using var db = fixture.NewContext();
-        var plan = new SubscriptionPlan { Name = $"Plan {Guid.NewGuid():N}", Amount = amount, AccountId = company.AccountId };
+        var plan = new SubscriptionPlan { Name = $"Plan {Guid.NewGuid():N}", Amount = amount, AccountNumber = company.AccountNumber };
         db.SubscriptionPlans.Add(plan);
         await db.SaveChangesAsync();
         return (company, plan.PlanId);

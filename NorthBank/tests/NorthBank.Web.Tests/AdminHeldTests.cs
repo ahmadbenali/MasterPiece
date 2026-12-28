@@ -49,7 +49,7 @@ public class AdminHeldTests
     public async Task Approve_uses_the_cookie_user_and_role_and_redirects_to_Held()
     {
         var review = new FakeReview();
-        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!, null!, null!), "7", "Manager");
+        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!, null!, null!, null!), "7", "Manager");
 
         var result = await controller.Decide(55, "approve", "Checked");
 
@@ -63,7 +63,7 @@ public class AdminHeldTests
     [InlineData("Already decided.", 55L)]  // nothing happened: the same one stays open
     public async Task Decision_page_opens_the_next_held_transfer(string? error, long opens)
     {
-        var controller = WithUser(new AdminController(new FakeReview(error), null!, null!, null!, null!, null!, null!, null!, null!), "7", "Manager");
+        var controller = WithUser(new AdminController(new FakeReview(error), null!, null!, null!, null!, null!, null!, null!, null!, null!), "7", "Manager");
 
         var result = Assert.IsType<RedirectToActionResult>(await controller.Decide(55, "approve", "Checked", nextId: 56));
 
@@ -75,7 +75,7 @@ public class AdminHeldTests
     public async Task Reject_shows_the_service_error_when_nothing_happened()
     {
         var review = new FakeReview("This transfer was already decided, or it was not found.");
-        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!, null!, null!), "3", "Admin");
+        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!, null!, null!, null!), "3", "Admin");
 
         await controller.Decide(9, "reject", "Checked");
 
@@ -90,7 +90,7 @@ public class AdminHeldTests
     public async Task Without_a_clear_choice_nothing_is_decided(string? decision)
     {
         var review = new FakeReview();
-        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!, null!, null!), "7", "Manager");
+        var controller = WithUser(new AdminController(review, null!, null!, null!, null!, null!, null!, null!, null!, null!), "7", "Manager");
 
         var result = Assert.IsType<RedirectToActionResult>(await controller.Decide(55, decision, "unknown person", nextId: 56));
 
@@ -102,7 +102,7 @@ public class AdminHeldTests
     [Fact]
     public async Task The_case_pages_ask_for_a_case_first_and_know_when_it_does_not_exist()
     {
-        var controller = WithUser(new AdminController(new FakeReview(), null!, null!, null!, null!, null!, null!, null!, null!), "7", "Manager");
+        var controller = WithUser(new AdminController(new FakeReview(), null!, null!, null!, null!, null!, null!, null!, null!, null!), "7", "Manager");
         foreach (var page in new[] { controller.Investigation, controller.Assessment, (Func<long?, Task<IActionResult>>)controller.Decision })
         {
             Assert.Equal("CaseList", Assert.IsType<ViewResult>(await page(null)).ViewName);

@@ -3,6 +3,7 @@
   const status = document.getElementById('atmSearchStatus');
   const list = document.getElementById('atmList');
   const rows = [...list.querySelectorAll('[data-lat]')];
+  if (rows.length === 0) return;   // a manager deleted every location
   const more = document.getElementById('atmMore');
   const shortList = 3;   // without a search, show only this many
   let showAll = false;

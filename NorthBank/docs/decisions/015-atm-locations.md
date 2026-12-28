@@ -15,6 +15,6 @@ The ATM page showed two invented rows and a drawn map.
 - Google Maps: needs a key and a billing account.
 
 ## Known limits
-- Changing a location needs a new migration, because no staff page edits them.
+- Since 2026-12-28 a manager edits the locations on `/manager/atms`. The 8 seeded rows are still in `AtmConfiguration`: changing them there makes a migration that overwrites a manager's edit. Only places in Jordan are accepted, because the hours use Jordan time.
 - Public holidays are not known.
 - Without internet the map is empty; the list still works.

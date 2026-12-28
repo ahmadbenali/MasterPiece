@@ -95,10 +95,11 @@ public class CaseServiceTests(DbFixture fixture) : IClassFixture<DbFixture>
         return await db.FraudAlerts.Where(a => a.TransactionId == id).Select(a => a.AlertId).SingleAsync();
     }
 
-    private async Task<string?> Assign(long caseId, int agentId, int managerId = 0)
+    private async Task<string?> Assign(long caseId, int agentId, int? managerId = null)
     {
+        var manager = managerId ?? await Agent("Manager");   // the log needs a real person
         await using var db = fixture.NewContext();
-        return await new CaseService(db).AssignAsync(caseId, agentId, managerId);
+        return await new CaseService(db).AssignAsync(caseId, agentId, manager);
     }
 
     private async Task<string> StatusOf(long id)
@@ -153,6 +154,45 @@ public class CaseServiceTests(DbFixture fixture) : IClassFixture<DbFixture>
             Assert.Null(await cases.Assign(own, ali, manager));                             // no message to the manager about their own click
             await using (var db = fixture.NewContext())
                 Assert.False(await db.Notifications.AnyAsync(n => n.UserId == manager));
+        }
+
+        [Fact]
+        public async Task Every_case_action_is_logged_once_and_a_refused_one_is_not()
+        {
+            var (ali, sara, manager) = (await cases.Agent(), await cases.Agent(), await cases.Agent("Manager"));
+            await using (var db = fixture.NewContext())
+            {
+                await db.Users.Where(u => u.UserId == ali).ExecuteUpdateAsync(s => s.SetProperty(u => u.FullName, "Ali"));
+                await db.Users.Where(u => u.UserId == sara).ExecuteUpdateAsync(s => s.SetProperty(u => u.FullName, "Sara"));
+            }
+            var id = await cases.Send(2000m);
+            var caseId = await cases.CaseOf(id);
+            async Task<string?> Note(string? text, string? name = null, byte[]? file = null)
+            {
+                await using var db = fixture.NewContext();
+                return await new CaseService(db).AddNoteAsync(id, ali, text, name, file);
+            }
+
+            Assert.Null(await cases.Take(caseId, ali));
+            Assert.NotNull(await cases.Take(caseId, sara));                        // refused
+            Assert.NotNull(await cases.Release(caseId, sara, isManager: false));   // refused
+            Assert.Null(await cases.Release(caseId, ali, isManager: false));
+            Assert.Null(await cases.Assign(caseId, ali, manager));
+            Assert.Null(await cases.Assign(caseId, sara, manager));
+            Assert.NotNull(await cases.Assign(caseId, sara, manager));             // refused
+            Assert.Null(await cases.Release(caseId, manager, isManager: true));
+            Assert.Null(await Note("Called the customer"));
+            Assert.Null(await Note("See the letter", "letter.pdf", "%PDF-1.7"u8.ToArray()));
+            Assert.NotNull(await Note(" "));                                       // refused
+
+            await using var read = fixture.NewContext();
+            var log = await read.AuditLogs.Where(l => l.EntityType == "Transaction" && l.EntityId == id.ToString()).OrderBy(l => l.AuditId).ToListAsync();
+            Assert.Equal([(ali, "TakeCase", null), (ali, "ReleaseCase", null), (manager, "AssignCase", "To Ali"), (manager, "AssignCase", "From Ali to Sara"),
+                (manager, "ReleaseCase", "From Sara"), (ali, "AddCaseNote", null), (ali, "AddCaseNote", "With file letter.pdf")],
+                log.Select(l => (l.UserId!.Value, l.Action, l.Details)));
+            // these rows are not decisions
+            Assert.Null((await new FraudReviewService(read).GetCaseAsync(id))!.DecidedBy);
+            Assert.DoesNotContain((await new CaseService(read).GetAsync()).Closed, c => c.TransactionId == id);
         }
 
         [Theory]

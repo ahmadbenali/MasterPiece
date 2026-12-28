@@ -42,6 +42,35 @@ public class NotificationTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.Empty(await Messages(a));   // they just did it themselves
     }
 
+    [Fact]
+    public async Task The_page_can_ask_for_the_number_and_the_newest_unread_message()
+    {
+        var (me, other) = (await fixture.SeedCustomerAsync(), await fixture.SeedCustomerAsync());
+        async Task<UnreadDto> Unread()
+        {
+            await using var db = fixture.NewContext();
+            return await new NotificationService(db).GetUnreadAsync(me.CustomerId);
+        }
+        Assert.Equal(new UnreadDto(0, 0), await Unread());
+
+        long newest;
+        await using (var db = fixture.NewContext())
+        {
+            db.Notifications.Add(Notification.For(me.CustomerId, "One"));
+            await db.SaveChangesAsync();
+            var two = Notification.For(me.CustomerId, "Two");
+            db.Notifications.Add(two);
+            await db.SaveChangesAsync();
+            newest = two.NotificationId;
+            db.Notifications.Add(Notification.For(other.CustomerId, "Not mine"));
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(new UnreadDto(2, newest), await Unread());
+
+        await using (var db = fixture.NewContext()) await new NotificationService(db).OpenAsync(me.CustomerId);
+        Assert.Equal(new UnreadDto(0, 0), await Unread());
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -100,7 +129,7 @@ public class NotificationTests(DbFixture fixture) : IClassFixture<DbFixture>
         };
         await using (var db = fixture.NewContext())
         {
-            var plan = new SubscriptionPlan { Name = "Plan " + Hex(6), Amount = 15m, AccountId = company.AccountId };
+            var plan = new SubscriptionPlan { Name = "Plan " + Hex(6), Amount = 15m, AccountNumber = company.AccountNumber };
             db.SubscriptionPlans.Add(plan);
             await db.SaveChangesAsync();
             subscription.PlanId = plan.PlanId;

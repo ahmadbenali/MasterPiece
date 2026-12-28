@@ -1,0 +1,151 @@
+@model NorthBank.Web.DTOs.AuditPageDto
+@inject NorthBank.Web.Services.IFraudReviewService Review
+@{
+    Layout = null;
+    var menu = await Review.GetMenuCountsAsync();
+    var filter = Model.Filter;
+    string Words(string action) => System.Text.RegularExpressions.Regex.Replace(action, "(?<=[a-z])(?=[A-Z])", " ");   // "SuspendCustomer" = "Suspend Customer"
+    string? Day(DateOnly? day) => day?.ToString("yyyy-MM-dd");
+    string PageUrl(int number) => QueryString.Create(new Dictionary<string, string?>
+    {
+        ["staffId"] = filter.StaffId?.ToString(), ["action"] = filter.Action, ["from"] = Day(filter.From), ["to"] = Day(filter.To), ["pageNumber"] = number.ToString(),
+    }.Where(x => !string.IsNullOrEmpty(x.Value))).ToString();   // starts with "?", so it stays on this page
+}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="northBank audit log">
+<title>Audit log — northBank</title>
+<link rel="icon" href="/assets/northbank-favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<script src="/js/workspace.js" defer>
+</script>
+<link rel="stylesheet" href="/css/arrows.css"><script src="/js/arrows.js" defer></script><link rel="stylesheet" href="/css/admin-dashboard.css"><script src="/js/admin-shell.js" defer blocking="render"></script></head>
+<body class="admin-light-theme admin-dashboard admin-workspace-page">
+<a class="skip-link" href="#main">Skip to content</a>
+<aside class="admin-sidebar">
+<a class="admin-brand" href="/"><img src="/assets/northbank-favicon.svg" alt=""><span>northBank<span class="brand-caption">OPERATIONS</span></span></a>
+<button class="admin-mobile-toggle" id="navToggle" aria-label="Open navigation" aria-expanded="false" aria-controls="workspaceLinks">☰</button>
+<nav class="admin-navigation" id="workspaceLinks" aria-label="Admin navigation">
+<p class="nav-section-label">WORKSPACE</p>
+<a href="/admin"><span aria-hidden="true">▦</span> Overview</a>
+<a href="/admin/stream"><span aria-hidden="true">↔</span> Live stream <small>@menu.Stream</small></a>
+<a href="/admin/flagged"><span aria-hidden="true">⚑</span> Flagged transactions <small>@menu.Flagged</small></a>
+<a href="/admin/held"><span aria-hidden="true">⏸</span> Held transfers</a>
+<a href="/admin/cashdesk"><span aria-hidden="true">$</span> Cash desk</a>
+<a href="/admin/messages"><span aria-hidden="true">✉</span> Messages <small>@menu.Messages</small></a>
+<a href="/admin/cases"><span aria-hidden="true">▤</span> Case management</a>
+<a href="/admin/reports"><span aria-hidden="true">▥</span> Reports</a>
+<p class="nav-section-label">INTELLIGENCE</p>
+<a href="/admin/investigation"><span aria-hidden="true">◎</span> Investigation</a>
+<a href="/admin/assessment"><span aria-hidden="true">✧</span> AI assessment</a>
+<a href="/admin/decision"><span aria-hidden="true">⑂</span> Decision desk</a>
+<a href="/admin/confirmations"><span aria-hidden="true">◎</span> Customer confirmations</a>
+<a href="/admin/rules"><span aria-hidden="true">◎</span> Fraud rules</a>
+<p class="nav-section-label">SETTINGS</p>
+<a href="/admin/newcustomers"><span aria-hidden="true">⚙</span> New customers</a>
+<a href="/admin/management"><span aria-hidden="true">⚙</span> Customers &amp; accounts</a>
+<a href="/admin/settings"><span aria-hidden="true">⚙</span> My settings</a>
+<a href="/manager"><span aria-hidden="true">◎</span> Agent management</a>
+<a href="/manager/audit" aria-current="page"><span aria-hidden="true">▥</span> Audit log</a>
+<a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
+</nav>
+</aside>
+<main id="main" class="workspace-main admin-main"><header class="admin-topbar"><div><span class="breadcrumb">Workspace /</span> Audit log</div><div class="topbar-actions"><a class="quiet-button" href="/admin/reports">▥ <span>Reports</span></a><span class="date-label" id="dashboardDate">Operations desk</span><label class="admin-tool-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search manager tools…" aria-label="Search manager tools"></label><partial name="_StaffBell" /><a class="avatar small-avatar admin-settings-link" href="/admin/settings" aria-label="Edit admin settings" title="Edit admin settings">@User.Initials()</a></div></header>
+<section class="page-hero">
+<div class="page-wrap">
+<div class="hero-topline">
+<div class="eyebrow">Fraud operations · Manager workspace</div>
+</div>
+<h1 class="display-title">Audit log</h1>
+<p>Transfer decisions, cases and case notes, changes to customers and accounts, cash desk, handled messages, fraud rules, agents, ATMs and subscription companies. This page is read only. Times are UTC.</p>
+</div>
+</section>
+<div class="page-wrap content-area">
+<section class="card-wise">
+<h2>Staff actions</h2>
+<form method="get" action="/manager/audit">
+<div class="grid-four" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+<div class="field"><label for="auditStaff">Staff</label><select id="auditStaff" name="staffId">
+<option value="">Everyone</option>
+@foreach (var s in Model.Staff)
+{
+<option value="@s.UserId" selected="@(s.UserId == filter.StaffId)">@s.FullName@(s.Status == "Active" ? "" : $" ({s.Status.ToLowerInvariant()})")</option>
+}
+</select></div>
+<div class="field"><label for="auditAction">Action</label><select id="auditAction" name="action">
+<option value="">All</option>
+@foreach (var a in Model.Actions)
+{
+<option value="@a" selected="@(a == filter.Action)">@Words(a)</option>
+}
+</select></div>
+<div class="field"><label for="auditFrom">From</label><input id="auditFrom" name="from" type="date" value="@Day(filter.From)"></div>
+<div class="field"><label for="auditTo">To</label><input id="auditTo" name="to" type="date" value="@Day(filter.To)"></div>
+</div>
+<div class="button-row" style="margin-top:0">
+<button type="submit" class="btn-wise btn-dark">Filter</button>
+@if (!filter.IsEmpty)
+{
+<a class="btn-wise btn-outline" href="/manager/audit">Clear</a>
+}
+</div>
+</form>
+<p class="small-copy mt-3" role="status">@Model.Total @(Model.Total == 1 ? "action" : "actions")@(filter.IsEmpty ? "" : " found")</p>
+<div class="table-scroll"><table class="wise-table" data-all-rows>
+<thead><tr><th scope="col">Time (UTC)</th><th scope="col">Staff</th><th scope="col">Action</th><th scope="col">On</th><th scope="col">Details</th></tr></thead>
+<tbody>
+@foreach (var l in Model.Items)
+{
+<tr>
+<td>@l.At.ToString("d MMM yyyy HH:mm")</td>
+<td>@l.Staff<small>@(l.Role == "Admin" ? "Agent" : l.Role)</small></td>
+<td>@Words(l.Action)</td>
+<td>
+@if (l.Url is null)
+{
+@l.On
+}
+else
+{
+<a href="@l.Url">@l.On</a>
+}
+</td>
+<td style="white-space:normal;min-width:220px">@l.Details</td>
+</tr>
+}
+@if (Model.Items.Count == 0)
+{
+<tr><td colspan="5">@(filter.IsEmpty ? "No staff actions yet." : "No actions match your filter.")</td></tr>
+}
+</tbody>
+</table></div>
+@if (Model.PageCount > 1)
+{
+<nav class="button-row" aria-label="Audit log pages">
+@if (Model.PageNumber > 1)
+{
+<a class="btn-wise btn-outline" href="@PageUrl(Model.PageNumber - 1)">Newer</a>
+}
+<span class="small-copy" style="align-self:center">Page @Model.PageNumber of @Model.PageCount</span>
+@if (Model.PageNumber < Model.PageCount)
+{
+<a class="btn-wise btn-outline" href="@PageUrl(Model.PageNumber + 1)">Older</a>
+}
+</nav>
+}
+</section>
+</div>
+</main>
+<footer class="workspace-footer">
+<div class="page-wrap">
+<span>© 2026 northBank · Operations workspace</span>
+</div>
+</footer>
+<div class="workspace-toast" id="toast" role="status" hidden>
+</div>
+</body>
+</html>

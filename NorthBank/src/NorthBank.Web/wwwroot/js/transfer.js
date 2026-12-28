@@ -46,7 +46,7 @@
       const destination = form.elements.destination;
       recipient.setCustomValidity(recipient.value.trim() ? '' : 'Enter the recipient name.');
       bank.setCustomValidity(bank.value.trim() ? '' : 'Enter the bank name.');
-      destination.setCustomValidity(/^[A-Za-z0-9 -]{6,34}$/.test(destination.value.trim()) ? '' : 'Enter an account number or IBAN using letters and numbers.');
+      destination.setCustomValidity(/^(?:[ -]*[A-Za-z0-9]){6,34}[ -]*$/.test(destination.value.trim()) ? '' : 'Enter an account number or IBAN using letters and numbers.');
       if (!form.reportValidity()) return;
       const values = Object.fromEntries(new FormData(form));
       Object.keys(values).forEach(name => values[name] = values[name].trim());

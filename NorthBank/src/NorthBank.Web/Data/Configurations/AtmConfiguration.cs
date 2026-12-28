@@ -13,7 +13,8 @@ public class AtmConfiguration : IEntityTypeConfiguration<Atm>
         b.Property(x => x.Name).HasMaxLength(100);
         b.Property(x => x.City).HasMaxLength(100);
         b.Property(x => x.Area).HasMaxLength(100);
-        // demo locations: real places in Jordan, but no NorthBank machine stands there
+        // demo locations: real places in Jordan, but no NorthBank machine stands there.
+        // Managers edit the rows on /manager/atms. A change here becomes a migration that overwrites their edit.
         b.HasData(
             new Atm { AtmId = 1, Name = "Central branch", City = "Amman", Area = "Downtown", Latitude = 31.951600m, Longitude = 35.934000m, IsBranch = true, OpensAt = new TimeOnly(8, 30), ClosesAt = new TimeOnly(15, 0), ClosedOnWeekend = true },
             new Atm { AtmId = 2, Name = "Abdali Boulevard", City = "Amman", Area = "Abdali", Latitude = 31.963700m, Longitude = 35.906600m },

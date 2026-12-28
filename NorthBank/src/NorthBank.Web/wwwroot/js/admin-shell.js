@@ -79,10 +79,20 @@
     investigation: '<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M7 11h7m-3-3v6"/>',
     assessment: '<path d="m12 3 2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6zM20 2v4m-2-2h4"/>',
     decision: '<path d="M12 3v7m0 0H6v7m6-7h6v7"/><circle cx="12" cy="3" r="2"/><rect x="3" y="17" width="6" height="4" rx="1"/><rect x="15" y="17" width="6" height="4" rx="1"/>',
-    credentials: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M5 16a3 3 0 0 1 6 0m3-7h4m-4 4h4"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4m7 14 5-5-5-5m-9 5h14"/>',
     messages: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 7 9-7"/>',
     bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+    pin: '<path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12"/><circle cx="12" cy="9" r="2.5"/>',
+    repeat: '<path d="M4 11a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 13a8 8 0 0 1-14 4l-2-2m0 5v-5h5"/>',
+    held: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/>',
+    cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    confirm: '<path d="M21 12a8 8 0 0 1-8 8H4l2-3.5A8 8 0 1 1 21 12"/><path d="m9.5 12 2.5 2.5 4-4.5"/>',
+    rules: '<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/>',
+    userAdd: '<circle cx="10" cy="8" r="4"/><path d="M3 21a7 7 0 0 1 14 0M19 8v6m-3-3h6"/>',
+    bank: '<path d="m3 9 9-6 9 6zM6 9v8m4-8v8m4-8v8m4-8v8M3 21h18"/>',
+    settings: '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 6V3m0 18v-3m6-6h3M3 12h3m10.2-4.2 2.2-2.2M5.6 18.4l2.2-2.2m8.4 0 2.2 2.2M5.6 5.6l2.2 2.2"/>',
+    team: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3a7 7 0 0 1 4 6"/>',
+    audit: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5M12 8v4l3 2"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     collapse: '<path d="m13 7-5 5 5 5m5-10-5 5 5 5"/>'
@@ -105,21 +115,46 @@
   if (sidebar) {
       const manager = document.body.dataset.role === 'Manager';
     if (!manager) sidebar.querySelector('a[href$="/admin/rules"]')?.remove();
-    if (manager && !sidebar.querySelector('a[href="/manager"]')) {
-      const agents = document.createElement('a');
-      agents.href = '/manager';
-      agents.innerHTML = '<span aria-hidden="true"></span> Agent management';
-      sidebar.querySelector('[data-logout]')?.before(agents);
-    }
+    if (manager) [['/manager', 'Agent management'], ['/manager/atms', 'ATMs & branches'], ['/manager/companies', 'Subscription companies'], ['/manager/audit', 'Audit log']].forEach(([href, label]) => {
+      if (sidebar.querySelector(`a[href="${href}"]`)) return;
+      const link = document.createElement('a');
+      link.href = href;
+      link.innerHTML = '<span aria-hidden="true"></span>';
+      link.append(` ${label}`);
+      sidebar.querySelector('[data-logout]')?.before(link);
+    });
     sidebar.querySelector('.admin-brand').setAttribute('aria-label', 'northBank home');
-    const names = ['overview','stream','flagged','cases','reports','investigation','assessment','decision','decision','assessment','credentials','credentials','credentials','logout'];
+    // the groups and their order on every staff page; fraud review follows the work, from a flag to the decision
+    const menu = [
+      ['MONITOR', ['/admin', '/admin/stream', '/admin/reports']],
+      ['FRAUD REVIEW', ['/admin/flagged', '/admin/held', '/admin/cases', '/admin/investigation', '/admin/assessment', '/admin/confirmations', '/admin/decision']],
+      ['CUSTOMERS', ['/admin/newcustomers', '/admin/management', '/admin/cashdesk', '/admin/messages']],
+      ['BANK MANAGEMENT', ['/manager', '/admin/rules', '/manager/atms', '/manager/companies', '/manager/audit']],   // managers only
+      ['MY ACCOUNT', ['/admin/settings', '/account/login']],
+    ];
+    const navigation = sidebar.querySelector('.admin-navigation');
+    navigation.querySelectorAll('.nav-section-label').forEach(heading => heading.remove());
+    menu.forEach(([title, pages]) => {
+      const links = pages.map(href => navigation.querySelector(`a[href="${href}"]`)).filter(Boolean);
+      if (!links.length) return;
+      const heading = document.createElement('p');
+      heading.className = 'nav-section-label';
+      heading.textContent = title;
+      navigation.append(heading, ...links);
+    });
+    // every page has its own icon; a page that is missing here gets the overview icon
+    const pageIcons = {
+      '/admin': 'overview', '/admin/stream': 'stream', '/admin/flagged': 'flagged', '/admin/held': 'held', '/admin/cashdesk': 'cash',
+      '/admin/messages': 'messages', '/admin/cases': 'cases', '/admin/reports': 'reports', '/admin/investigation': 'investigation',
+      '/admin/assessment': 'assessment', '/admin/decision': 'decision', '/admin/confirmations': 'confirm', '/admin/rules': 'rules',
+      '/admin/newcustomers': 'userAdd', '/admin/management': 'bank', '/admin/settings': 'settings',
+      '/manager': 'team', '/manager/atms': 'pin', '/manager/companies': 'repeat', '/manager/audit': 'audit', '/account/login': 'logout',
+    };
     sidebar.querySelectorAll('.admin-navigation>a').forEach((link, index) => {
       const label = [...link.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim();
       link.setAttribute('aria-label', label);
       link.title = label;
-      const href = link.getAttribute('href');
-      const iconName = href === '/manager' ? 'credentials' : href.includes('messages') ? 'messages' : href.includes('/account/login') ? 'logout' : href.includes('rules') ? 'assessment' : href.includes('confirmations') ? 'decision' : href.includes('settings') || href.includes('newcustomers') || href.includes('management') || href.includes('credentials') ? 'credentials' : href.includes('decision') ? 'decision' : href.includes('assessment') ? 'assessment' : href.includes('investigation') ? 'investigation' : href.includes('reports') ? 'reports' : href.includes('cases') ? 'cases' : href.includes('flagged') ? 'flagged' : href.includes('stream') ? 'stream' : 'overview';
-      link.querySelector('span').replaceChildren(icon(iconName));
+      link.querySelector('span').replaceChildren(icon(pageIcons[link.getAttribute('href')] ?? 'overview'));
       const text = document.createElement('span');
       text.className = 'admin-nav-label';
       text.textContent = label;
@@ -181,6 +216,20 @@
     });
     sidebar.prepend(collapse);
     document.getElementById('navToggle')?.replaceChildren(icon('menu'));
+    // every link loads a new page: keep the menu where it was, and make sure the chosen page is in view
+    function placeMenu() {
+      try { navigation.scrollTop = Number(sessionStorage.getItem('northbank-admin-menu-scroll')); } catch {}
+      const current = navigation.querySelector('a[aria-current]')?.getBoundingClientRect();
+      const view = navigation.getBoundingClientRect();
+      if (current && (current.top < view.top || current.bottom > view.bottom)) {
+        navigation.scrollTop += current.top - view.top - (view.height - current.height) / 2;
+      }
+    }
+    placeMenu();
+    document.fonts.ready.then(placeMenu);   // the page font changes the height of the links
+    window.addEventListener('pagehide', () => {
+      try { sessionStorage.setItem('northbank-admin-menu-scroll', navigation.scrollTop); } catch {}
+    });
   }
   function replaceSymbol(selector, symbol, name) {
     document.querySelectorAll(selector).forEach(element => {

@@ -15,7 +15,7 @@ A customer had to open the right page to learn that a held transfer was decided,
 - The `Channel`, `Recipient` and `Status` columns of the SQL script: nothing sends SMS or email.
 
 ## Known limits
-- The count changes when a page loads, not live.
+- Since 2026-12-28 an open page asks for the count every 10 seconds (`notifications.js`, `/notification/unread`) and plays a short sound for a new message. A browser plays no sound before the first click or key on a page. There is no switch to turn the sound off.
 - Only the latest 50 are shown, and nothing deletes old rows.
 - Customers only. The staff bell still opens Flagged transactions.
 - This table cannot send 2FA codes.

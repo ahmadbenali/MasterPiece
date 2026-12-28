@@ -2,11 +2,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace NorthBank.Web.DTOs;
 
-// what the Agent settings page shows about the logged-in staff member
+// the details that are also in the login cookie, and the phone
 public record ProfileDto(string FullName, string Email, string? Phone, string Role);
 
-// what the Staff credentials page shows about the logged-in staff member
-public record StaffBadgeDto(string StaffNumber, string FullName, string Email, string Role, string Status, DateTime CreatedAt,
+// what the My settings page shows about the logged-in staff member
+public record StaffBadgeDto(string StaffNumber, string FullName, string Email, string? Phone, string Role, DateTime CreatedAt,
     List<LoginTryDto> Logins);   // newest first
 
 public record LoginTryDto(DateTime At, bool IsSuccessful);

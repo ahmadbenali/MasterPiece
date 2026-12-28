@@ -57,7 +57,7 @@ public class FavoriteTests(DbFixture fixture) : IClassFixture<DbFixture>
     {
         var (me, company) = (await fixture.SeedCustomerAsync(), await fixture.SeedCustomerAsync());
         await using var db = fixture.NewContext();
-        db.SubscriptionPlans.Add(new SubscriptionPlan { Name = $"Plan {Guid.NewGuid():N}", Amount = 5m, AccountId = company.AccountId });
+        db.SubscriptionPlans.Add(new SubscriptionPlan { Name = $"Plan {Guid.NewGuid():N}", Amount = 5m, AccountNumber = company.AccountNumber });
         await db.SaveChangesAsync();
         await Send(me.CustomerId, company.AccountNumber);
         Assert.Empty(await Recipients(me.CustomerId));

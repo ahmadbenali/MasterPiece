@@ -7,7 +7,7 @@ public class Account
     public int AccountId { get; set; }
     public int CustomerId { get; set; }
     public string AccountNumber { get; set; } = "";
-    public string AccountType { get; set; } = "Checking";   // Checking / Savings
+    public string AccountType { get; set; } = "Checking";   // Checking / Savings / Company (receives subscription payments; nobody logs in)
     [Precision(18, 2)]
     public decimal Balance { get; set; }
     [Precision(18, 2)]
@@ -20,7 +20,7 @@ public class Account
     {
         CustomerId = customerId,
         AccountType = type,
-        AccountNumber = $"NB{customerId:D8}{(type == "Savings" ? "02" : "01")}",   // e.g. NB0000000401
+        AccountNumber = $"NB{customerId:D8}{type switch { "Savings" => "02", "Company" => "03", _ => "01" }}",   // e.g. NB0000000401
         Balance = balance,
         DailyWireLimit = 2500,
         OpenedAt = DateTime.UtcNow,

@@ -78,7 +78,7 @@ namespace NorthBank.Web.Migrations
                         {
                             t.HasCheckConstraint("CK_Accounts_Status", "[Status] IN (N'Active', N'Inactive', N'Suspended', N'Frozen', N'Closed')");
 
-                            t.HasCheckConstraint("CK_Accounts_Type", "[AccountType] IN (N'Checking', N'Savings')");
+                            t.HasCheckConstraint("CK_Accounts_Type", "[AccountType] IN (N'Checking', N'Savings', N'Company')");
                         });
                 });
 
@@ -844,6 +844,14 @@ namespace NorthBank.Web.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("ManagerAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ManagerScore")
+                        .HasPrecision(4, 3)
+                        .HasColumnType("decimal(4,3)");
+
                     b.Property<int>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
@@ -857,6 +865,10 @@ namespace NorthBank.Web.Migrations
                             t.HasCheckConstraint("CK_FraudRules_HoldScore", "[HoldScore] > 0.40 AND [HoldScore] <= 1");
 
                             t.HasCheckConstraint("CK_FraudRules_LargeAmount", "[LargeAmount] >= 1");
+
+                            t.HasCheckConstraint("CK_FraudRules_ManagerAmount", "[ManagerAmount] >= 1");
+
+                            t.HasCheckConstraint("CK_FraudRules_ManagerScore", "[ManagerScore] > 0.40 AND [ManagerScore] <= 1");
                         });
 
                     b.HasData(
@@ -866,6 +878,8 @@ namespace NorthBank.Web.Migrations
                             FastTransfers = 3,
                             HoldScore = 0.70m,
                             LargeAmount = 1000m,
+                            ManagerAmount = 2250m,
+                            ManagerScore = 0.90m,
                             Version = 1
                         });
                 });
@@ -1196,12 +1210,17 @@ namespace NorthBank.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PlanId"));
 
-                    b.Property<int>("AccountId")
-                        .HasColumnType("int");
+                    b.Property<string>("AccountNumber")
+                        .IsRequired()
+                        .HasMaxLength(34)
+                        .HasColumnType("nvarchar(34)");
 
                     b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsStopped")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1209,8 +1228,6 @@ namespace NorthBank.Web.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("PlanId");
-
-                    b.HasIndex("AccountId");
 
                     b.HasIndex("Name")
                         .IsUnique();
@@ -1615,15 +1632,6 @@ namespace NorthBank.Web.Migrations
                     b.HasOne("NorthBank.Web.Models.SubscriptionPlan", null)
                         .WithMany()
                         .HasForeignKey("PlanId")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("NorthBank.Web.Models.SubscriptionPlan", b =>
-                {
-                    b.HasOne("NorthBank.Web.Models.Account", null)
-                        .WithMany()
-                        .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });

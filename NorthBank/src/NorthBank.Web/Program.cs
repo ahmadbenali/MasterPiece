@@ -32,8 +32,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.HttpOnly = true;                // a bad script on the page can't steal the cookie.JavaScript can't read the cookie
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always; // only sent over HTTPS not over HTTP
 
-        // an open page checks for new logins by itself; without this it would stay logged in forever
-        static bool AsksByItself(HttpRequest request) => request.Path.StartsWithSegments(CustomerController.OtherLoginPath);
+        // an open page checks for new logins and messages by itself; without this it would stay logged in forever
+        static bool AsksByItself(HttpRequest request) => request.Path.StartsWithSegments(CustomerController.OtherLoginPath)
+            || request.Path.StartsWithSegments(NotificationController.UnreadPath);
         options.Events.OnCheckSlidingExpiration = context =>
         {
             if (AsksByItself(context.Request)) context.ShouldRenew = false;
@@ -66,14 +67,17 @@ builder.Services.AddScoped<IMoneyRequestService, MoneyRequestService>();
 builder.Services.AddScoped<IPotService, PotService>();
 builder.Services.AddScoped<ISpendingService, SpendingService>();
 builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
+builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddHostedService<SubscriptionWorker>();
 builder.Services.AddScoped<IFraudReviewService, FraudReviewService>();
 builder.Services.AddScoped<ICustomerAdminService, CustomerAdminService>();
+builder.Services.AddScoped<ICustomerOverviewService, CustomerOverviewService>();
 builder.Services.AddScoped<IConfirmationService, ConfirmationService>();
 builder.Services.AddScoped<ICaseService, CaseService>();
 builder.Services.AddScoped<ICashDeskService, CashDeskService>();
 builder.Services.AddScoped<IContactService, ContactService>();
 builder.Services.AddScoped<IAgentService, AgentService>();
+builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IFraudRuleService, FraudRuleService>();
 // the three LLM opinions (Llm:ApiKey comes from dotnet user-secrets; without it the worker stays off)
 builder.Services.Configure<LlmOptions>(builder.Configuration.GetSection(LlmOptions.Section));
@@ -163,7 +167,7 @@ if (app.Environment.IsDevelopment())
 
         if (db.Accounts.Any(a => a.CustomerId == user.UserId)) continue;
 
-        var account = Account.Open(user.UserId, "Checking", user.Email == "customer@northbank.test" ? 8250 : 0);
+        var account = Account.Open(user.UserId, companies.Any(c => c.Item1 == user.Email) ? "Company" : "Checking", user.Email == "customer@northbank.test" ? 8250 : 0);
         db.Accounts.Add(account);
         db.SaveChanges();   // SQL fills AccountId
 
@@ -186,16 +190,16 @@ if (app.Environment.IsDevelopment())
     }
     transaction.Commit();
 
-    // accounts opened before cards existed get one
-    foreach (var accountId in db.Accounts.Where(a => !db.Cards.Any(c => c.AccountId == a.AccountId)).Select(a => a.AccountId).ToList())
+    // accounts opened before cards existed get one; a company has nobody to use a card
+    foreach (var accountId in db.Accounts.Where(a => a.AccountType != "Company" && !db.Cards.Any(c => c.AccountId == a.AccountId)).Select(a => a.AccountId).ToList())
         db.Cards.Add(Card.Issue(accountId));
     db.SaveChanges();
 
     foreach (var (email, name, amount) in companies)
     {
-        if (db.SubscriptionPlans.Any(p => p.Name == name)) continue;
-        var accountId = db.Accounts.Where(a => db.Users.Any(u => u.UserId == a.CustomerId && u.Email == email)).Select(a => a.AccountId).Single();
-        db.SubscriptionPlans.Add(new SubscriptionPlan { Name = name, Amount = amount, AccountId = accountId });
+        var number = db.Accounts.Where(a => db.Users.Any(u => u.UserId == a.CustomerId && u.Email == email)).Select(a => a.AccountNumber).Single();
+        if (db.SubscriptionPlans.Any(p => p.AccountNumber == number)) continue;   // by account: a manager can change the name
+        db.SubscriptionPlans.Add(new SubscriptionPlan { Name = name, Amount = amount, AccountNumber = number });
     }
     db.SaveChanges();
 }// box closes, connection closes

@@ -39,6 +39,9 @@ public class AdminReportTests(DbFixture fixture) : IClassFixture<DbFixture>
         await Send(10m);     // Low
         await using (var db = fixture.NewContext())
         {
+            await db.Users.Where(u => u.UserId == staff.CustomerId).ExecuteUpdateAsync(s => s.SetProperty(u => u.Role, "Manager"));
+            var customer = await db.Users.Where(u => u.Role == "Customer").Select(u => u.UserId).FirstAsync();
+            db.AuditLogs.Add(new AuditLog { UserId = customer, Action = "ChangePin", EntityType = "Customer", EntityId = customer.ToString(), CreatedAt = DateTime.UtcNow });   // not a staff action
             foreach (var (id, level) in new[] { (fraud, "High"), (falseAlarm, "High") })   // right once, wrong once
                 db.FraudAssessments.Add(new FraudAssessment { TransactionId = id, ModelId = 2, RiskScore = 0.8m, RiskLevel = level, AssessedAt = DateTime.UtcNow });
             foreach (var (id, level) in new[] { (fraud, "Medium"), (falseAlarm, "Low") })  // right twice

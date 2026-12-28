@@ -72,6 +72,7 @@ public class HelpSearchTests
     [InlineData("give my case to a colleague", "Take and release cases")]
     [InlineData("customer said it was not him", "Customer confirmations")]
     [InlineData("somebody signed up, how do i let them in", "Approve new customers")]
+    [InlineData("see the details of one customer", "See everything about one customer")]
     [InlineData("block a customer", "Suspend a customer or an account")]
     [InlineData("i recorded the wrong cash amount", "Cash desk")]
     [InlineData("difference between flagged and held", "Overview, live stream and flagged transfers")]
@@ -88,6 +89,8 @@ public class HelpSearchTests
     [InlineData("too many false alarms, what should i change", "Change the fraud rules")]
     [InlineData("add a new employee", "Manage agents")]
     [InlineData("an agent left the bank", "Manage agents")]
+    [InlineData("who suspended this customer", "Audit log")]
+    [InlineData("what did my agent do yesterday", "Audit log")]
     public void Manager_question_finds_the_article(string question, string title) => Finds("Manager", question, title);
 
     private static void Finds(string role, string question, string title) =>

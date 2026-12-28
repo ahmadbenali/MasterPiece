@@ -84,8 +84,7 @@ All money changes happen inside one database transaction, and every balance chan
 | **Customer confirmations** | Every "Was this you?" answer |
 | **Reports** | Fraud found, false alarms, the last 4 weeks, how often the rules and each AI model agreed with staff, and the latest staff actions |
 | **Customers & accounts** | Suspend or reactivate a customer (they cannot log in) or an account (it cannot send or receive) |
-| **Staff credentials** | The logged-in staff member's badge and latest login tries |
-| **Agent settings** | Change your own name, phone, email and password. Email and password changes ask for the current password first |
+| **My settings** | Your badge and latest login tries. Change your own name, phone, email and password. Email and password changes ask for the current password first |
 | **Fraud rules** (manager only) | Change three limits: the hold score, the large amount and the number of fast transfers. Each change needs a reason and is kept in the history |
 | **Agent management** (manager only) | Add, edit, suspend, reactivate or delete agents |
 

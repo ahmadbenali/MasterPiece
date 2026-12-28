@@ -52,6 +52,27 @@ public class TransferHoldTests(DbFixture fixture) : IClassFixture<DbFixture>
     }
 
     [Fact]
+    public async Task Amount_for_the_manager_is_held_for_a_known_recipient_until_a_manager_approves()
+    {
+        var sender = await fixture.SeedCustomerAsync(5000m);
+        var receiver = await fixture.SeedCustomerAsync(0m);
+        Assert.Equal(SendOutcome.Sent, (await Send(sender.CustomerId, Form(receiver.AccountNumber, 10m, "NorthBank"))).Outcome);
+        Assert.Equal(SendOutcome.Held, (await Send(sender.CustomerId, Form(receiver.AccountNumber, 2250m, "NorthBank"))).Outcome);
+
+        await using var db = fixture.NewContext();
+        var alert = await AlertsOf(db, sender.AccountId).AsNoTracking().SingleAsync();
+        Assert.True(alert is { RiskLevel: "High", CombinedRiskScore: < 0.70m });
+        Assert.Equal((2740m, 10m), (await BalanceOf(db, sender.AccountId), await BalanceOf(db, receiver.AccountId)));
+
+        var staff = (await fixture.SeedCustomerAsync()).CustomerId;
+        Assert.Null(await new CaseService(db).TakeAsync(alert.AlertId, staff));
+        var review = new FraudReviewService(db);
+        Assert.Contains("Only a manager", await review.ApproveAsync(alert.TransactionId, staff, "Admin", "Checked"));
+        Assert.Null(await review.ApproveAsync(alert.TransactionId, staff, "Manager", "Checked"));
+        Assert.Equal((2740m, 2260m), (await BalanceOf(db, sender.AccountId), await BalanceOf(db, receiver.AccountId)));
+    }
+
+    [Fact]
     public async Task Low_transfer_completes_credits_receiver_and_saves_Rules_assessment()
     {
         var sender = await fixture.SeedCustomerAsync(5000m);

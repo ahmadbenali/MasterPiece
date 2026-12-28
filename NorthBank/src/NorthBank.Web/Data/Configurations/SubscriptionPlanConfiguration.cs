@@ -12,6 +12,6 @@ public class SubscriptionPlanConfiguration : IEntityTypeConfiguration<Subscripti
         b.HasKey(x => x.PlanId);
         b.Property(x => x.Name).HasMaxLength(100);
         b.HasIndex(x => x.Name).IsUnique();
-        b.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.NoAction);
+        b.Property(x => x.AccountNumber).HasMaxLength(34);   // no foreign key: the account can be at another bank
     }
 }

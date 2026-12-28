@@ -27,7 +27,7 @@ public class SubscriptionService(NorthBankDbContext db, ITransferService transfe
                           orderby s.NextPaymentDate, p.Name
                           select new SubscriptionRowDto(s.SubscriptionId, p.Name, s.Amount, s.NextPaymentDate, s.Status, s.LastResult)).ToListAsync();
         var taken = Of(customerId).Select(s => s.PlanId);
-        var available = await db.SubscriptionPlans.Where(p => !taken.Contains(p.PlanId)).OrderBy(p => p.Name)
+        var available = await db.SubscriptionPlans.Where(p => !p.IsStopped && !taken.Contains(p.PlanId)).OrderBy(p => p.Name)
             .Select(p => new PlanDto(p.PlanId, p.Name, p.Amount)).ToListAsync();
         return new SubscriptionsPageDto(today, mine, available);
     }
@@ -37,7 +37,8 @@ public class SubscriptionService(NorthBankDbContext db, ITransferService transfe
         if (firstPayment < today || firstPayment > today.AddYears(1)) return "Choose a first payment date from today to one year from now.";
         var plan = await db.SubscriptionPlans.AsNoTracking().SingleOrDefaultAsync(p => p.PlanId == planId);
         if (plan is null) return "This service was not found.";
-        if (await db.Accounts.AnyAsync(a => a.AccountId == plan.AccountId && a.CustomerId == customerId)) return "You cannot subscribe to your own service.";
+        if (plan.IsStopped) return "This service takes no new subscribers.";
+        if (await db.Accounts.AnyAsync(a => a.AccountNumber == plan.AccountNumber && a.CustomerId == customerId)) return "You cannot subscribe to your own service.";
 
         db.Subscriptions.Add(new Subscription
         {
@@ -81,8 +82,8 @@ public class SubscriptionService(NorthBankDbContext db, ITransferService transfe
     {
         var due = await (from s in Due(today).Where(s => s.SubscriptionId == subscriptionId)
                          join p in db.SubscriptionPlans on s.PlanId equals p.PlanId
-                         join a in db.Accounts on p.AccountId equals a.AccountId
-                         select new { s.CustomerId, s.Amount, s.StartDate, s.NextPaymentDate, s.PaymentKey, p.Name, p.AccountId, a.AccountNumber }).SingleOrDefaultAsync();
+                         select new { s.CustomerId, s.Amount, s.StartDate, s.NextPaymentDate, s.PaymentKey, p.Name, p.AccountNumber,
+                             IsNorthBank = db.Accounts.Any(a => a.AccountNumber == p.AccountNumber) }).SingleOrDefaultAsync();
         if (due is null) return;   // paused or cancelled since the list was made
 
         // the same subscription and date always give the same reference, and the database accepts a reference once.
@@ -90,7 +91,8 @@ public class SubscriptionService(NorthBankDbContext db, ITransferService transfe
         var reference = $"TX-{due.PaymentKey}{due.NextPaymentDate.DayNumber - new DateOnly(2020, 1, 1).DayNumber:X4}";
         // The transfer form also sends a reference, so only this exact payment counts as paid, not just any row with the reference.
         Task<string?> StatusOfPayment() => db.Transactions
-            .Where(t => t.TransactionRef == reference && t.Direction == "Debit" && t.Amount == due.Amount && t.CounterAccountId == due.AccountId
+            .Where(t => t.TransactionRef == reference && t.Direction == "Debit" && t.Amount == due.Amount
+                && db.Beneficiaries.Any(b => b.BeneficiaryId == t.BeneficiaryId && b.AccountOrIban == due.AccountNumber)
                 && db.Accounts.Any(a => a.AccountId == t.AccountId && a.CustomerId == due.CustomerId))
             .Select(t => t.Status).SingleOrDefaultAsync();
 
@@ -98,7 +100,7 @@ public class SubscriptionService(NorthBankDbContext db, ITransferService transfe
         if (await StatusOfPayment() is null)
             error = (await transfers.SendAsync(due.CustomerId, new TransferDto
             {
-                Reference = reference, Recipient = due.Name, Bank = "NorthBank", Destination = due.AccountNumber,
+                Reference = reference, Recipient = due.Name, Bank = due.IsNorthBank ? "NorthBank" : "Other bank", Destination = due.AccountNumber,
                 Amount = due.Amount, CategoryId = SubscriptionsCategoryId,
             })).Error;
         if (error == TransferService.Busy) return;   // still due, so the next round tries again

@@ -52,7 +52,7 @@ public class StaffProfileTests(DbFixture fixture) : IClassFixture<DbFixture>
 
         var badge = await With(a => a.GetBadgeAsync(id));
 
-        Assert.Equal(($"ST-{id:D4}", "Test Person", email, "Active"), (badge.StaffNumber, badge.FullName, badge.Email, badge.Status));
+        Assert.Equal(($"ST-{id:D4}", "Test Person", email, (string?)null), (badge.StaffNumber, badge.FullName, badge.Email, badge.Phone));
         Assert.Equal(10, badge.Logins.Count);
         Assert.Equal([true, false, true], badge.Logins.Take(3).Select(l => l.IsSuccessful));   // newest first
     }

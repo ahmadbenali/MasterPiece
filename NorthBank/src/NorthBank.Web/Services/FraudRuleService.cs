@@ -20,7 +20,7 @@ public class FraudRuleService(NorthBankDbContext db) : IFraudRuleService
 
     public async Task<string?> SaveAsync(FraudRulesFormDto dto, int managerId)
     {
-        if (decimal.Round(dto.HoldScore, 2) != dto.HoldScore || decimal.Round(dto.LargeAmount, 2) != dto.LargeAmount)
+        if (new[] { dto.HoldScore, dto.LargeAmount, dto.ManagerAmount, dto.ManagerScore }.Any(x => decimal.Round(x, 2) != x))
             return "Use no more than two decimals.";
 
         var rule = await db.FraudRules.SingleAsync();
@@ -35,11 +35,15 @@ public class FraudRuleService(NorthBankDbContext db) : IFraudRuleService
         if (rule.HoldScore != dto.HoldScore) Log("Hold score", $"{rule.HoldScore:0.00} → {dto.HoldScore:0.00}");
         if (rule.LargeAmount != dto.LargeAmount) Log("Large amount", $"${rule.LargeAmount:#,##0.00} → ${dto.LargeAmount:#,##0.00}");
         if (rule.FastTransfers != dto.FastTransfers) Log("Fast transfers", $"{rule.FastTransfers} → {dto.FastTransfers}");
+        if (rule.ManagerAmount != dto.ManagerAmount) Log("Manager amount", $"${rule.ManagerAmount:#,##0.00} → ${dto.ManagerAmount:#,##0.00}");
+        if (rule.ManagerScore != dto.ManagerScore) Log("Manager score", $"{rule.ManagerScore:0.00} → {dto.ManagerScore:0.00}");
         if (!db.ChangeTracker.HasChanges()) return "Nothing changed: these are already the limits.";
 
         rule.HoldScore = dto.HoldScore;
         rule.LargeAmount = dto.LargeAmount;
         rule.FastTransfers = dto.FastTransfers;
+        rule.ManagerAmount = dto.ManagerAmount;
+        rule.ManagerScore = dto.ManagerScore;
         rule.Version++;
         try
         {

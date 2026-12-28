@@ -5,7 +5,7 @@ namespace NorthBank.Web.DTOs;
 // everything the bank knows about one sent transfer, for the Investigation, AI assessment and Decision pages
 public record TransferCaseDto(
     long TransactionId, string Reference, DateTime CreatedAt, string Status, decimal Amount, string Rail,
-    string SenderName, string SenderAccount,
+    int SenderId, string SenderName, string SenderAccount,
     string Recipient, string RecipientAccount, string RecipientBank,
     decimal? Score, string? Level,          // null = the rules never scored it
     IReadOnlyList<RiskFactor> Factors,

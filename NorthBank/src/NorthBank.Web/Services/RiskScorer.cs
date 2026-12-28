@@ -34,7 +34,9 @@ namespace NorthBank.Web.Services
             }
 
             // a large amount (the manager sets the limit) is Medium by itself, even to a known recipient and even if the customer often sends this much
-            var large = f.Amount >= rule.LargeAmount;
+            // An amount only a manager may approve is always large and always held, whatever the score.
+            var forManager = f.Amount >= rule.ManagerAmount;
+            var large = forManager || f.Amount >= rule.LargeAmount;
             // a smaller amount can still be unusual for this customer; fewer than 3 past transfers give no useful average.
             // Never both: the amount is counted once.
             var unusual = !large && f.PriorTransferCount >= 3 && f.AverageDebit is decimal avg && f.Amount > 3 * avg;
@@ -48,7 +50,7 @@ namespace NorthBank.Web.Services
             Add(f.OtherCustomersSameNewRecipient24h >= 3, "PopularNewRecipient", 0.25m);
 
             var score = Math.Min(1m, factors.Sum(x => x.Weight));
-            var level = score >= rule.HoldScore ? "High" : score >= 0.40m ? "Medium" : "Low";
+            var level = forManager || score >= rule.HoldScore ? "High" : score >= 0.40m ? "Medium" : "Low";
             return new RiskResult(score, level, factors);
         }
     }

@@ -84,7 +84,7 @@ public class AdminCaseTests(DbFixture fixture) : IClassFixture<DbFixture>
         Assert.NotNull(await Case(id));
         Assert.Null(await Case(credit));   // the receiver's row of the same transfer
         Assert.Null(await Case(-1));
-        Assert.IsType<NotFoundResult>(await new AdminController(new FraudReviewService(db), null!, null!, null!, null!, null!, null!, null!, null!).Investigation(-1));
+        Assert.IsType<NotFoundResult>(await new AdminController(new FraudReviewService(db), null!, null!, null!, null!, null!, null!, null!, null!, null!).Investigation(-1));
     }
 
     [Fact]

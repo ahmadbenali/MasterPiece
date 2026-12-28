@@ -50,10 +50,9 @@
 <a href="/admin/confirmations"><span aria-hidden="true">◎</span> Customer confirmations</a>
 <a href="/admin/rules"><span aria-hidden="true">◎</span> Fraud rules</a>
 <p class="nav-section-label">SETTINGS</p>
-<a href="/admin/credentials"><span aria-hidden="true">⚙</span> Staff credentials</a>
 <a href="/admin/newcustomers"><span aria-hidden="true">⚙</span> New customers</a>
 <a href="/admin/management"><span aria-hidden="true">⚙</span> Customers &amp; accounts</a>
-<a href="/admin/settings"><span aria-hidden="true">⚙</span> Agent settings</a>
+<a href="/admin/settings"><span aria-hidden="true">⚙</span> My settings</a>
 <a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
 </nav>
 </aside>
@@ -95,7 +94,7 @@ else
 <tr>
 <td><a href="/admin/investigation/@c.TransactionId">#@c.CaseId</a></td>
 <td>@c.Amount.ToString("C")<small>@c.Customer to @c.Recipient</small></td>
-<td>@c.Score.ToString("0.00")@if (c.NeedsManager) {<small>Manager decides</small>}</td>
+<td>@c.Score.ToString("0.00")@if (Model.Rule.NeedsManager(c.Amount, c.Score)) {<small>Manager decides</small>}</td>
 <td>@(c.CustomerResponse switch { "Recognized" => "It was me", "NotRecognized" => "Not me", _ => "No answer yet" })</td>
 <td>@Waiting(c.OpenedAt)</td>
 <td>@(c.AssignedToId == me ? "You" : c.AssignedTo ?? "Nobody")</td>

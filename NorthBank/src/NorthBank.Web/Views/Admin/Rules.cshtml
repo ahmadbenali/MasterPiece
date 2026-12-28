@@ -39,10 +39,9 @@
 <a href="/admin/confirmations"><span aria-hidden="true">◎</span> Customer confirmations</a>
 <a href="/admin/rules" aria-current="page"><span aria-hidden="true">◎</span> Fraud rules</a>
 <p class="nav-section-label">SETTINGS</p>
-<a href="/admin/credentials"><span aria-hidden="true">⚙</span> Staff credentials</a>
 <a href="/admin/newcustomers"><span aria-hidden="true">⚙</span> New customers</a>
 <a href="/admin/management"><span aria-hidden="true">⚙</span> Customers &amp; accounts</a>
-<a href="/admin/settings"><span aria-hidden="true">⚙</span> Agent settings</a>
+<a href="/admin/settings"><span aria-hidden="true">⚙</span> My settings</a>
 <a href="/account/login" data-logout><span aria-hidden="true">↗</span> Log out</a>
 </nav>
 </aside>
@@ -53,7 +52,7 @@
 <div class="eyebrow">Fraud operations · Manager workspace</div>
 </div>
 <h1 class="display-title">Fraud rules</h1>
-<p>These limits score every transfer. A change applies from the next transfer; old transfers keep their score.</p>
+<p>These limits score every transfer and say which held transfers need a manager. A new score limit applies from the next transfer; old transfers keep their score. A new manager limit also applies at once to transfers already on hold.</p>
 </div>
 </section>
 <div class="page-wrap content-area">
@@ -62,13 +61,15 @@
 <div class="notice" role="status">@message</div>
 }
 <section class="card-wise">
-<h2>Detection limits</h2>
+<h2>Limits</h2>
 <form id="fraudRulesForm" method="post" asp-action="SaveRules">
 <input type="hidden" name="version" value="@Model.Rule.Version">
 <div class="grid-equal">
 <div class="field"><label>Hold score (0.41 to 1)<input name="holdScore" data-rule="Hold score" type="number" min="0.41" max="1" step="0.01" required value="@Model.Rule.HoldScore.ToString("0.00")" aria-describedby="holdHelp"></label><p class="small-copy" id="holdHelp">A transfer with this score or more is held until someone decides. Lower = more transfers held.</p></div>
 <div class="field"><label>Large amount (USD)<input name="largeAmount" data-rule="Large amount" type="number" min="1" max="1000000" step="0.01" required value="@Model.Rule.LargeAmount.ToString("0.00")" aria-describedby="largeHelp"></label><p class="small-copy" id="largeHelp">This amount or more adds 0.40 to the score.</p></div>
 <div class="field"><label>Fast transfers (in 10 minutes)<input name="fastTransfers" data-rule="Fast transfers" type="number" min="2" max="100" step="1" required value="@Model.Rule.FastTransfers" aria-describedby="fastHelp"></label><p class="small-copy" id="fastHelp">This many transfers or more in 10 minutes adds 0.20 to the score.</p></div>
+<div class="field"><label>Manager amount (USD)<input name="managerAmount" data-rule="Manager amount" type="number" min="1" max="1000000" step="0.01" required value="@Model.Rule.ManagerAmount.ToString("0.00")" aria-describedby="managerAmountHelp"></label><p class="small-copy" id="managerAmountHelp">A transfer of this amount or more is always held, and only a manager can decide it. Lower = more transfers held.</p></div>
+<div class="field"><label>Manager score (0.41 to 1)<input name="managerScore" data-rule="Manager score" type="number" min="0.41" max="1" step="0.01" required value="@Model.Rule.ManagerScore.ToString("0.00")" aria-describedby="managerScoreHelp"></label><p class="small-copy" id="managerScoreHelp">Only a manager can decide a held transfer with this score or more.</p></div>
 <div class="field"><label>Reason for change<input name="reason" required maxlength="160" autocomplete="off" placeholder="Explain why these limits need updating"></label></div>
 </div>
 <button class="btn-wise btn-dark" type="submit">Review rule changes →</button>

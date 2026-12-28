@@ -10,7 +10,7 @@ public class AccountConfiguration : IEntityTypeConfiguration<Account>
     {
         b.ToTable("Accounts", t =>
         {
-            t.HasCheckConstraint("CK_Accounts_Type", "[AccountType] IN (N'Checking', N'Savings')");
+            t.HasCheckConstraint("CK_Accounts_Type", "[AccountType] IN (N'Checking', N'Savings', N'Company')");
             t.HasCheckConstraint("CK_Accounts_Status", "[Status] IN (N'Active', N'Inactive', N'Suspended', N'Frozen', N'Closed')");
         });
         b.Property(x => x.AccountNumber).HasMaxLength(34);

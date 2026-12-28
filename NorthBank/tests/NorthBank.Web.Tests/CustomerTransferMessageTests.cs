@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -105,5 +106,17 @@ public class CustomerTransferMessageTests
         Assert.IsType<ViewResult>(result);
         Assert.Equal("Not enough money, or your account is not active.", controller.ViewBag.Error);
         Assert.False(controller.TempData.ContainsKey("Title"));
+    }
+
+    [Theory]
+    [InlineData("JO94 CBJO 0010 0000 0000 0131 0003 02", true)]   // 30 letters and digits, 37 characters with the spaces
+    [InlineData("nb 00000001-01", true)]
+    [InlineData("1111 1111 1111 1111 1111 1111 1111 1111 111", false)]   // 35 digits
+    [InlineData("1 2 3 4 5", false)]
+    [InlineData("AB_12345", false)]
+    public void Spaces_do_not_count_in_an_account_number(string destination, bool valid)
+    {
+        var context = new ValidationContext(new TransferDto()) { MemberName = nameof(TransferDto.Destination) };
+        Assert.Equal(valid, Validator.TryValidateProperty(destination, context, null));
     }
 }

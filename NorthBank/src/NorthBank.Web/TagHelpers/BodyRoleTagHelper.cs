@@ -28,7 +28,8 @@ public class BodyRoleTagHelper(IAntiforgery antiforgery) : TagHelper
         // the Help panel, except while the customer must still create the PIN. The key separates the chats of two logins in one browser tab.
         if (http.Request.RouteValues["action"] as string == "CreatePin") return;
         output.Attributes.SetAttribute("data-help", $"{http.User.FindFirstValue(ClaimTypes.NameIdentifier)}-{http.User.SessionId()}");
-        output.PostContent.AppendHtml("<link rel=\"stylesheet\" href=\"/css/help.css\"><script src=\"/js/help.js\" defer></script>");
+        output.PostContent.AppendHtml("<link rel=\"stylesheet\" href=\"/css/help.css\"><script src=\"/js/help.js\" defer></script>")
+            .AppendHtml("<script src=\"/js/notifications.js\" defer></script>");   // the number on the bell and its sound
         if (http.User.IsInRole("Customer")) output.PostContent.AppendHtml("<script src=\"/js/device-alerts.js\" defer></script>");   // "Is this you?"
     }
 }

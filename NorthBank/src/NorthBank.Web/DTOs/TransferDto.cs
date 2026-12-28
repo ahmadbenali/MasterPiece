@@ -15,7 +15,7 @@ public class TransferDto
     public string Bank { get; set; } = "";
 
     [Required(ErrorMessage = "Enter the account number or IBAN.")]
-    [RegularExpression("[A-Za-z0-9 -]{6,34}", ErrorMessage = "Enter a valid account number or IBAN.")]
+    [RegularExpression("(?:[ -]*[A-Za-z0-9]){6,34}[ -]*", ErrorMessage = "Enter a valid account number or IBAN.")]
     public string Destination { get; set; } = "";
 
     public decimal Amount { get; set; }
